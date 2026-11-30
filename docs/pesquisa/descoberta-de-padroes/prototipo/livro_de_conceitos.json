@@ -1,0 +1,103 @@
+{
+ "_sobre": "Livro de conceitos do cérebro (concepção V2, seção 2). O que é cada tipo de campo e cada tipo de data, em vocabulário geral da língua — nada do caso de origem. O cérebro lê este arquivo antes de pensar. As raízes são o ponto de partida: o resto ele aprende na sala de aula e no uso.",
+ "tipos_de_campo": {
+  "Categoria": "texto curto que se repete; serve para filtrar e agrupar (setor, cidade, responsável)",
+  "Código (identifica o registro)": "número ou código que não se repete; um por registro",
+  "Código": "número ou código diferente em cada linha, mas que não é o identificador (plaqueta, série); não se soma",
+  "Data": "dia, com ou sem hora",
+  "Tempo (duração)": "horas e minutos de duração",
+  "Valor (R$)": "dinheiro",
+  "Número": "quantidade ou medida; pode somar",
+  "Texto": "frase ou descrição livre"
+ },
+ "tipos_de_data": {
+  "Abertura / pedido": [
+   "abert",
+   "pedid",
+   "solicit",
+   "emiss",
+   "emitid",
+   "criad",
+   "criac",
+   "cadastr",
+   "registr",
+   "entrada",
+   "chamad"
+  ],
+  "Compra / nota": [
+   "compra",
+   "nota",
+   "fatur",
+   "venda"
+  ],
+  "Início do serviço": [
+   "inici",
+   "comec",
+   "partida"
+  ],
+  "Fim do serviço / executado": [
+   "exec",
+   "realiz",
+   "atendid"
+  ],
+  "Encerramento / baixa": [
+   "baixa",
+   "encerr",
+   "fech",
+   "finaliz",
+   "saida"
+  ],
+  "Previsão / programada": [
+   "prev",
+   "program",
+   "agend",
+   "prazo",
+   "venc",
+   "estimad"
+  ],
+  "Nascimento": [
+   "nasc"
+  ],
+  "Competência / período": [
+   "compet",
+   "referen",
+   "period"
+  ],
+  "Outra": []
+ },
+ "ordem_natural_das_datas": [
+  "Abertura / pedido",
+  "Compra / nota",
+  "Início do serviço",
+  "Fim do serviço / executado",
+  "Encerramento / baixa"
+ ],
+ "fora_da_ordem": [
+  "Previsão / programada",
+  "Nascimento",
+  "Competência / período",
+  "Outra"
+ ],
+ "tipos_de_planilha": [
+  "tabela",
+  "ficha (rótulo ao lado do valor)",
+  "agrupado (título de bloco e subtotal)",
+  "cabeçalho deslocado ou repetido",
+  "formulário",
+  "título + tabela"
+ ],
+ "limiar_de_certeza": 0.75,
+ "palavras_vazias": [
+  "data",
+  "dia",
+  "hora",
+  "dos",
+  "das",
+  "para",
+  "com",
+  "por",
+  "numero",
+  "num"
+ ],
+ "_palavras_vazias": "palavras que aparecem em quase todo rótulo e não dizem o que o campo é: o cérebro não aprende com elas"
+}
