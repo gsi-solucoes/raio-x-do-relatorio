@@ -83,3 +83,21 @@
 - **Tamanho da saída:** `base.grupos` leva `cel` e `valores` de cada grupo, e `marcadas` não tem teto. Com 100 mil linhas, a saída é umas 3 vezes o arquivo na memória. Isso entra na conta do M-2, se a E3 guardar o mapa.
 - **`opcoes.hoje`:** `NaN` é aceito como ano e vira `ano:recente`. Não tem efeito de segurança.
 - **Lido das etapas anteriores:** os Médios e Baixos abertos das revisões do Relatório (E1, E2, E4) não foram mexidos por esta etapa.
+
+## Correções (F-104, 30/11/2026)
+
+| Item | Correção | Teste de regressão |
+|---|---|---|
+| M-1 | `base.tabela`: cada linha é `Object.create(null)`; `__proto__`/`constructor` viram colunas comuns. | `tests/test_f104.py::test_M1_*` |
+| M-2 | `enderecar` sem chave longa por consulta (stats e donos em dois níveis), topo da família calculado uma vez, custo de conteúdo em matriz por linha, `custoDp` com tabelas tipadas reaproveitadas, chave do endereço montada uma vez, 3 vizinhos por escolha estável, tipo da célula guardado junto, máscara por laço. Saída idêntica: **paridade permanente** com o protótipo Python (`tests/test_v2_paridade.py` + `tests/paridade_v2.js`: `tests/dados/v2`, 2 casos fixos, 1.200 aleatórios com semente fixa e 30 tabelas largas), 0 diferença antes e depois. Tempos (Node, máquina da fábrica): 300 × 80 de ~9 s para ~0,2 s; 300 × 300 de mais de 2 min para 1,3 a 1,8 s; 100 mil × 10 de ~20 s para 3,4 a 4,5 s (fórmula + cérebro). | `test_M2_*` (≤ 3 s e ≤ 5 s) e a paridade |
+| M-3 | A fórmula (JS e protótipo) exporta `rotulos_de_coluna` (cabeçalho e rótulo à esquerda; título de bloco não). `guardar(uso, conclusao, certo, pelaPessoa, mapa)` só guarda `rot:`/`viz:` com palavra desses rótulos que não aparece em nenhum valor de célula; sem mapa, nenhuma palavra do arquivo. No protótipo, `vocabulario_guardavel(mapa)` e `vocab=` em `Memoria.guardar`/`Memoria.aprender` (sem `vocab`, não guarda `rot:`/`viz:`). | `test_M3_*` (título "Cliente Fulano Beltrano" repetido) |
+| B-1 | `build.py`: `parse_constant` e `allow_nan=False`; força só `int`/`float` finito (sem `bool`); `versao`/`aulas` inteiros ≥ 0. | `test_B1_*` (build numa cópia) |
+| B-2 | `build.py`: `/` vira `\/` no literal; marcadores trocados numa passada (`re.sub`) e conferidos depois. | `test_B2_*` (carga com `/*LIVRO*/null`, livro com `/*CSPHASH*/`; hash da CSP confere) |
+| B-3 | `cargaValida`: `versao`/`aulas` inteiros ≥ 0, conceitos só do livro, teto de 20 MB de texto e 50 mil pistas. | `test_B3_*` |
+| B-4 | `guardar`: `certo` e `conclusao.conceito` só do livro (da parte certa), força só número finito. | `test_B4_*` |
+
+**Pendente (F-103, sala de aula na oficina):** a carga embutida atual (versão 1, 8 aulas) foi treinada antes do M-3 e tem
+pistas `rot:`/`viz:` com nomes fictícios da sala de aula (`ana`, `bruno`, `alves`…). O `aula.py` da oficina tem de passar
+`vocab=C.vocabulario_guardavel(mapa)` em `aprender` e `guardar` e a carga tem de ser refeita. O teste
+`test_M3_carga_embutida_sem_palavra_de_valor_de_celula_dos_dados_de_teste` está marcado `xfail(strict=True)`: quando a
+carga nova chegar, ele passa a falhar como "XPASS" e a marca sai.
