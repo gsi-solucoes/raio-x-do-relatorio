@@ -1,7 +1,7 @@
 # Raio X do Relatório — Concepção da versão 2.0
 
-Conversa com o Galindo · versão 2.0-rascunho · 28/11/2026 · **aguardando portão 1**.
-Enquanto o Galindo não aprovar, vale a concepção v1 (`concepcao.md`) e a homologação da versão atual segue normalmente.
+Conversa com o Galindo · versão 2.0 · 28/11/2026 · **✋ portão 1 aprovado pelo Galindo em 30/11/2026** ("Aprovado, é isso mesmo"), com as decisões ⚖️ da seção 6.
+A homologação da versão atual segue normalmente; a V2 entra na linha depois dela.
 
 Fontes: áudio de 28/11 (`transcricoes/2026-11-28-audio-cerebro.md`), conversa de 28/11 (memória `2026-11-28_b1a62921`),
 pesquisa de 26 a 28/11 (`docs/pesquisa/descoberta-de-padroes/`: regras R1–R23, 28 requisitos da tela, testes às cegas),
@@ -96,7 +96,7 @@ O botão do app que gera o arquivo Excel continua.
 - ⚖️ As 23 regras do protótipo são os primeiros neurônios; os limites fixos delas (80%, 95%, 5%) viram pesos aprendidos.
 
 ## 7. Próximos passos
-1. ✋ Portão 1: Galindo aprova esta concepção.
+1. ✋ Portão 1: **aprovado em 30/11/2026**.
 2. Prova no protótipo, antes da fábrica: cérebro com memória + sala de aula mínima e o teste "pergunta menos na 2ª vez".
 3. Especificação (a partir desta concepção e de `requisitos_tela.md`) → ✋ portão 2 → fábrica.
    A V2 entra na linha depois das tarefas atuais da homologação (F-85 a F-89).
