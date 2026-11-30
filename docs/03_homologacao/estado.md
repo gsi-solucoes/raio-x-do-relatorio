@@ -74,3 +74,11 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Suíte: 381 verdes, 5 skip; só o teste de tempo `SEG2_B2` falhou (94 ms; oscila nesta máquina, igual sem as mudanças). 20 testes novos em `tests/test_relatorio_e3.py`.
 - Revisão `docs/04_seguranca/revisao-etapa-relatorio-e3.md`: 0 Crítico/Alto/Médio, 4 Baixos → F-89.
 - Próximo: F-86 (Excel visual), F-87 (PDF), F-89.
+
+## Tela Relatório E4 (F-86, 30/11/2026) — publicada no `main`
+- Excel visual (9c.8, CA-260 a CA-271, inclui a F-76 itens 11 a 15): Capa com título sobre faixa e índice com links internos; `Como ler este relatório` sempre; `Resumo` (frases, cartões, achados) e `Análises` (partes visíveis com título e observação editados); faixa A1-A3 em toda planilha; tabelas zebradas com barra de dados no lugar de `█`; registros com filtro, cabeçalho congelado, datas sem `00:00` inventado e números `#,##0.00`. Continua sem fórmula, macro ou gráfico nativo.
+- Testes: 37 novos em `tests/test_relatorio_e4.py`; testes antigos alinhados à 9c.8 (CA-29, 41, 45, 46, 61, 64 e `SEG_M1`, que agora aceita só links `#'<planilha existente>'!A1` na Capa).
+- Suíte: 418 verdes, 5 skip; falharam só o `SEG2_B2` (tempo, oscila nesta máquina) e os 5 testes da E5 (PDF, F-87, ainda não construída; não foram ao `main` com esta etapa).
+- Revisão `docs/04_seguranca/revisao-etapa-relatorio-e4.md`: 0 Crítico/Alto/Médio, 5 Baixos (B-5 feito; B-1 a B-4 → F-89). Decisões ⚖️ D-87 no POP (P-g).
+- Conferência no Excel real fica para a homologação (CA-271).
+- Próximo: F-87 (PDF), F-89.
