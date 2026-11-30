@@ -983,7 +983,7 @@ function radarSvg(it, abrir, tit) {
     svg.append(svgTxt(curto(x[0], 12), { x: n4(1.1 * co), y: n4(1.1 * si), 'text-anchor': co > 0.2 ? 'start' : co < -0.2 ? 'end' : 'middle', 'dominant-baseline': 'central', 'font-size': 0.13, fill: 'currentColor' })); });
   svg.append(sv('polygon', { points: it.map((x, k) => pt(k, fin(x[1] / mx))).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
   it.forEach((x, k) => { const v = fin(x[1] / mx); svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
-  return el('div', { class: 'graf' }, svg);
+  return el('div', { class: 'graf' }, svg, legenda(it, abrir));   // F-89 (E3 B-4): legenda em botões HTML é a alternativa em texto do gráfico
 }
 function areaSvg(it, abrir, tit) {
   it = ult(it); const W = 300, H = 100, P = 8, n = it.length, mx = maxPor(it, x => x[1], 1), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, fin(v)) / mx);
@@ -991,7 +991,7 @@ function areaSvg(it, abrir, tit) {
   if (n) svg.append(sv('polygon', { points: X(0) + ',' + (H - P) + ' ' + pts.join(' ') + ' ' + X(n - 1) + ',' + (H - P), fill: 'rgba(37,99,235,.25)', stroke: 'none' }));
   svg.append(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
   it.forEach((x, i) => svg.append(pedaco(sv('circle', { cx: X(i), cy: Y(x[1]), r: 4, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))));
-  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: n ? it[0][0] + ' a ' + it[n - 1][0] : '' }));
+  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: n ? it[0][0] + ' a ' + it[n - 1][0] : '' }), legenda(it, abrir));
 }
 // área com duas séries (Entrou e saiu por mês): ls = [{ m, e:[], s:[] }]
 function area2Svg(ls, abre, tit) {
@@ -1776,9 +1776,9 @@ function relDefs(c, L) {
     const m = agrupa(L, r => r.v[g.n]), medida = n1 ? 'Soma de ' + n1.n : 'Registros';
     const val = l => n1 ? numeros(l, n1.n).reduce((a, x) => a + x, 0) : l.length;
     const cc = Core.concentracao([...m].map(([k, l]) => [k, val(l)])); if (!cc) return null;
-    const top = new Set(cc.linhas.map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
+    const top = new Set(cc.linhas.filter(x => !x.outros).map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
     const resto = [...m].filter(([k]) => !top.has(k)).flatMap(x => x[1]);
-    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.nome === 'Outros' && !listas.has('Outros') ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.nome === 'Outros' && !listas.has('Outros')) y.outros = true; return y; });
+    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.outros ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.outros) y.outros = true; return y; });
     return { cc, medida, itens, fv, abrir: (n, l) => abre(g.n + ': ' + n, l), frases: ['Os ' + cc.nTop + ' primeiros de ' + g.n + ' fazem ' + fmtP(cc.pctTop) + ' do total.'].concat(cc.n >= 4 ? ['Para chegar a 80% do total são ' + cc.k80 + ' de ' + cc.n + '.'] : []) };
   };
   const distDe = k => { const v = numeros(L, k.n), e = Core.estat(v); return e && { e, v }; };

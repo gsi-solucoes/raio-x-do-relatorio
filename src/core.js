@@ -641,7 +641,7 @@ var Core = (function () {
     var tot = g.reduce(function (a, x) { return a + x[1]; }, 0); if (!tot) return null;
     var ac = 0, k80 = 0, acs = g.map(function (x, i) { ac += x[1]; if (!k80 && 100 * ac / tot >= 80 - 1e-9) k80 = i + 1; return ac; });
     var linhas = g.slice(0, 10).map(function (x, i) { return { nome: x[0], valor: x[1], pct: 100 * x[1] / tot, acum: 100 * acs[i] / tot }; });
-    if (g.length > 10) { var r = g.slice(10).reduce(function (a, x) { return a + x[1]; }, 0); linhas.push({ nome: 'Outros', valor: r, pct: 100 * r / tot, acum: 100 }); }
+    if (g.length > 10) { var r = g.slice(10).reduce(function (a, x) { return a + x[1]; }, 0); linhas.push({ nome: 'Outros', valor: r, pct: 100 * r / tot, acum: 100, outros: true }); }   // F-89: o resto é marcado pela posição, não pelo nome
     linhas[linhas.length - 1].acum = 100;
     var nTop = Math.min(3, g.length), topo = acs[nTop - 1];
     return { linhas: linhas, total: tot, n: g.length, nTop: nTop, pctTop: 100 * topo / tot, k80: k80 };
