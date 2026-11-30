@@ -113,6 +113,20 @@ def neuronios_data(g, notas):
         s['ano:decadas_atras' if med <= hoje - 15 else 'ano:recente'] = 1.0
     return s
 
+# ---------------- O QUE A MEMÓRIA PODE GUARDAR (F-104, M-3) ----------------
+def vocabulario_guardavel(mapa):
+    """Palavras dos RÓTULOS DE COLUNA do arquivo (mapa['rotulos_de_coluna'], da fórmula), menos qualquer palavra que
+    apareça em valor de célula de algum grupo. Título de bloco (pode ser nome de cliente) e valores nunca entram (V2.11)."""
+    v = {tk for r in (mapa or {}).get('rotulos_de_coluna') or [] for tk in tokens(r)}
+    for g in (mapa or {}).get('grupos', []):
+        for c in g['cel']: v.difference_update(F._tokens(str(c[3])))
+    return v
+
+def guardavel(f, vocab):
+    """rot:/viz: só com palavra do vocabulário (vocab None = nenhuma); as demais pistas não são palavra do arquivo."""
+    if f.startswith(('rot:', 'viz:')): return vocab is not None and f.split(':', 1)[1] in vocab
+    return True
+
 # ---------------- MEMÓRIA (ligações) ----------------
 class Memoria:
     """Longa: 'fora' (carga da sala de aula) + 'uso' (no aparelho). Curta: dentro de pensar()."""
@@ -137,12 +151,14 @@ class Memoria:
         return {c: sum(sv * self.peso(parte, f, c) for f, sv in sinais.items()) for c in cands}
 
     # Escola: exercício com gabarito ajusta as ligações da carga de fora
-    def aprender(self, parte, sinais, certo, achou, certeza, taxa=None):
+    def aprender(self, parte, sinais, certo, achou, certeza, taxa=None, vocab=None):
         taxa = taxa if taxa is not None else float(os.environ.get("CEREBRO_TAXA", "0.5"))
-        """Correção proporcional: cada ligação muda na medida do quanto a certeza errou (o certo sobe, os outros descem)."""
+        """Correção proporcional: cada ligação muda na medida do quanto a certeza errou (o certo sobe, os outros descem).
+        F-104 (M-3): rot:/viz: só entram na carga se a palavra está em vocab = vocabulario_guardavel(mapa) do arquivo."""
         W = self.fora[parte]
         _, prob = _decidir(self.lembrar(parte, sinais))
         for f, sv in sinais.items():
+            if not guardavel(f, vocab): continue
             for c, p in prob.items():
                 d = taxa * sv * ((1.0 if c == certo else 0.0) - p)
                 if abs(d) > 1e-4: W[f][c] = W[f].get(c, 0) + d
@@ -150,11 +166,12 @@ class Memoria:
         return 'acertou com dúvida' if certeza < LIMIAR else 'acertou'
 
     # Uso: a pessoa confirmou ou corrigiu (firme) / ele concluiu sozinho (provisório)
-    def guardar(self, parte, sinais, certo, achou, pela_pessoa):
-        """Guarda o que vale para ESTE vocabulário (rótulo e vizinhos), não as pistas gerais (essas são da escola)."""
+    def guardar(self, parte, sinais, certo, achou, pela_pessoa, vocab=None):
+        """Guarda o que vale para ESTE vocabulário (rótulo e vizinhos), não as pistas gerais (essas são da escola).
+        F-104 (M-3): rot:/viz: só com palavra de vocab = vocabulario_guardavel(mapa) do arquivo."""
         U = self.uso[parte]
         for f, sv in sinais.items():
-            if not f.startswith(('rot:', 'raiz:', 'viz:', 'vizraiz:')): continue
+            if not f.startswith(('rot:', 'raiz:', 'viz:', 'vizraiz:')) or not guardavel(f, vocab): continue
             e = U[f].setdefault(certo, [0.0, False])
             e[0] += sv; e[1] = e[1] or pela_pessoa
             if pela_pessoa and achou != certo:
