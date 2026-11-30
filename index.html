@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SLEeW/1kTi1xBhh5ze3ST63jxo9GnLa+qGi8afMQusE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Lf7vlWwwy6ulldszDdjPXIqtbXmgw5wKAAxHRqRarHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -100,7 +100,7 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relParte h3,.relParte h4{break-after:avoid}
 .tw{overflow:visible!important}.relParte table{font-size:9px;width:100%}.relParte tr{break-inside:avoid}.relParte thead{display:table-header-group}
 .relParte td,.relParte th{overflow-wrap:anywhere}
-#relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px}
+#relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
 </head>
@@ -913,7 +913,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "0a38ca1462";
+const VERSAO = "37408fb1a4";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -990,7 +990,7 @@ const chave = (c, k) => c + '\u0001' + k;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 5000); }
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtData = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] + m[5] !== '0000' ? ' ' + m[4] + ':' + m[5] : '') : (s || ''); };
-const slug = s => Core.norm(s).replace(/\s+/g, '_') || 'Relatorio';
+const slug = s => Core.norm(s).replace(/\s+/g, '_').slice(0, 60) || 'Relatorio';   // F-89 (E5 B-3): nome de arquivo com teto, igual para o PDF e o Excel
 const ORG = () => [cfg.area, cfg.cliente].filter(Boolean).join(' · ');
 
 /* ---------- IndexedDB (mesmo banco do uso anterior; 'os' fica intacto, 'registros' é o novo) ---------- */
@@ -2875,7 +2875,7 @@ function renderRel() {
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
     el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
   // rodapé do PDF (9c.9): fica escondido na tela e se repete em toda página na impressão
-  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + fl, 'Gerado em: ' + agoraTxt(), 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));
+  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + curto(fl, 120), 'Gerado em: ' + agoraTxt(), 'Fonte: ' + curto(c, 80) + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));   // F-89 (E5 B-2): o texto completo está na capa
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;

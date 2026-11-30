@@ -74,7 +74,7 @@ const chave = (c, k) => c + '\u0001' + k;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 5000); }
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtData = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] + m[5] !== '0000' ? ' ' + m[4] + ':' + m[5] : '') : (s || ''); };
-const slug = s => Core.norm(s).replace(/\s+/g, '_') || 'Relatorio';
+const slug = s => Core.norm(s).replace(/\s+/g, '_').slice(0, 60) || 'Relatorio';   // F-89 (E5 B-3): nome de arquivo com teto, igual para o PDF e o Excel
 const ORG = () => [cfg.area, cfg.cliente].filter(Boolean).join(' · ');
 
 /* ---------- IndexedDB (mesmo banco do uso anterior; 'os' fica intacto, 'registros' é o novo) ---------- */
@@ -1959,7 +1959,7 @@ function renderRel() {
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
     el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
   // rodapé do PDF (9c.9): fica escondido na tela e se repete em toda página na impressão
-  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + fl, 'Gerado em: ' + agoraTxt(), 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));
+  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + curto(fl, 120), 'Gerado em: ' + agoraTxt(), 'Fonte: ' + curto(c, 80) + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));   // F-89 (E5 B-2): o texto completo está na capa
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;

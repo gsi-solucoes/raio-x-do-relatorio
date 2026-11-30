@@ -314,3 +314,17 @@ def test_exportar_fica_desativado_enquanto_gera(pg):
     pg.evaluate("document.querySelector('#expOk').click()")   # segundo clique durante a geração não monta outro arquivo
     pg.wait_for_timeout(1000)
     assert pg.evaluate("[window.__n, document.querySelector('#expOk').disabled, document.querySelector('#relExportar').disabled]") == [1, False, False]
+
+
+# ============ Grupo 5: PDF, rodapé e nome do arquivo (E5 B-2, B-3) ============
+def test_nome_sugerido_do_arquivo_tem_teto(page):
+    assert page.evaluate("[slug('X'.repeat(500)).length, slug('Vendas 2026')]") == [60, "VENDAS_2026"]
+
+
+def test_rodape_do_pdf_fica_numa_linha_e_o_texto_longo_e_cortado(pg, tmp_path):
+    abrir_relatorio(pg, "vendas.csv")
+    pg.evaluate("() => { document.querySelector('#relRodape').textContent = 'Filtros: ' + 'palavra '.repeat(3000); }")
+    pg.emulate_media(media="print")
+    h = pg.evaluate("document.querySelector('#relRodape').getBoundingClientRect().height")
+    assert h < 20, h
+    assert pg.evaluate("curto('Z'.repeat(5000), 120).length") == 120
