@@ -82,3 +82,10 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Revisão `docs/04_seguranca/revisao-etapa-relatorio-e4.md`: 0 Crítico/Alto/Médio, 5 Baixos (B-5 feito; B-1 a B-4 → F-89). Decisões ⚖️ D-87 no POP (P-g).
 - Conferência no Excel real fica para a homologação (CA-271).
 - Próximo: F-87 (PDF), F-89.
+
+## Tela Relatório E5 (F-87, 30/11/2026) — publicada no `main`
+- PDF pelo `Exportar arquivo` → `PDF` (9c.9, CA-280 a CA-284, ⚖️ D-81): impressão do navegador ("Salvar como PDF"), nome sugerido `RaioX_<RELATÓRIO>_<AAAA-MM-DD>`, A4, capa sozinha, partes sem quebrar, barras do Relatório em SVG (vetor), sem botões nem partes escondidas, rodapé em toda página. ⚖️ D-88 no POP.
+- Testes: 5 de aceite em `tests/test_relatorio_e5.py` (o CA-281 passou a comparar o heading com a linha inteira: a capa tem "Registros de … a …") e 1 de regressão do M-1 (PDF tirado em modo edição levava a parte escondida; falhava antes da correção, passa depois).
+- Suíte: 423 verdes, 5 skip; só o `SEG2_B2` de tempo falhou. Depois da correção do M-1, E5 + E1 + segurança: 56 verdes (só o `SEG2_B2`).
+- Revisão `docs/04_seguranca/revisao-etapa-relatorio-e5.md`: 0 Crítico/Alto, 1 Médio (corrigido), 3 Baixos → F-89.
+- Tela Relatório (F-77) completa: E1 a E5 no `main`. Próximo: F-89 (Baixos das revisões).
