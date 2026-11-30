@@ -169,3 +169,81 @@ const f=o=>[...o.querySelectorAll('.bars button')].map(b=>b.textContent);
 return [f(radarSvg(it,ab,'t')), f(areaSvg(it,ab,'t'))]""")
     for botoes in r:
         assert len(botoes) == 3 and "Norte" in botoes[0] and "3" in botoes[0], botoes
+
+
+# ============ Grupo 3: Excel, valores, alturas, nomes e links (E4 B-1 a B-4) ============
+import base64, zipfile, io, shutil, os  # noqa: E402
+
+
+def test_xvalor_nao_vira_numero_quando_perde_digitos_ou_estoura(page):
+    r = js(page, """const t=['12345678901234567890','1'+'0'.repeat(400),'1,'+'0'.repeat(300),'1.234,5','2,5','45%','1.234.567,891','1234567890123456','123456789012345'];
+return t.map(x=>{const v=xValor(x);return [typeof v.v, v.f||'', Number.isFinite(v.v)||typeof v.v==='string']})""")
+    assert [x[0] for x in r] == ["string", "string", "string", "number", "number", "number", "number", "string", "number"]
+    assert all(x[2] for x in r)
+    assert all(len(x[1]) <= 255 for x in r)
+
+
+def test_xtabela_valor_enorme_sai_como_texto_no_xlsx(page):
+    b64 = page.evaluate("""async () => { const wb=new ExcelJS.Workbook(); const S=xFolha(wb,'T','FF000000',[20,20,20]);
+xTabela(S,['Cat','Valor','Outro'],[['a','12345678901234567890','1,'+'0'.repeat(300)],['b','1'+'0'.repeat(400),'5']],{barra:1});
+const b=await wb.xlsx.writeBuffer(); let s=''; const u=new Uint8Array(b); for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }""")
+    z = zipfile.ZipFile(io.BytesIO(base64.b64decode(b64)))
+    xml = z.read("xl/worksheets/sheet1.xml").decode() + z.read("xl/styles.xml").decode()
+    assert "Infinity" not in xml and "NaN" not in xml
+    assert not [m for m in re.findall(r'formatCode="([^"]*)"', xml) if len(m) > 255]
+    ss = z.read("xl/sharedStrings.xml").decode()
+    assert "12345678901234567890" in ss
+
+
+def test_xalt_tem_teto_de_409(page):
+    r = page.evaluate("() => [xAlt('x'.repeat(100000), 20, 11), xAlt('x'.repeat(50), 80, 9), xAlt('a\\n'.repeat(500), 80, 14)]")
+    assert r[0] == 409 and r[2] == 409 and 16 <= r[1] < 409
+
+
+def test_xtopo_com_filtro_enorme_nao_passa_de_409_de_altura(page):
+    r = page.evaluate("""() => { const wb=new ExcelJS.Workbook(); const S=xFolha(wb,'T','FF000000',[20,20,20]);
+xTopo(S,'T'.repeat(5000),'Relatório','sem datas'); S.r=5; xTexto(S,'x'.repeat(9000),{});
+return [1,2,3,5].map(n=>S.ws.getRow(n).height) }""")
+    assert all(h is None or h <= 409 for h in r), r
+
+
+def test_nome_de_aba_com_emoji_nao_parte_par_substituto_nem_repete(page):
+    r = page.evaluate("""() => { const wb=new ExcelJS.Workbook(); const base='😀'.repeat(16); const nomes=[];
+for (const suf of ['A','B','C']) { const n=nomeAba(wb, 'Resumo - '+base+suf); wb.addWorksheet(n); nomes.push(n); }
+const reais=wb.worksheets.map(w=>w.name);
+return { nomes, reais, igual: JSON.stringify(nomes)===JSON.stringify(reais), solto: nomes.some(n=>/[\\ud800-\\udbff](?![\\udc00-\\udfff])|(?<![\\ud800-\\udbff])[\\udc00-\\udfff]/.test(n)), lens: nomes.map(n=>n.length), uniq: new Set(reais.map(x=>x.toLowerCase())).size } }""")
+    assert r["igual"], r        # o ExcelJS não corta mais nada depois do nomeAba
+    assert not r["solto"] and r["uniq"] == 3 and max(r["lens"]) <= 31, r
+
+
+def test_nome_de_aba_sem_exclamacao_e_link_da_capa_com_apostrofo_dobrado(page):
+    r = page.evaluate("""() => { const wb=new ExcelJS.Workbook(); const a=nomeAba(wb,"D'Ávila"), b=nomeAba(wb,'Vendas!Norte');
+return [a,b,xLinkAba(a),xLinkAba(b)] }""")
+    assert "!" not in r[1] and r[0] == "D'Ávila"
+    assert r[2] == "#'D''Ávila'!A1" and r[3] == "#'" + r[1] + "'!A1"
+
+
+def test_links_da_capa_funcionam_no_libreoffice(page, tmp_path):
+    if not shutil.which("soffice"):
+        pytest.skip("sem LibreOffice")
+    b64 = page.evaluate("""async () => { const wb=new ExcelJS.Workbook(); const capa=wb.addWorksheet('Capa'); const nomes=[];
+for (const n of ["D'Ávila",'Vendas!Norte','Normal']) { const nome=nomeAba(wb,n); wb.addWorksheet(nome).getCell('A1').value='aqui '+nome; nomes.push(nome); }
+nomes.forEach((n,i)=>{ capa.getCell(1+i,1).value={ text:n, hyperlink:xLinkAba(n) }; });
+const b=await wb.xlsx.writeBuffer(); let s=''; const u=new Uint8Array(b); for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }""")
+    x = tmp_path / "links.xlsx"
+    x.write_bytes(base64.b64decode(b64))
+    # 1) o xlsx: cada link da Capa leva a uma planilha que existe, com o apóstrofo dobrado e sem "!" no nome
+    z = zipfile.ZipFile(x)
+    nomes = re.findall(r'<sheet [^>]*?name="([^"]*)"', z.read("xl/workbook.xml").decode())
+    nomes = [n.replace("&apos;", "'") for n in nomes]
+    locs = [l.replace("&apos;", "'") for l in re.findall(r'location="([^"]*)"', z.read("xl/worksheets/sheet1.xml").decode())]
+    assert len(locs) == 3 and locs[0] == "#'D''Ávila'!A1", locs
+    for l in locs:
+        pl = re.fullmatch(r"#'(.*)'!A1", l).group(1).replace("''", "'")
+        assert pl in nomes and "!" not in pl, (l, nomes)
+    # 2) o LibreOffice abre o arquivo e lê os três links com o mesmo desenho (o salto em si só se confere no programa de verdade)
+    subprocess.run(["soffice", "--headless", "--convert-to", "fods", "--outdir", str(tmp_path), str(x)],
+                   capture_output=True, text=True, timeout=120, env={**os.environ, "HOME": str(tmp_path)})
+    fods = (tmp_path / "links.fods").read_text(encoding="utf-8").replace("&apos;", "'")
+    alvos = re.findall(r'xlink:href="links.xlsx#([^"]*)"', fods)
+    assert len(alvos) == 3 and alvos[0].startswith("'D''Ávila'!A1") and alvos[1].startswith("'Vendas%20Norte'!A1"), alvos

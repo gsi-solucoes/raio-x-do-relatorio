@@ -1408,9 +1408,12 @@ function imprimir(titulo, lista, campos, sel) {
 /* ---------- Excel ---------- */
 function baixar(blob, nome) { const a = el('a', { href: URL.createObjectURL(blob), download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function nomeAba(wb, n) {   // M-1 (etapa 4): o ExcelJS recusa nome repetido sem diferenciar maiúsculas, com ' nas pontas e "History"
-  let b = n.replace(/[\[\]:*?\/\\]/g, ' ').replace(/^'+|'+$/g, '').trim(), x, i = 2; b = Array.from(b).slice(0, 28).join('').trim() || 'Aba'; x = b;
+  // F-89 (E4 B-4): o corte conta unidades UTF-16 sem partir par substituto (o ExcelJS corta em 31 unidades); "!" também sai (B-2: o ExcelJS só reconhece link interno sem ele)
+  const corta = (t, max) => { let o = '', k = 0; for (const ch of t) { if (k + ch.length > max) break; o += ch; k += ch.length; } return o; };
+  let b = n.replace(/[\[\]:*?\/\\!]/g, ' ').replace(/^'+|'+$/g, '').trim(), x, i = 2; b = corta(b, 28).trim() || 'Aba'; x = b;
   const usado = k => k.toLowerCase() === 'history' || wb.worksheets.some(w => w.name.toLowerCase() === k.toLowerCase());
-  while (usado(x)) x = Array.from(b).slice(0, 26).join('') + ' ' + i++; return x; }
+  while (usado(x)) x = corta(b, 26) + ' ' + i++; return x; }
+const xLinkAba = nome => "#'" + String(nome).replace(/'/g, "''") + "'!A1";   // F-89 (E4 B-2): apóstrofo dentro do nome é dobrado
 const agoraTxt = () => { const d = new Date(); return z2(d.getDate()) + '/' + z2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); };
 // R-87: cada ponta vem do filtro quando ele a define; senão, da menor/maior data dos registros filtrados
 function periodoCapa(datas) { const pts = periodoPts(datas); return pts ? 'Registros de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : 'sem datas'; }
@@ -1418,12 +1421,13 @@ function periodoCapa(datas) { const pts = periodoPts(datas); return pts ? 'Regis
 const XC = { esc: 'FF0F2A4A', dest: 'FF1F6FEB', cart: 'FFEEF3FB', zeb: 'FFF4F6FB', bor: 'FFDFE4EF', apag: 'FF5B6683', txt: 'FF1F2937', br: 'FFFFFFFF' };
 const xFill = a => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: a } });
 const xFio = { style: 'thin', color: { argb: XC.bor } }, xBordas = { top: xFio, left: xFio, bottom: xFio, right: xFio };
-const xAlt = (txt, larg, sz) => Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45));
+const xAlt = (txt, larg, sz) => Math.min(409, Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45)));   // F-89 (E4 B-3): o Excel aceita no máximo 409 pontos
 // texto pt-BR da tela -> { v, f, pct } (número com formato; percentual vira número com sinal %) ou { v: texto }; "0123" e rótulos com zero na frente seguem texto
 function xValor(t) {
   const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace('−', '-'), m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(%?)$/.exec(s);
   if (!m || /^0\d/.test(m[2])) return { v: cortaCelula(s) };
   const d = m[3] ? m[3].length : 0, n = parseFloat(m[1] + m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+  if (m[2].replace(/\./g, '').length > 15 || d > 10 || !Number.isFinite(n)) return { v: cortaCelula(s) };   // F-89 (E4 B-1): mais de 15 dígitos perde dígitos; Infinity estraga o arquivo; formato passa de 255
   return { v: n, f: m[4] ? (d ? '0.' + '0'.repeat(d) : '0') + '"%"' : d ? '#,##0.' + '0'.repeat(d) : '#,##0', pct: !!m[4], txt: s };
 }
 function xFolha(wb, nome, tab, larg) {
@@ -1539,7 +1543,7 @@ function capa(wb, S, grupos, paineis) {
   const h = ws.getCell(10, 1); h.value = 'O que tem neste arquivo'; h.font = { size: 13, bold: true, color: { argb: XC.esc } };
   wb.worksheets.filter(w => w.name !== 'Capa').forEach((w, i) => {
     const a = ws.getCell(11 + i, 1), b = ws.getCell(11 + i, 2);
-    a.value = { text: w.name, hyperlink: "#'" + w.name + "'!A1" }; a.font = { color: { argb: XC.dest }, underline: true }; b.value = xFraseAba(w.name, paineis); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
+    a.value = { text: w.name, hyperlink: xLinkAba(w.name) }; a.font = { color: { argb: XC.dest }, underline: true }; b.value = xFraseAba(w.name, paineis); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
     a.border = b.border = { bottom: xFio };
   });
   if (cfg.logo) try { const id = wb.addImage({ base64: cfg.logo, extension: 'png' }); ws.addImage(id, { tl: { col: 2.2, row: 4.2 }, ext: { width: 90, height: 60 } }); } catch (e) { /* logo ilegível: segue sem */ }
