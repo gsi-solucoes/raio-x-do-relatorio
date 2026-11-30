@@ -122,3 +122,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_v2_e2.py` 13/13 (CA-310 a 314) e `tests/test_f96_regressao.py` 4/4; paridade com o protótipo 0 diferença. Suíte 513 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
 - Revisão `docs/04_seguranca/revisao-f96.md`: 0 Crítico/Alto, 2 Médios (M-5 backup adulterado trava a aba; M-6 apagar não limpa outros clientes) e 3 Baixos → F-107, antes de a E3 ligar a memória.
 - Próximo: F-105 (carga da sala de aula no app sozinha), F-107, F-97.
+
+## Carga da sala de aula no app sozinha (F-105, 30/11/2026) — publicada no `main`
+- Fluxo `.github/workflows/carga-automatica.yml` (GitHub, sem a cota do Claude): de hora em hora pega a última carga aprovada da sala de aula, tira pista fora da lista (F-106), gera o app, roda os testes do cérebro (CA-300 a 307, prova fixa incluída, F-104, F-106, paridade) e só publica se tudo passar. `scripts/importar_carga.py` só troca se a versão for maior. ⚖️ D-118 no POP.
+- Primeira carga trazida à mão pelo mesmo caminho: versão 13 (44 aulas), 101 pistas com nome fictício tiradas; 59 testes do cérebro e da memória verdes.
+- **Falta o Galindo:** segredo `OFICINA_LEITURA` (chave só leitura do gsi-oficina) no repositório; sem ele o fluxo avisa e não faz nada.
