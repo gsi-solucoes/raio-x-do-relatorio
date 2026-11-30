@@ -33,6 +33,9 @@ PROVISORIO = 0.3          # lembrança do que ele concluiu sozinho, até alguém
 CONF_REGRA = {'alta': 1.0, 'média': 0.6, 'baixa': 0.3}
 
 VAZIAS = set(LIVRO.get('palavras_vazias', []))
+# F-106 (M-4): LISTA PERMITIDA das palavras que a memória (uso e carga) pode guardar como pista rot:/viz:. Vem do livro de
+# conceitos ("rotulos_genericos"): rótulos genéricos de negócio, nunca nome de pessoa. Fora dela, nada de rot:/viz: é guardado.
+GENERICOS = frozenset(LIVRO.get('rotulos_genericos', []))
 def tokens(t):
     return [tk for tk in F._tokens(t or '') if tk not in VAZIAS]
 
@@ -115,17 +118,25 @@ def neuronios_data(g, notas):
 
 # ---------------- O QUE A MEMÓRIA PODE GUARDAR (F-104, M-3) ----------------
 def vocabulario_guardavel(mapa):
-    """Palavras dos RÓTULOS DE COLUNA do arquivo (mapa['rotulos_de_coluna'], da fórmula), menos qualquer palavra que
-    apareça em valor de célula de algum grupo. Título de bloco (pode ser nome de cliente) e valores nunca entram (V2.11)."""
-    v = {tk for r in (mapa or {}).get('rotulos_de_coluna') or [] for tk in tokens(r)}
+    """Palavras dos RÓTULOS DE COLUNA do arquivo (mapa['rotulos_de_coluna'], da fórmula) que estão na LISTA PERMITIDA
+    (GENERICOS, F-106 M-4), menos qualquer palavra que apareça em valor de célula de algum grupo. Título de bloco (pode ser
+    nome de cliente), valores e nome de pessoa em rótulo de tabela cruzada nunca entram (V2.11). Sem cache: sempre do mapa atual."""
+    v = {tk for r in (mapa or {}).get('rotulos_de_coluna') or [] for tk in tokens(r)} & GENERICOS
     for g in (mapa or {}).get('grupos', []):
+        if not v: break
         for c in g['cel']: v.difference_update(F._tokens(str(c[3])))
     return v
 
 def guardavel(f, vocab):
-    """rot:/viz: só com palavra do vocabulário (vocab None = nenhuma); as demais pistas não são palavra do arquivo."""
-    if f.startswith(('rot:', 'viz:')): return vocab is not None and f.split(':', 1)[1] in vocab
+    """rot:/viz: só com palavra do vocabulário (vocab None = nenhuma) E da lista permitida; as demais pistas não são palavra do arquivo."""
+    if f.startswith(('rot:', 'viz:')):
+        w = f.split(':', 1)[1]
+        return vocab is not None and w in vocab and w in GENERICOS
     return True
+
+def pista_permitida(f):
+    """Pista de carga: rot:/viz: só com palavra da lista permitida (F-106); as demais não levam palavra do arquivo."""
+    return not f.startswith(('rot:', 'viz:')) or f.split(':', 1)[1] in GENERICOS
 
 # ---------------- MEMÓRIA (ligações) ----------------
 class Memoria:
@@ -187,7 +198,8 @@ class Memoria:
     def carregar(self, carga):
         self.aulas = carga.get('aulas', 0)
         for parte in ('tipo', 'data'):
-            self.fora[parte] = defaultdict(dict, {f: dict(cs) for f, cs in carga.get(parte, {}).items()})
+            # F-106 (M-4): pista rot:/viz: fora da lista permitida é descartada (carga antiga com nome de pessoa)
+            self.fora[parte] = defaultdict(dict, {f: dict(cs) for f, cs in carga.get(parte, {}).items() if pista_permitida(f)})
 
 # ---------------- RACIOCÍNIO, SENSO CRÍTICO, BOCA ----------------
 def _decidir(placar):

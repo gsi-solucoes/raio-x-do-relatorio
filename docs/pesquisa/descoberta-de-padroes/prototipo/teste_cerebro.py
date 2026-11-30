@@ -65,8 +65,8 @@ cam = os.path.join(DADOS, 'lote1', '6_datas_sem_rotulo.csv')
 m = C.carregar_memoria(); mapa, cs = C.pensar(cam, m)
 alvo = next(c for c in cs if c['parte'] == 'data')
 antes = alvo['conceito']; outro = next(p for p in C.PAPEIS if p not in (antes, 'Outra'))
-s = dict(alvo['sinais']); s['rot:teste_memoria'] = 1.0
-for _ in range(6): m.guardar('data', s, outro, antes, pela_pessoa=True, vocab={'teste_memoria'})
+s = dict(alvo['sinais']); s['rot:visita'] = 1.0
+for _ in range(6): m.guardar('data', s, outro, antes, pela_pessoa=True, vocab={'visita'})
 depois = C._decidir(m.lembrar('data', s))[0][0][0]
 m.apagar_o_que_aprendeu(); apagado = C._decidir(m.lembrar('data', s))[0][0][0]
 ok('D. memória do uso: a correção da pessoa vale e "Apagar o que aprendeu" desfaz', depois == outro and apagado == antes,
