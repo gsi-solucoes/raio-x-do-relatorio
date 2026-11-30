@@ -1,7 +1,23 @@
 """F-107: pendências da revisão de segurança da F-96 (docs/04_seguranca/revisao-f96.md): M-5, M-6, B-8, B-9 (B-7 só no POP).
 M-5 e B-9 em Node (núcleo sem tela); M-6 e B-8 no navegador (IndexedDB, loja `memoria`)."""
 import json, pytest
-from test_f104 import node
+import os, subprocess, tempfile
+from test_f104 import node as _node, CORE
+
+
+def node(js, timeout=120):
+    """Como test_f104.node, mas o programa vai por arquivo (as entradas hostis passam do limite de argumento do Node)."""
+    prog = "const Core = require(%s); const saida = x => console.log(JSON.stringify(x));\n%s" % (json.dumps(CORE), js)
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
+        f.write(prog)
+    try:
+        p = subprocess.run(['node', f.name], capture_output=True, text=True, timeout=timeout)
+    finally:
+        os.unlink(f.name)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return json.loads(p.stdout.strip().splitlines()[-1])
+
+
 from test_v2_e2 import (pg, dados_v2_e2, carregar, aprender, passo, regra_zorgado, abrir_config, apagar_tudo, backup, restaurar)  # noqa: F401
 
 
@@ -19,7 +35,7 @@ def tempo_js(uso):
 
 # ---------------- M-5 ----------------
 def test_M5_40_mil_marcas_em_um_item_valida_em_menos_de_1s():
-    marcas = ['%x' % (i % 3000 + 1) for i in range(40000)]
+    marcas = ['%x' % (i + 1) for i in range(40000)]
     r = node(tempo_js(base({'regras': [{**REGRA, 'arquivos': marcas}]})))
     assert r['ms'] < 1000, r
     assert r['reg'] == 1 and max(r['marcas']) <= 200, r
