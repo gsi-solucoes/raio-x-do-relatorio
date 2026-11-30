@@ -372,3 +372,38 @@ def test_E3_tela_nova_sem_erro_de_pagina_e_sem_rede(ctx):
     abrir(pg, V2 / "prova_002_hotel.csv")
     assert not erros
     assert all(u.startswith(URL) or u.startswith("data:") or u.startswith("blob:") for u in ctx.reqs), ctx.reqs
+
+
+# ---------------- Relatório em ficha (Galindo, 30/11/2026: print do relatório de O.S. não atendidas) ----------------
+# Cada O.S. vem como uma ficha: rótulo à esquerda ("Situação", "Solicitante") e a resposta ao lado, título do
+# relatório no alto. A tela 9a antiga misturava tudo numa coluna e via uma O.S. só. Dados fictícios.
+FICHAS_OS = [("274962", "INSTALAR DIVISÓRIAS NA GAVETA", "NÃO ATENDIDO", "F668976", "05/11/2026", "Manutenção"),
+             ("274963", "TROCAR LÂMPADA DA SALA 2", "NÃO ATENDIDO", "F551234", "06/11/2026", "Elétrica"),
+             ("274970", "CONSERTAR PORTA DO DEPÓSITO", "NÃO ATENDIDO", "F668976", "07/11/2026", "Marcenaria")]
+
+
+def arquivo_fichas_os(tmp_path):
+    l = [["NAO_ATENDIDAS_R_ORDEM_SERVICO", "", "", "", "", "", "", ""]]
+    for os_, desc, sit, sol, data, tipo in FICHAS_OS:
+        l += [["", "Ordem de Serviço", "", "", "", "", "", ""],
+              ["", "", "", os_, desc, "", "", ""],
+              ["", "Situação", "", sit, "", "", "Tipo", tipo],
+              ["", "Solicitante", "", sol, "", "", "Data Pedido", data],
+              ["", "", "", "", "", "", "", ""]]
+    return csv_tmp(tmp_path, "fichas_os.csv", l)
+
+
+def test_E3_relatorio_em_ficha_vira_uma_linha_por_OS_com_os_campos_separados(page, tmp_path):
+    abrir(page, arquivo_fichas_os(tmp_path))
+    tit = [norm(t) for t in titulos_planilha(page)]
+    for campo in ("Situação", "Tipo", "Solicitante", "Data Pedido"):
+        assert any(norm(campo) in t for t in tit), f"falta a coluna {campo!r} na planilha montada: {tit}"
+    linhas = reg(page, PLAN).locator("tbody tr")
+    textos = [linhas.nth(i).inner_text() for i in range(linhas.count())]
+    for os_, desc, sit, sol, data, tipo in FICHAS_OS:
+        com = [t for t in textos if os_ in t]
+        assert len(com) == 1, f"O.S. {os_} deveria ser uma linha só: {com}"
+        for v in (desc, sol, tipo):
+            assert v in com[0], f"{v!r} deveria estar na linha da O.S. {os_}: {com[0]!r}"
+        assert "Ordem de Serviço" not in com[0] and "Solicitante" not in com[0], "rótulo da ficha virou dado"
+    assert not any(norm("NAO_ATENDIDAS_R_ORDEM_SERVICO") == t for t in tit), "título do relatório virou coluna de dado"
