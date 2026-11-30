@@ -1099,17 +1099,6 @@
 "Outra": -0.033,
 "Previsão / programada": 0.091
 },
-"viz:ana": {
-"Abertura / pedido": -0.11,
-"Competência / período": -0.002,
-"Compra / nota": -0.041,
-"Encerramento / baixa": -0.012,
-"Fim do serviço / executado": -0.003,
-"Início do serviço": -0.005,
-"Nascimento": -0.004,
-"Outra": 0.191,
-"Previsão / programada": -0.014
-},
 "viz:aniversario": {
 "Abertura / pedido": -0.033,
 "Competência / período": -0.015,
@@ -1150,23 +1139,6 @@
 "Outra": -0.003,
 "Previsão / programada": -0.004
 },
-"viz:ativo": {
-"Abertura / pedido": -0.004,
-"Competência / período": -0.001,
-"Compra / nota": -0.002,
-"Encerramento / baixa": -0.002,
-"Fim do serviço / executado": -0.001,
-"Início do serviço": -0.001,
-"Outra": -0.003,
-"Previsão / programada": 0.015
-},
-"viz:azul": {
-"Encerramento / baixa": -0.015,
-"Fim do serviço / executado": -0.001,
-"Nascimento": 0.003,
-"Outra": -0.003,
-"Previsão / programada": 0.02
-},
 "viz:bairro": {
 "Abertura / pedido": -0.018,
 "Competência / período": -0.015,
@@ -1177,10 +1149,6 @@
 "Nascimento": 0.056,
 "Outra": 0.133,
 "Previsão / programada": -0.042
-},
-"viz:basico": {
-"Encerramento / baixa": -0.008,
-"Previsão / programada": 0.01
 },
 "viz:chegada": {
 "Abertura / pedido": -0.01,
@@ -1202,17 +1170,6 @@
 "Nascimento": -0.089,
 "Outra": 0.148,
 "Previsão / programada": -0.282
-},
-"viz:claro": {
-"Abertura / pedido": -0.001,
-"Competência / período": -0.001,
-"Compra / nota": -0.001,
-"Encerramento / baixa": -0.001,
-"Fim do serviço / executado": -0.001,
-"Início do serviço": -0.001,
-"Nascimento": -0.001,
-"Outra": -0.001,
-"Previsão / programada": 0.012
 },
 "viz:cliente": {
 "Abertura / pedido": 0.328,
@@ -1474,17 +1431,6 @@
 "Outra": -0.019,
 "Previsão / programada": 0.006
 },
-"viz:lima": {
-"Abertura / pedido": -0.11,
-"Competência / período": -0.002,
-"Compra / nota": -0.041,
-"Encerramento / baixa": -0.012,
-"Fim do serviço / executado": -0.003,
-"Início do serviço": -0.005,
-"Nascimento": -0.004,
-"Outra": 0.191,
-"Previsão / programada": -0.014
-},
 "viz:litros": {
 "Abertura / pedido": -0.004,
 "Competência / período": -0.006,
@@ -1539,17 +1485,6 @@
 "Outra": -0.003,
 "Previsão / programada": -0.002
 },
-"viz:monte": {
-"Abertura / pedido": -0.09,
-"Competência / período": -0.002,
-"Compra / nota": -0.012,
-"Encerramento / baixa": -0.005,
-"Fim do serviço / executado": -0.002,
-"Início do serviço": -0.004,
-"Nascimento": -0.002,
-"Outra": 0.133,
-"Previsão / programada": -0.016
-},
 "viz:motorista": {
 "Abertura / pedido": 0.017,
 "Competência / período": -0.011,
@@ -1571,12 +1506,6 @@
 "Nascimento": -0.01,
 "Outra": -0.037,
 "Previsão / programada": -0.286
-},
-"viz:nova": {
-"Encerramento / baixa": -0.017,
-"Nascimento": 0.002,
-"Outra": -0.002,
-"Previsão / programada": 0.02
 },
 "viz:ocorrencia": {
 "Abertura / pedido": -0.036,
@@ -1610,12 +1539,6 @@
 "Nascimento": -0.002,
 "Outra": -0.009,
 "Previsão / programada": -0.006
-},
-"viz:pendente": {
-"Encerramento / baixa": -0.011,
-"Fim do serviço / executado": -0.001,
-"Outra": -0.002,
-"Previsão / programada": 0.015
 },
 "viz:peso": {
 "Abertura / pedido": -0.146,
@@ -1776,17 +1699,6 @@
 "Outra": 0.281,
 "Previsão / programada": -0.104
 },
-"viz:rio": {
-"Abertura / pedido": -0.001,
-"Competência / período": -0.001,
-"Compra / nota": -0.001,
-"Encerramento / baixa": -0.001,
-"Fim do serviço / executado": -0.001,
-"Início do serviço": -0.001,
-"Nascimento": -0.001,
-"Outra": -0.001,
-"Previsão / programada": 0.012
-},
 "viz:serie": {
 "Abertura / pedido": -0.002,
 "Compra / nota": -0.003,
@@ -1794,13 +1706,6 @@
 "Fim do serviço / executado": -0.002,
 "Início do serviço": 0.013,
 "Outra": -0.001
-},
-"viz:serra": {
-"Encerramento / baixa": -0.015,
-"Fim do serviço / executado": -0.001,
-"Nascimento": 0.003,
-"Outra": -0.003,
-"Previsão / programada": 0.02
 },
 "viz:servico": {
 "Abertura / pedido": -0.004,
@@ -1959,23 +1864,6 @@
 "Nascimento": -0.027,
 "Outra": 0.195,
 "Previsão / programada": 0.224
-},
-"viz:verde": {
-"Abertura / pedido": -0.09,
-"Competência / período": -0.002,
-"Compra / nota": -0.012,
-"Encerramento / baixa": -0.005,
-"Fim do serviço / executado": -0.002,
-"Início do serviço": -0.004,
-"Nascimento": -0.002,
-"Outra": 0.133,
-"Previsão / programada": -0.016
-},
-"viz:vila": {
-"Encerramento / baixa": -0.017,
-"Nascimento": 0.002,
-"Outra": -0.002,
-"Previsão / programada": 0.02
 },
 "viz:visita": {
 "Abertura / pedido": -0.034,
@@ -3779,9 +3667,6 @@
 "Texto": 0.028,
 "Valor (R$)": 0.008
 },
-"viz:alves": {
-"Texto": 0.003
-},
 "viz:aniversario": {
 "Categoria": 0.002,
 "Código": -0.007,
@@ -3791,16 +3676,6 @@
 "Tempo (duração)": -0.003,
 "Texto": -0.003,
 "Valor (R$)": -0.003
-},
-"viz:anual": {
-"Categoria": -0.002,
-"Código": 0.223,
-"Código (identifica o registro)": -0.211,
-"Data": -0.003,
-"Número": -0.002,
-"Tempo (duração)": -0.001,
-"Texto": -0.002,
-"Valor (R$)": -0.002
 },
 "viz:aquisicao": {
 "Categoria": -0.005,
@@ -3840,16 +3715,6 @@
 "Texto": -0.001,
 "Valor (R$)": -0.002
 },
-"viz:ativo": {
-"Código": -0.001,
-"Código (identifica o registro)": -0.001,
-"Data": 0.005
-},
-"viz:azul": {
-"Código": -0.008,
-"Código (identifica o registro)": 0.008,
-"Data": 0.003
-},
 "viz:bairro": {
 "Código": 0.165,
 "Código (identifica o registro)": -0.166,
@@ -3869,32 +3734,6 @@
 "Texto": 0.017,
 "Valor (R$)": 0.001
 },
-"viz:belo": {
-"Código": -0.002,
-"Código (identifica o registro)": 0.003
-},
-"viz:bloco": {
-"Código": -0.072,
-"Código (identifica o registro)": 0.076,
-"Data": -0.001,
-"Texto": -0.001,
-"Valor (R$)": 0.001
-},
-"viz:boa": {
-"Código": 0.23,
-"Código (identifica o registro)": -0.226,
-"Data": -0.001
-},
-"viz:bruno": {
-"Categoria": -0.001,
-"Código": -0.002,
-"Código (identifica o registro)": -0.002,
-"Data": -0.002,
-"Número": -0.001,
-"Tempo (duração)": -0.001,
-"Texto": 0.012,
-"Valor (R$)": -0.002
-},
 "viz:cadastro": {
 "Categoria": 0.004,
 "Código": -0.196,
@@ -3904,10 +3743,6 @@
 "Tempo (duração)": -0.012,
 "Texto": -0.014,
 "Valor (R$)": -0.014
-},
-"viz:campo": {
-"Código": -0.002,
-"Código (identifica o registro)": 0.003
 },
 "viz:chamado": {
 "Categoria": 0.017,
@@ -3946,16 +3781,6 @@
 "Tempo (duração)": -0.009,
 "Texto": -0.005,
 "Valor (R$)": -0.003
-},
-"viz:claro": {
-"Categoria": -0.004,
-"Código": -0.01,
-"Código (identifica o registro)": 0.013,
-"Data": 0.015,
-"Número": -0.004,
-"Tempo (duração)": -0.003,
-"Texto": -0.004,
-"Valor (R$)": -0.004
 },
 "viz:cliente": {
 "Categoria": -0.008,
@@ -4109,19 +3934,6 @@
 "Texto": -0.002,
 "Valor (R$)": -0.003
 },
-"viz:dias": {
-"Categoria": -0.002,
-"Código": 0.23,
-"Código (identifica o registro)": -0.218,
-"Data": -0.003,
-"Número": -0.002,
-"Tempo (duração)": -0.002,
-"Texto": -0.002,
-"Valor (R$)": -0.002
-},
-"viz:diego": {
-"Texto": 0.003
-},
 "viz:duracao": {
 "Categoria": -0.003,
 "Código": -0.009,
@@ -4217,10 +4029,6 @@
 "Texto": -0.003,
 "Valor (R$)": -0.002
 },
-"viz:fabio": {
-"Código": -0.004,
-"Código (identifica o registro)": 0.009
-},
 "viz:faltas": {
 "Categoria": -0.004,
 "Código": -0.007,
@@ -4303,9 +4111,6 @@
 "Texto": 0.025,
 "Valor (R$)": 0.013
 },
-"viz:gisele": {
-"Texto": 0.003
-},
 "viz:historico": {
 "Categoria": 0.017,
 "Código": -0.003,
@@ -4334,16 +4139,6 @@
 "Tempo (duração)": -0.008,
 "Texto": 0.015,
 "Valor (R$)": 0.006
-},
-"viz:hugo": {
-"Categoria": -0.002,
-"Código": 0.23,
-"Código (identifica o registro)": -0.218,
-"Data": -0.003,
-"Número": -0.002,
-"Tempo (duração)": -0.002,
-"Texto": -0.002,
-"Valor (R$)": -0.002
 },
 "viz:idade": {
 "Categoria": 0.002,
@@ -4391,10 +4186,6 @@
 "Texto": -0.004,
 "Valor (R$)": 0.017
 },
-"viz:lagoa": {
-"Código": -0.009,
-"Código (identifica o registro)": 0.011
-},
 "viz:liberado": {
 "Categoria": 0.001,
 "Código": -0.003,
@@ -4431,16 +4222,6 @@
 "Texto": -0.005,
 "Valor (R$)": -0.005
 },
-"viz:marta": {
-"Categoria": -0.002,
-"Código": 0.246,
-"Código (identifica o registro)": -0.231,
-"Data": -0.003,
-"Número": -0.002,
-"Tempo (duração)": -0.002,
-"Texto": -0.002,
-"Valor (R$)": -0.002
-},
 "viz:matricula": {
 "Categoria": 0.003,
 "Código": -0.003,
@@ -4460,9 +4241,6 @@
 "Texto": 0.012,
 "Valor (R$)": -0.01
 },
-"viz:melo": {
-"Texto": 0.003
-},
 "viz:mensalidade": {
 "Categoria": 0.019,
 "Código": -0.009,
@@ -4472,11 +4250,6 @@
 "Tempo (duração)": -0.002,
 "Texto": -0.009,
 "Valor (R$)": -0.01
-},
-"viz:monte": {
-"Código": 0.238,
-"Código (identifica o registro)": -0.239,
-"Texto": 0.003
 },
 "viz:motorista": {
 "Categoria": -0.007,
@@ -4515,18 +4288,6 @@
 "Texto": -0.012,
 "Valor (R$)": -0.013
 },
-"viz:nilo": {
-"Categoria": -0.001,
-"Código": -0.002,
-"Código (identifica o registro)": -0.002,
-"Data": -0.002,
-"Texto": 0.01,
-"Valor (R$)": -0.001
-},
-"viz:norte": {
-"Código": -0.205,
-"Código (identifica o registro)": 0.208
-},
 "viz:nota": {
 "Categoria": -0.001,
 "Código": -0.016,
@@ -4536,15 +4297,6 @@
 "Tempo (duração)": -0.002,
 "Texto": -0.004,
 "Valor (R$)": -0.003
-},
-"viz:nova": {
-"Código (identifica o registro)": -0.001,
-"Data": 0.002,
-"Valor (R$)": 0.003
-},
-"viz:nunes": {
-"Código": -0.004,
-"Código (identifica o registro)": 0.009
 },
 "viz:obs": {
 "Código": -0.004,
@@ -4625,14 +4377,6 @@
 "Tempo (duração)": -0.003,
 "Texto": -0.004,
 "Valor (R$)": -0.004
-},
-"viz:pendente": {
-"Categoria": -0.001,
-"Código": -0.015,
-"Código (identifica o registro)": 0.016,
-"Data": -0.001,
-"Texto": 0.005,
-"Valor (R$)": -0.001
 },
 "viz:peso": {
 "Categoria": 0.003,
@@ -4839,16 +4583,6 @@
 "Texto": -0.002,
 "Valor (R$)": -0.002
 },
-"viz:reis": {
-"Categoria": -0.001,
-"Código": -0.002,
-"Código (identifica o registro)": -0.002,
-"Data": -0.002,
-"Número": -0.001,
-"Tempo (duração)": -0.001,
-"Texto": 0.012,
-"Valor (R$)": -0.002
-},
 "viz:relatado": {
 "Categoria": 0.002,
 "Código": -0.004,
@@ -4879,24 +4613,6 @@
 "Texto": -0.017,
 "Valor (R$)": 0.008
 },
-"viz:rio": {
-"Categoria": -0.004,
-"Código": -0.01,
-"Código (identifica o registro)": 0.013,
-"Data": 0.015,
-"Número": -0.004,
-"Tempo (duração)": -0.003,
-"Texto": -0.004,
-"Valor (R$)": -0.004
-},
-"viz:rocha": {
-"Categoria": -0.001,
-"Código": -0.002,
-"Código (identifica o registro)": -0.002,
-"Data": -0.002,
-"Texto": 0.01,
-"Valor (R$)": -0.001
-},
 "viz:saida": {
 "Categoria": 0.022,
 "Código": -0.013,
@@ -4907,10 +4623,6 @@
 "Texto": -0.009,
 "Valor (R$)": -0.011
 },
-"viz:seca": {
-"Código": -0.009,
-"Código (identifica o registro)": 0.011
-},
 "viz:serie": {
 "Categoria": 0.006,
 "Código": -0.002,
@@ -4920,11 +4632,6 @@
 "Tempo (duração)": -0.001,
 "Texto": -0.001,
 "Valor (R$)": -0.001
-},
-"viz:serra": {
-"Código": -0.008,
-"Código (identifica o registro)": 0.008,
-"Data": 0.003
 },
 "viz:servico": {
 "Código": 0.462,
@@ -5109,16 +4816,6 @@
 "Texto": -0.016,
 "Valor (R$)": 0.005
 },
-"viz:verde": {
-"Código": 0.238,
-"Código (identifica o registro)": -0.239,
-"Texto": 0.003
-},
-"viz:vila": {
-"Código (identifica o registro)": -0.001,
-"Data": 0.002,
-"Valor (R$)": 0.003
-},
 "viz:visita": {
 "Categoria": 0.018,
 "Código": -0.25,
@@ -5128,11 +4825,6 @@
 "Tempo (duração)": -0.016,
 "Texto": 0.011,
 "Valor (R$)": 0.001
-},
-"viz:vista": {
-"Código": 0.23,
-"Código (identifica o registro)": -0.226,
-"Data": -0.001
 },
 "viz:vistoria": {
 "Código": -0.016,
