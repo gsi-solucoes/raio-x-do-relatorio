@@ -180,6 +180,8 @@ class Memoria:
     def guardar(self, parte, sinais, certo, achou, pela_pessoa, vocab=None):
         """Guarda o que vale para ESTE vocabulário (rótulo e vizinhos), não as pistas gerais (essas são da escola).
         F-104 (M-3): rot:/viz: só com palavra de vocab = vocabulario_guardavel(mapa) do arquivo."""
+        for p in ('tipo', 'data'):                         # F-96 (B-6): uso antigo com rot:/viz: fora da lista permitida é descartado
+            for f in [f for f in self.uso[p] if not pista_permitida(f)]: del self.uso[p][f]
         U = self.uso[parte]
         for f, sv in sinais.items():
             if not f.startswith(('rot:', 'raiz:', 'viz:', 'vizraiz:')) or not guardavel(f, vocab): continue
@@ -187,6 +189,18 @@ class Memoria:
             e[0] += sv; e[1] = e[1] or pela_pessoa
             if pela_pessoa and achou != certo:
                 e2 = U[f].setdefault(achou, [0.0, True]); e2[0] -= 0.5 * sv; e2[1] = True
+
+    def vista_do_arquivo(self, mapa):
+        """F-96 (B-6, D-112): o uso do momento ignora rot:/viz: cuja palavra aparece em célula deste arquivo (sem apagar nada do uso)."""
+        palavras = {f.split(':', 1)[1] for p in ('tipo', 'data') for f in self.uso[p] if f.startswith(('rot:', 'viz:'))}
+        if not palavras or not mapa: return self
+        em_celula = set()
+        for g in mapa.get('grupos', []):
+            for c in g['cel']: em_celula.update(F._tokens(str(c[3])))
+        if not (palavras & em_celula): return self
+        v = copy.copy(self)
+        v.uso = {p: defaultdict(dict, {f: cs for f, cs in self.uso[p].items() if not (f.startswith(('rot:', 'viz:')) and f.split(':', 1)[1] in em_celula)}) for p in ('tipo', 'data')}
+        return v
 
     def apagar_o_que_aprendeu(self):
         self.uso = {'tipo': defaultdict(dict), 'data': defaultdict(dict)}
@@ -215,6 +229,7 @@ def pensar(caminho, mem, mapa=None):
     """Age → lembra → pensa → confere → entrega. Devolve o mapa (olhos) e as conclusões."""
     if mapa is None: mapa = F.montar(F.ler(caminho)[0], caminho)                  # Olhos
     total = mapa['registros']; notas = mapa.get('datas', [])
+    mem = mem.vista_do_arquivo(mapa)                                            # B-6: uso sem palavra que é valor de célula
     out = []
     for g in mapa['grupos']:
         if g['ctx'] or not g['cel']: continue
