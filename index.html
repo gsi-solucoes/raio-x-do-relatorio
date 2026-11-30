@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BOmWQ+ImPdLmQV7Yi4Wk9YDbY0omlMN4CA7QOqAjNIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LqQc+eAe6V6oCH8KeAshF6zgqd71/kULsZGAShP4ou4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -1881,17 +1881,27 @@ var Core = (function () {
     }
 
     // ---------------- MEMÓRIA (ligações) ----------------
+    // F-104 (B-3): versao/aulas inteiros >= 0, conceitos só do livro, teto de tamanho (texto e número de pistas)
+    var CARGA_MAX_TEXTO = 20 * 1024 * 1024, CARGA_MAX_PISTAS = 50000;
+    function inteiroOk(c, k) { return !(k in c) || (typeof c[k] === 'number' && Number.isInteger(c[k]) && c[k] >= 0); }
     function cargaValida(c) {   // carga de fora: {versao?, aulas?, tipo: {pista: {conceito: força}}, data: {...}}
-      if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return null; } }
-      if (!ehObj(c)) return null;
-      if ('versao' in c && typeof c.versao !== 'number') return null;
-      if ('aulas' in c && typeof c.aulas !== 'number') return null;
+      if (typeof c === 'string') {
+        if (c.length > CARGA_MAX_TEXTO) return null;
+        try { c = JSON.parse(c); } catch (e) { return null; }
+      }
+      if (!ehObj(c) || !inteiroOk(c, 'versao') || !inteiroOk(c, 'aulas')) return null;
+      var lv = livro(), pistas = 0;
+      if (!lv) return null;
       var ok = ['tipo', 'data'].every(function (parte) {
-        var W = c[parte];
-        if (!ehObj(W) || !Object.keys(W).length) return false;
-        return Object.keys(W).every(function (f) {
+        var W = c[parte], conhecidos = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS, fs;
+        if (!ehObj(W) || !(fs = Object.keys(W)).length) return false;
+        pistas += fs.length;
+        if (pistas > CARGA_MAX_PISTAS) return false;
+        return fs.every(function (f) {
           var cs = W[f];
-          return ehObj(cs) && Object.keys(cs).every(function (k) { return typeof cs[k] === 'number' && isFinite(cs[k]); });
+          return ehObj(cs) && Object.keys(cs).every(function (k) {
+            return conhecidos.indexOf(k) >= 0 && typeof cs[k] === 'number' && isFinite(cs[k]);
+          });
         });
       });
       return ok ? c : null;
@@ -2122,7 +2132,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro };
 })();
-const VERSAO = "feff09ee3b";
+const VERSAO = "ca52aa77dc";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
