@@ -1128,6 +1128,10 @@ var Core = (function () {
       // como no protótipo). F-104 (M-2): montada uma vez por (lista, tag, resto) e reaproveitada, em vez de serializar a
       // lista inteira do cabeçalho a cada célula
       var chaves = new Map();
+      // F-104 (M-3): rótulos de COLUNA (cabeçalho em cima ou rótulo à esquerda), na ordem em que aparecem. Título de
+      // bloco, "Antes de" e "Sem nome" não entram: só daqui sai o vocabulário que a memória pode guardar.
+      var rotCol = [], rotColVisto = new Set();
+      function rotuloDeColuna(t) { if (!rotColVisto.has(t)) { rotColVisto.add(t); rotCol.push(t); } }
       function chaveEnd(tag, ck, resto) {
         var porCk = chaves.get(ck), sub = resto ? JSON.stringify(resto) : '';
         if (!porCk) { porCk = new Map(); chaves.set(ck, porCk); }
@@ -1142,7 +1146,7 @@ var Core = (function () {
         if (d.ch[0] === 'R') {                                                                       // rótulo à esquerda
           d.val.forEach(function (x) {
             var j = x[0], t = x[1], esq = d.rot.filter(function (r) { return r[0] < j; });
-            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([JSON.stringify(['rot', u]), tiraDoisPontos(u).trim(), j, t]); }
+            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([JSON.stringify(['rot', u]), tiraDoisPontos(u).trim(), j, t]); rotuloDeColuna(tiraDoisPontos(u).trim()); }
             else d.end.push([chaveEnd('ini', d.ck, null), 'Antes de "' + tiraDoisPontos(d.rot[0][1]) + '"', j, t]);
           });
         } else if (comCab(d)) {                                                                      // cabeçalho em cima
@@ -1155,7 +1159,7 @@ var Core = (function () {
               var nome = ultimo ? 'Sem nome (depois de "' + ultimo + '")' : 'Sem nome (antes de "' + tiraDoisPontos(g.rot[0][1]) + '")';
               d.end.push([chaveEnd('cab-sem', g.ck, [ultimo, papel]), nome, j, t]);
             } else {
-              var nm = tiraDoisPontos(g.rot[k][1]).trim(); ultimo = nm;
+              var nm = tiraDoisPontos(g.rot[k][1]).trim(); ultimo = nm; rotuloDeColuna(nm);
               var cg = g.chavesCab || (g.chavesCab = {}), cp = cg[papel] || (cg[papel] = []);              // mesma chave, guardada no cabeçalho
               if (cp[k] === undefined) cp[k] = chaveEnd('cab', g.ck, [nm, papel]);
               d.end.push([cp[k], nm + (papel === 'det' ? ' (detalhe)' : ''), j, t]);
@@ -1171,6 +1175,7 @@ var Core = (function () {
           });
         }
       });
+      return rotCol;
     }
 
     function tempoTxt(s) {
@@ -1300,7 +1305,7 @@ var Core = (function () {
       cacheTipo = new Map(); cacheData = new Map();
       bufC = new Float64Array(0); bufD = new Float64Array(0); bufP = new Uint8Array(0);
       var base = { arquivo: String(nomeArq == null ? '' : nomeArq).split(/[\\/]/).pop(), linhas: linhas.length, recuo: 0, registros: 0, grupos: [], tabela: [],
-        datas: [], sem_id: 0, totais: [], notas: 0, colunas_sujeira: [] };
+        datas: [], sem_id: 0, totais: [], notas: 0, colunas_sujeira: [], rotulos_de_coluna: [] };
       var an = analisar(linhas), info = an.info;
       base.rotulos = an.rot.size;
       if (!info.some(function (d) { return d.val.length; })) { base.como = 'só modelo, nenhum valor preenchido'; return base; }
@@ -1310,7 +1315,7 @@ var Core = (function () {
       var rg = registros(info, aa.ancora);
       if (!rg) { base.como = 'sem registros'; return base; }
       var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
-      enderecar(info);
+      base.rotulos_de_coluna = enderecar(info);
 
       // os 3 rótulos mais perto da coluna j (empate: o que vem antes na lista). F-104 (M-2): escolha direta dos 3,
       // com o mesmo resultado da ordenação estável inteira, sem ordenar a lista toda a cada célula
@@ -1813,15 +1818,45 @@ var Core = (function () {
       });
     }
 
-    // Uso (E2): a pessoa confirmou/corrigiu (firme) ou o app concluiu sozinho (provisório). Guarda só o vocabulário. Devolve o uso novo.
-    function guardar(uso, conclusao, certo, pelaPessoa) {
-      var u = ehObj(uso) ? JSON.parse(JSON.stringify(uso)) : {};
-      if (!ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data') || typeof certo !== 'string') return u;
-      var parte = conclusao.parte, U = ehObj(u[parte]) ? u[parte] : (u[parte] = {}), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
+    // F-104 (M-3): vocabulário que a memória pode guardar = palavras dos RÓTULOS DE COLUNA do arquivo (mapa.rotulos_de_coluna,
+    // da fórmula), menos qualquer palavra que apareça em valor de célula de algum grupo. Título de bloco (que pode ser o
+    // nome de um cliente) e valores nunca entram (V2.11). Sem mapa: vocabulário vazio.
+    var vocabCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function vocabularioGuardavel(mapa) {
+      if (!ehObj(mapa)) return new Set();
+      if (vocabCache && vocabCache.has(mapa)) return vocabCache.get(mapa);
+      var v = new Set();
+      (Array.isArray(mapa.rotulos_de_coluna) ? mapa.rotulos_de_coluna : []).forEach(function (r) {
+        if (typeof r === 'string') tokens(r).forEach(function (tk) { v.add(tk); });
+      });
+      (Array.isArray(mapa.grupos) ? mapa.grupos : []).forEach(function (g) {
+        if (!ehObj(g)) return;
+        var vals = Array.isArray(g.cel) ? g.cel.map(function (c) { return Array.isArray(c) ? c[3] : null; }) : (Array.isArray(g.valores) ? g.valores : []);
+        vals.forEach(function (x) { if (x != null) F.tokens(String(x)).forEach(function (tk) { v.delete(tk); }); });
+      });
+      if (vocabCache) vocabCache.set(mapa, v);
+      return v;
+    }
+    // pista que pode ir para a memória: rot:/viz: só com palavra do vocabulário; raiz:/vizraiz: são raízes do livro
+    function guardavel(f, vocab) {
+      var m = /^(rot|raiz|viz|vizraiz):(.*)$/.exec(f);
+      if (!m) return false;
+      return m[1] === 'raiz' || m[1] === 'vizraiz' ? true : vocab.has(m[2]);
+    }
+    // Uso (E2): a pessoa confirmou/corrigiu (firme) ou o app concluiu sozinho (provisório). Guarda só o vocabulário de
+    // rótulo de coluna do arquivo (mapa = o de Core.formula; F-104 M-3). Conceito fora do livro ou força que não é número
+    // finito: nada muda (F-104 B-4). Devolve o uso novo.
+    function guardar(uso, conclusao, certo, pelaPessoa, mapa) {
+      var u = ehObj(uso) ? JSON.parse(JSON.stringify(uso)) : {}, lv = livro();
+      if (!lv || !ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data')) return u;
+      var parte = conclusao.parte, conhecidos = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS;
+      if (conhecidos.indexOf(certo) < 0 || conhecidos.indexOf(conclusao.conceito) < 0) return u;
+      var vocab = vocabularioGuardavel(mapa), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
+      var U = ehObj(u[parte]) ? u[parte] : (u[parte] = {});
       Object.keys(sinais).forEach(function (f) {
-        if (!/^(rot|raiz|viz|vizraiz):/.test(f)) return;
         var sv = sinais[f];
-        if (!ehObj(U[f])) U[f] = {};
+        if (!guardavel(f, vocab) || typeof sv !== 'number' || !isFinite(sv)) return;
+        if (!ehObj(U[f]) || Object.getPrototypeOf(U[f]) !== Object.prototype) U[f] = {};
         var e = Array.isArray(U[f][certo]) ? U[f][certo] : (U[f][certo] = [0, false]);
         e[0] += sv; e[1] = !!(e[1] || pelaPessoa);
         if (pelaPessoa && conclusao.conceito !== certo) {
@@ -1838,7 +1873,7 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
+    return { pensar: pensar, guardar: guardar, vocabulario: function (m) { return Array.from(vocabularioGuardavel(m)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; } };
   })();
 

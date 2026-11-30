@@ -316,7 +316,8 @@ def enderecar(info):
 # ---------- montagem ----------
 def montar(linhas, caminho):
     base = {'arquivo': os.path.basename(caminho), 'linhas': len(linhas), 'recuo': 0, 'grupos': [], 'tabela': [], 'ordem': [],
-            'datas': [], 'sem_id': 0, 'totais': [], 'notas': 0, 'colunas_sujeira': [], 'grupos_por_end': {}}
+            'datas': [], 'sem_id': 0, 'totais': [], 'notas': 0, 'colunas_sujeira': [], 'grupos_por_end': {},
+            'rotulos_de_coluna': []}
     info, rot = analisar(linhas)
     base['rotulos'] = len(rot)
     if not any(d['val'] for d in info):
@@ -325,6 +326,13 @@ def montar(linhas, caminho):
     if k_id is not None: reancorar(info, ancora, k_id)
     blocos, contexto, recuo, notas = registros(info, ancora)
     enderecar(info)
+    # F-104 (M-3): rótulos de COLUNA (cabeçalho em cima ou rótulo à esquerda), na ordem. Título de bloco, "Antes de" e
+    # "Sem nome" não entram: só daqui sai o vocabulário que a memória e a carga podem guardar.
+    visto = set()
+    for d in info:
+        for end, nome, j, t in d['end']:
+            x = nome if end[0] == 'rot' else end[2] if end[0] == 'cab' else None
+            if x is not None and x not in visto: visto.add(x); base['rotulos_de_coluna'].append(x)
 
     grupos, ordem = {}, []
     def grupo(end, nome, ctx):
