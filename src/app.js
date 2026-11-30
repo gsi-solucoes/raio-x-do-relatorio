@@ -97,12 +97,15 @@ const IDB = {
   oldKey() { return this.open().then(d => d.transaction('os').objectStore('os').keyPath); },
   oldClear() { return this.run('os', 'readwrite', s => s.clear()); },
   memGet(k) { return this.run('memoria', 'readonly', s => s.get(k)); },
+  memClear() { return this.run('memoria', 'readwrite', s => s.clear()); },   // F-107 (M-6): apagar vale para a memória de TODOS os clientes
   memPut(k, uso) { return this.run('memoria', 'readwrite', s => { s.put({ k, uso }); }); }
 };
 
 /* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (nome do cliente da Config) ---------- */
 const memChave = () => Core.norm(cfg.cliente || '').slice(0, 200);
-Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); renderAprendeu(); });
+Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); setTimeout(renderAprendeu, 0); });   // F-107 (B-9): a memória em uso só troca depois de gravar; por isso a tela redesenha depois
+// F-107 (M-6): zera a memória de todos os clientes (loja inteira) e grava a nova só para o cliente atual
+async function zeraMemoria(uso) { await IDB.memClear(); if (uso) await Core.memoria.salvar(uso); else Core.memoria.definir(null); }
 async function carregaMemoria() { try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); } }
 const memVazia = u => { const r = Core.cerebro.resumo(u); return !r.pistas && !r.regras && !r.respostas; };
 
@@ -2060,7 +2063,7 @@ function iniciaConfig() {
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
-    if (r === 'subst') await Core.memoria.salvar(b.memoria || Core.memoria.vazio()); else if (b.memoria && memVazia(Core.memoria.uso())) await Core.memoria.salvar(b.memoria);   // E2: substituir troca a memória; somar só preenche se a atual está vazia
+    if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) await Core.memoria.salvar(b.memoria);   // E2: substituir troca a memória; somar só preenche se a atual está vazia
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
@@ -2068,17 +2071,16 @@ function iniciaConfig() {
   };
   $('#apagarAprendeu').onclick = async () => {
     const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o seu uso e as regras que ele criou. Os seus registros continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await Core.memoria.salvar(Core.memoria.vazio()); renderAprendeu(); toast('Apaguei o que aprendi.');
+    if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi (de todos os clientes).'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
   };
-  $('#cfgCliente').addEventListener('change', async () => {   // outro cliente = outra memória; se ainda não existe, a atual vai junto (renomear não perde o que aprendeu)
-    const atual = Core.memoria.uso();
-    try { const m = await IDB.memGet(memChave()); if (m) Core.memoria.definir(m.uso); else await Core.memoria.salvar(atual); } catch (e) { /* sem banco: fica a atual */ }
+  $('#cfgCliente').addEventListener('change', async () => {   // outro cliente = outra memória. F-107 (B-8): nome sem memória começa vazio (não herda a do cliente anterior, que continua guardada sob o nome dele)
+    try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); }
     renderAprendeu();
   });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarTudo').onclick = async () => {
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros deste aparelho. Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); await Core.memoria.salvar(Core.memoria.vazio()); modoEd = false; F.conjunto = ''; render(); renderConfig(); toast('Dados apagados.');
+    if (!r) return; await IDB.clear(); await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
   };
 }
 function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; }
