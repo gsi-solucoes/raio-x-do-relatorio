@@ -399,7 +399,9 @@ def _csv(tmp_path, nome, linhas):
 
 def test_B2_valor_negativo_cai_em_barras(pg, tmp_path):
     linhas = ["Código;Data;Região;Valor"]
-    vals = {"Norte Teste": [-40, -30], "Sul Teste": [20, 30], "Leste Teste": [10, 5], "Oeste Teste": [8, 9]}
+    # mais de 20 valores distintos: senão Valor não é reconhecido como número (palpites, core.js)
+    vals = {"Norte Teste": [-40 - k for k in range(6)], "Sul Teste": [20 + k for k in range(6)],
+            "Leste Teste": [50 + k for k in range(6)], "Oeste Teste": [80 + k for k in range(6)]}
     i = 0
     for g, vs in vals.items():
         for v in vs:
@@ -418,7 +420,8 @@ def test_B2_valor_negativo_cai_em_barras(pg, tmp_path):
 def test_rotulo_com_html_vira_texto_nos_graficos_novos(pg, tmp_path):
     xss = "<img src=x onerror=alert(1)>"
     linhas = ["Código;Data;Região;Valor"]
-    for i, g in enumerate([xss, "Sul Teste", "Leste Teste", xss, "Sul Teste", "Oeste Teste"], 1):
+    grupos = [xss, "Sul Teste", "Leste Teste", xss] + ["Sul Teste", "Leste Teste", "Oeste Teste"] * 7  # 25 valores distintos
+    for i, g in enumerate(grupos, 1):
         linhas.append(f"X{i:03d};{i:02d}/10/2026;{g};{i * 10},00")
     arq = _csv(tmp_path, "xss.csv", linhas)
     painel(pg, [TOTAL, REG, VREG], str(arq))
