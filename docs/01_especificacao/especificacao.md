@@ -19,6 +19,8 @@ Status: ✋ **portão 2 aprovado pelo Galindo em 25/11/2026 14h43** (P-03 e P-05
 
 ---
 
+> **Versão 2.0 (o cérebro):** ver `especificacao-v2.md` (F-94, 30/11/2026, aguardando o portão 2). Ela muda a tela de colunas (9a) e tira a macro (9b) desta versão.
+
 ## 0. Regras gerais (valem para todas as etapas)
 
 **O que quero**
