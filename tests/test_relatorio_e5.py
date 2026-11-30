@@ -29,7 +29,7 @@ def norm(s):
     return re.sub(r"\s+", " ", s)
 
 
-def paginas_pdf(page, tmp_path, nome="rel.pdf"):
+def paginas_pdf(page, tmp_path, nome="rel.pdf", bruto=False):
     if not shutil.which("pdftotext"):
         pytest.skip("pdftotext (poppler) não instalado: sem leitor de PDF")
     f = tmp_path / nome
@@ -38,7 +38,7 @@ def paginas_pdf(page, tmp_path, nome="rel.pdf"):
     pags = txt.split("\f")
     if pags and not pags[-1].strip():
         pags = pags[:-1]
-    return [norm(p) for p in pags]
+    return pags if bruto else [norm(p) for p in pags]
 
 
 def preparar(pg):
@@ -80,11 +80,14 @@ def confere_281(pg, tmp_path):
     capa = next(t for t in ts if t == "Relatório vendas")
     partes = [t for t in ts if t != capa]
     assert partes and ESCONDIDA not in ts
-    pags = paginas_pdf(pg, tmp_path)
+    brutas = paginas_pdf(pg, tmp_path, bruto=True)
+    pags = [norm(p) for p in brutas]
     assert len(pags) >= 2, f"PDF com {len(pags)} página(s): a capa deve ficar sozinha na 1ª"
     assert capa in pags[0], pags[0][:200]
+    # heading = linha inteira da página (a capa tem "Registros de … a …", CA-201, que não é a parte "Registros")
+    linhas1 = {norm(l).strip() for l in brutas[0].splitlines()}
     for t in partes:
-        assert t not in pags[0], f"heading de parte {t!r} na 1ª página (só a capa)"
+        assert t not in linhas1, f"heading de parte {t!r} na 1ª página (só a capa)"
     tudo = " ".join(pags)
     for t in partes:
         assert t in tudo, f"heading {t!r} ausente do texto do PDF"
