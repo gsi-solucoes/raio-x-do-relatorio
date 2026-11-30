@@ -130,24 +130,29 @@ def capa(wb, rotulo):
 
 
 # ---------- regras de formato ----------
-def barras_esperadas(ns):
-    """Regra 0.5: round(20*|n|/maior|n|) '█', minimo 1 se n != 0, vazia se n == 0."""
-    mx = max((abs(n) for n in ns), default=0)
-    out = []
-    for n in ns:
-        if n == 0 or mx == 0:
-            out.append("")
-        else:
-            k = int(20 * abs(n) / mx + 0.5)
-            out.append("█" * max(1, k))
-    return out
+def databars_do_intervalo(ws):
+    """Faixas ('C10:C20') cobertas por regras dataBar de formatacao condicional (CA-264)."""
+    faixas = set()
+    for cf in ws.conditional_formatting:
+        if any(r.type == "dataBar" for r in cf.rules):
+            faixas |= {str(x) for x in cf.sqref.ranges}
+    return faixas
 
 
 def confere_barras(linhas_tab, ns):
-    esp = barras_esperadas(ns)
-    for (cat, _, barra), e in zip(linhas_tab, esp):
-        got = "" if barra is None or barra.value is None else barra.value
-        assert got == e, f"Barra de {cat!r}: {got!r} != {e!r}"
+    """CA-264 (E4, D-78): a coluna Barra nao tem mais '█'; recebe o numero n (o mesmo que fazia a barra),
+    com formato ';;;' e uma regra dataBar cobrindo exatamente o intervalo da coluna na tabela."""
+    celulas = [b for _, _, b in linhas_tab]
+    assert all(c is not None for c in celulas), "coluna Barra ausente"
+    for (cat, _, barra), n in zip(linhas_tab, ns):
+        assert isinstance(barra.value, (int, float)) and not isinstance(barra.value, bool), \
+            f"Barra de {cat!r}: {barra.value!r} deveria ser numero"
+        assert abs(barra.value - n) <= 0.006, f"Barra de {cat!r}: {barra.value!r} != {n!r}"
+        assert barra.number_format == ";;;", barra.number_format
+    ws = celulas[0].parent
+    col = celulas[0].column_letter
+    faixa = f"{col}{celulas[0].row}:{col}{celulas[-1].row}"
+    assert faixa in databars_do_intervalo(ws), (faixa, databars_do_intervalo(ws))
 
 
 def confere_contagem(c, n):
@@ -217,11 +222,12 @@ def fluxo_41(page, tmp_path):
 
 def test_CA41_painel_igual_a_tela(page, tmp_path):
     wb = fluxo_41(page, tmp_path)
-    assert wb.sheetnames[:3] == ["Capa", "Como ler este relatório", "Painel"], wb.sheetnames
+    assert wb.sheetnames[:5] == ["Capa", "Como ler este relatório", "Resumo", "Análises", "Painel"], wb.sheetnames  # CA-260
     ws = wb["Painel"]
-    assert ws["A1"].value == "Painel"
-    assert ws["A2"].value == "Relatório: vendas"
-    assert vazio(ws["A3"].value)
+    assert str(ws["A1"].value).startswith("vendas"), ws["A1"].value     # CA-262 (substitui R-81)
+    assert ws["A2"].value == "Painel"
+    assert str(ws["A3"].value).startswith("Período: ") and ws["A3"].font.i
+    assert all(vazio(c.value) for c in ws[4])
     p = parse_painel(ws)
     assert p["registros"] is not None, "secao Registros ausente"
     titulos = titulos_blocos_excel(p)
@@ -359,10 +365,12 @@ def carrega_dois(page):
 def test_CA45_tudo_numa_planilha(page, tmp_path):
     carrega_dois(page)
     wb = gerar(page, tmp_path, "Tudo numa planilha")
-    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Painel - vendas", "Painel - chamados", "Tudo"], wb.sheetnames
+    n = wb.sheetnames    # CA-270: Resumo/Análises por relatório; o resto como era
+    assert n[:2] == ["Capa", "Como ler este relatório"] and n[6:] == ["Painel - vendas", "Painel - chamados", "Tudo"], n
+    assert set(n[2:6]) == {"Resumo - vendas", "Análises - vendas", "Resumo - chamados", "Análises - chamados"}, n
     pv, pc = wb["Painel - vendas"], wb["Painel - chamados"]
-    assert pv["A2"].value == "Relatório: vendas"
-    assert pc["A2"].value == "Relatório: chamados"
+    assert str(pv["A1"].value).startswith("vendas") and pv["A2"].value == "Painel - vendas"   # CA-262
+    assert str(pc["A1"].value).startswith("chamados") and pc["A2"].value == "Painel - chamados"
     tv = titulos_blocos_excel(parse_painel(pv))
     tc = titulos_blocos_excel(parse_painel(pc))
     assert sorted(tv) == ["Por Cliente", "Total de registros"], tv
@@ -380,9 +388,9 @@ def test_CA45_arquivos_separados(page, tmp_path):
         assert "Painel" in wb.sheetnames, wb.sheetnames
         assert not any(n.startswith("Painel -") for n in wb.sheetnames), wb.sheetnames
         ws = wb["Painel"]
-        por_conjunto[ws["A2"].value] = sorted(titulos_blocos_excel(parse_painel(ws)))
-    assert por_conjunto == {"Relatório: vendas": ["Por Cliente", "Total de registros"],
-                            "Relatório: chamados": ["% por Situação", "Total de registros"]}, por_conjunto
+        por_conjunto[str(ws["A1"].value).split(" · ")[0]] = sorted(titulos_blocos_excel(parse_painel(ws)))
+    assert por_conjunto == {"vendas": ["Por Cliente", "Total de registros"],
+                            "chamados": ["% por Situação", "Total de registros"]}, por_conjunto
 
 
 def test_CA45_uma_planilha_por_relatorio_ordem(page, tmp_path):
@@ -390,8 +398,10 @@ def test_CA45_uma_planilha_por_relatorio_ordem(page, tmp_path):
     carrega_dois(page)
     wb = gerar(page, tmp_path, "Uma planilha por relatório")
     n = wb.sheetnames
-    assert n[:4] == ["Capa", "Como ler este relatório", "Painel - vendas", "Painel - chamados"], n
-    assert "vendas" in n[4:] and "chamados" in n[4:], n
+    assert n[:2] == ["Capa", "Como ler este relatório"], n
+    assert set(n[2:6]) == {"Resumo - vendas", "Análises - vendas", "Resumo - chamados", "Análises - chamados"}, n  # CA-270
+    assert n[6:8] == ["Painel - vendas", "Painel - chamados"], n
+    assert "vendas" in n[8:] and "chamados" in n[8:], n
 
 
 def test_CA46_painel_padrao_sem_escolha(page, tmp_path):
