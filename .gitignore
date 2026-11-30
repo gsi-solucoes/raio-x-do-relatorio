@@ -1,3 +1,4 @@
 tests/termos_privados.txt
 node_modules/
 __pycache__/
+tests/dados/v2/

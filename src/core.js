@@ -669,8 +669,10 @@ var Core = (function () {
     return /^\d{4}-\d{2}$/.test(ultimoMes || '') ? { atual: mm(ultimoMes), ant: mm(mesMenos1(ultimoMes)) } : null;
   }
 
-  /* ===== V2 (F-95): FÓRMULA R1–R23 (os olhos), passada do protótipo da F-93 (formula.py).
-     Pura e determinística: só funções, sem rede, sem eval; entra e sai JSON puro. ===== */
+  /* ===== V2 (F-95): FÓRMULA R1–R23 (os olhos) e o CÉREBRO, passados do protótipo da F-93 (formula.py, cerebro.py).
+     Puro e determinístico: só funções, sem rede, sem eval; entra e sai JSON puro. A carga de fora (pesos aprendidos na
+     sala de aula) e o livro de conceitos entram embutidos no index.html pelo build.py (marcadores abaixo). ===== */
+  var CARGA_TXT = /*CARGA*/null, LIVRO_TXT = /*LIVRO*/null;
 
   // Contador com a ordem de chegada (como o Counter do Python: empate fica na ordem em que apareceu)
   function Cont() { this.m = new Map(); }
@@ -1463,9 +1465,311 @@ var Core = (function () {
     return formula;
   })();
 
+  /* ----- CÉREBRO: neurônios → ligações (carga de fora + uso) → raciocínio → senso crítico → boca ----- */
+  var cerebro = (function () {
+    var PESO_REGRA = 4.0, PESO_RAIZ = 1.0, PROVISORIO = 0.3, CONF_REGRA = { 'alta': 1.0, 'média': 0.6, 'baixa': 0.3 };
+    var SOZINHO = 'Já identifiquei sozinho', AJUDA = 'Preciso da sua ajuda', ID = 'Código (identifica o registro)';
+    var F = formula, L = null, memEmbutida, memZero;
+
+    function lerArquivoNode(nome) {   // só fora do navegador (testes em Node, sem build): lê o JSON ao lado do core.js
+      try { if (typeof require === 'function' && typeof __dirname === 'string') return require('fs').readFileSync(require('path').join(__dirname, nome), 'utf8'); } catch (e) { /* sem arquivo */ }
+      return null;
+    }
+    function ehObj(o) { return o !== null && typeof o === 'object' && !Array.isArray(o); }
+    function livro() {
+      if (L) return L;
+      var bruto = LIVRO_TXT != null ? LIVRO_TXT : lerArquivoNode('livro_de_conceitos.json'), lv = null;
+      try { lv = typeof bruto === 'string' ? JSON.parse(bruto) : null; } catch (e) { lv = null; }
+      if (!ehObj(lv) || !ehObj(lv.tipos_de_campo) || !ehObj(lv.tipos_de_data) || !Array.isArray(lv.ordem_natural_das_datas)) return null;
+      var ordem = new Map(); lv.ordem_natural_das_datas.forEach(function (p, i) { ordem.set(p, i); });
+      var raizes = [];
+      Object.keys(lv.tipos_de_data).forEach(function (p) { (lv.tipos_de_data[p] || []).forEach(function (r) { raizes.push([r, p]); }); });
+      L = { TIPOS: Object.keys(lv.tipos_de_campo), PAPEIS: Object.keys(lv.tipos_de_data), ORDEM: ordem, RAIZES: raizes,
+        LIMIAR: typeof lv.limiar_de_certeza === 'number' ? lv.limiar_de_certeza : 0.75, VAZIAS: new Set(lv.palavras_vazias || []), bruto: lv };
+      return L;
+    }
+    function tokens(t) { var lv = livro(); return F.tokens(t || '').filter(function (tk) { return !lv.VAZIAS.has(tk); }); }
+    function raizDe(tk) {
+      var rs = livro().RAIZES;
+      for (var i = 0; i < rs.length; i++) { var r = rs[i][0]; if (tk.indexOf(r) === 0 || (tk.length <= 4 && r.indexOf(tk) === 0)) return rs[i]; }
+      return null;
+    }
+    function semNome(g) { var n = g.nome || ''; return n.indexOf('Grupo ') === 0 && n.indexOf('sem nome') >= 0; }
+    function vizPerto(g, n) { var v = Array.isArray(g.viz_perto) ? g.viz_perto : []; return n == null ? v : v.slice(0, n); }
+
+    // ---------------- NEURÔNIOS ----------------
+    function neuroniosTipo(g, total) {
+      var vals = g.valores, n = vals.length, dist = new Set(vals).size, s = {};
+      s['regra:' + F.sugerirTipo(g, total)] = 1.0; s['cara:' + (g.tipo_maioria == null ? 'None' : g.tipo_maioria)] = 1.0;
+      var r = n ? dist / n : 0;
+      s['repete:' + (r >= 0.95 ? 'nunca' : r >= 0.9 ? 'quase_nunca' : r > 0.5 ? 'pouco' : 'muito')] = 1.0;
+      s['preenche:' + (n >= 0.9 * total ? 'sempre' : n >= 0.5 * total ? 'metade' : 'pouco')] = 1.0;
+      if (vals.some(function (v) { return /\d[.,]\d/.test(v); })) s.tem_decimal = 1.0;
+      if (n && vals.every(function (v) { return /,\d{2}$/.test(v); })) s.centavos = 1.0;
+      if (g.codigo_de) s.apelido_de_categoria = 1.0;
+      if (!semNome(g)) tokens(g.nome).forEach(function (tk) { s['rot:' + tk] = 1.0; });
+      else s.sem_rotulo = 1.0;
+      vizPerto(g, 2).forEach(function (x) { tokens(x[0]).forEach(function (tk) { s['viz:' + tk] = Math.max(s['viz:' + tk] || 0, 0.5); }); });
+      return s;
+    }
+    function linhaDoTempo(nome, notas) {
+      var antes = notas.filter(function (n) { return n.antes === nome; }), depois = notas.filter(function (n) { return n.depois === nome; }), s = {};
+      if (antes.length && !depois.length) s['tempo:a_mais_antiga'] = 1.0;
+      if (depois.length && !antes.length) s['tempo:a_mais_recente'] = 1.0;
+      if (antes.length && depois.length) s['tempo:no_meio'] = 1.0;
+      if (antes.some(function (n) { return n.seg <= 86400; })) s['tempo:comeco_de_par_curto'] = 1.0;
+      if (depois.some(function (n) { return n.seg <= 86400; })) s['tempo:fim_de_par_curto'] = 1.0;
+      if (!antes.length && !depois.length) s['tempo:sem_par'] = 1.0;
+      return s;
+    }
+    function datasPorRegistro(g) {
+      var d = new Map();
+      (g.cel || []).forEach(function (c) { var dt = F.paraData(String(c[3])); if (dt !== null && !d.has(c[0])) d.set(c[0], dt); });
+      return d;
+    }
+    function neuroniosTempo(datas, por) {   // décadas antes (nascimento), ordem misturada (previsão/prazo)
+      var out = new Map(); datas.forEach(function (g) { out.set(g, {}); });
+      datas.forEach(function (a) {
+        datas.forEach(function (b) {
+          if (a === b) return;
+          var A = por.get(a), B = por.get(b), com = Array.from(A.keys()).filter(function (r) { return B.has(r); });
+          if (com.length < 5) return;
+          var dif = com.map(function (r) { return Math.floor((B.get(r) - A.get(r)) / 86400000); }).sort(function (x, y) { return x - y; });
+          var med = dif[Math.floor(dif.length / 2)], fr = dif.filter(function (x) { return x >= 0; }).length / dif.length;
+          if (med >= 3650) out.get(a)['tempo:decadas_antes_de_outra'] = 1.0;
+          if (fr > 0.1 && fr < 0.9) out.get(a)['tempo:ordem_misturada_com_outra'] = 1.0;
+        });
+      });
+      return out;
+    }
+    function neuroniosData(g, notas, datasReg, hoje) {
+      var q = g.qual_data || { sig: '?', conf: 'baixa' }, s = {};
+      s['regra:' + q.sig] = CONF_REGRA.hasOwnProperty(q.conf) ? CONF_REGRA[q.conf] : 0.3;
+      if (!semNome(g)) tokens(g.nome).forEach(function (tk) { var r = raizDe(tk); s[r ? 'raiz:' + r[0] : 'rot:' + tk] = 1.0; });
+      else s.sem_rotulo = 1.0;
+      vizPerto(g, 2).forEach(function (x) {
+        tokens(x[0]).forEach(function (tk) { var r = raizDe(tk), f = r ? 'vizraiz:' + r[0] : 'viz:' + tk; s[f] = Math.max(s[f] || 0, 0.5); });
+      });
+      if ((g.viz_todos || []).some(function (v) { return F.bate(F.tokens(v), F.SERVICO); })) s.servico_perto = 1.0;
+      var lt = linhaDoTempo(g.nome, notas); Object.keys(lt).forEach(function (k) { s[k] = lt[k]; });
+      var anos = Array.from(datasReg.values()).map(function (ms) { return new Date(ms).getUTCFullYear(); }).sort(function (x, y) { return x - y; });
+      if (anos.length) {                                                                              // o ano diz muito (nascimento fica décadas atrás)
+        var med = anos[Math.floor(anos.length / 2)];
+        s[med <= hoje - 15 ? 'ano:decadas_atras' : 'ano:recente'] = 1.0;
+      }
+      return s;
+    }
+
+    // ---------------- MEMÓRIA (ligações) ----------------
+    function cargaValida(c) {   // carga de fora: {versao?, aulas?, tipo: {pista: {conceito: força}}, data: {...}}
+      if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return null; } }
+      if (!ehObj(c)) return null;
+      if ('versao' in c && typeof c.versao !== 'number') return null;
+      if ('aulas' in c && typeof c.aulas !== 'number') return null;
+      var ok = ['tipo', 'data'].every(function (parte) {
+        var W = c[parte];
+        if (!ehObj(W) || !Object.keys(W).length) return false;
+        return Object.keys(W).every(function (f) {
+          var cs = W[f];
+          return ehObj(cs) && Object.keys(cs).every(function (k) { return typeof cs[k] === 'number' && isFinite(cs[k]); });
+        });
+      });
+      return ok ? c : null;
+    }
+    function paraMapa(W) {
+      var m = new Map();
+      Object.keys(W).forEach(function (f) { var cs = new Map(); Object.keys(W[f]).forEach(function (k) { cs.set(k, W[f][k]); }); m.set(f, cs); });
+      return m;
+    }
+    function novaMemoria(carga) {
+      var lv = livro(), mem = { fora: { tipo: new Map(), data: new Map() }, versao: 0, aulas: 0 };
+      if (carga) { mem.fora.tipo = paraMapa(carga.tipo); mem.fora.data = paraMapa(carga.data); mem.versao = carga.versao || 0; mem.aulas = carga.aulas || 0; return mem; }
+      var poe = function (W, f, c, w) { if (!W.has(f)) W.set(f, new Map()); W.get(f).set(c, w); };
+      lv.TIPOS.forEach(function (t) { poe(mem.fora.tipo, 'regra:' + t, t, PESO_REGRA); });
+      lv.PAPEIS.forEach(function (p) { poe(mem.fora.data, 'regra:' + p, p, PESO_REGRA); });
+      lv.RAIZES.forEach(function (rp) { poe(mem.fora.data, 'raiz:' + rp[0], rp[1], PESO_RAIZ); });
+      return mem;
+    }
+    function memoriaDe(opcoes) {
+      if (!('carga' in opcoes) || opcoes.carga === undefined) {
+        if (memEmbutida === undefined) {
+          var bruto = CARGA_TXT != null ? CARGA_TXT : lerArquivoNode('memoria_carga.json');
+          var c = bruto != null ? cargaValida(bruto) : null;
+          memEmbutida = c ? novaMemoria(c) : null;
+        }
+        if (memEmbutida) return memEmbutida;
+      } else {
+        var cv = opcoes.carga === null ? null : cargaValida(opcoes.carga);
+        if (cv) return novaMemoria(cv);
+      }
+      if (!memZero) memZero = novaMemoria(null);     // sem carga (ou carga ruim): só as regras
+      return memZero;
+    }
+    function usoValido(u) {   // memória do uso: {tipo: {pista: {conceito: [força, firme]}}, data: {...}}
+      if (!ehObj(u)) return { tipo: new Map(), data: new Map() };
+      var conv = function (W) {
+        var m = new Map();
+        if (!ehObj(W)) return m;
+        Object.keys(W).forEach(function (f) {
+          if (!ehObj(W[f])) return;
+          var cs = new Map();
+          Object.keys(W[f]).forEach(function (k) { var e = W[f][k]; if (Array.isArray(e) && typeof e[0] === 'number' && isFinite(e[0])) cs.set(k, [e[0], !!e[1]]); });
+          m.set(f, cs);
+        });
+        return m;
+      };
+      return { tipo: conv(u.tipo), data: conv(u.data) };
+    }
+    function peso(mem, uso, parte, f, c) {
+      var fs = mem.fora[parte].get(f), w = fs ? (fs.get(c) || 0) : 0;
+      var us = uso[parte].get(f), u = us ? us.get(c) : undefined;
+      if (u) w += u[0] * (u[1] ? 1.0 : PROVISORIO);
+      return w;
+    }
+    function lembrar(mem, uso, parte, sinais) {   // só o que serve para estas pistas
+      var lv = livro(), cands = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS, fs = Object.keys(sinais), placar = new Map();
+      cands.forEach(function (c) { var s = 0; fs.forEach(function (f) { s += sinais[f] * peso(mem, uso, parte, f, c); }); placar.set(c, s); });
+      return placar;
+    }
+
+    // ---------------- RACIOCÍNIO, SENSO CRÍTICO, BOCA ----------------
+    function decidir(placar) {
+      var ordem = Array.from(placar.entries()).sort(function (a, b) { return b[1] - a[1]; });
+      var m = -Infinity; placar.forEach(function (v) { if (v > m) m = v; });
+      var ex = new Map(), tot = 0;
+      placar.forEach(function (v, c) { var e = Math.exp(v - m); ex.set(c, e); tot += e; });
+      var prob = {}; ex.forEach(function (e, c) { prob[c] = e / tot; });
+      return { ordem: ordem, prob: prob };
+    }
+    function prova(mem, uso, parte, sinais, conceito) {
+      return Object.keys(sinais).map(function (f) { return [sinais[f] * peso(mem, uso, parte, f, conceito), f]; })
+        .sort(function (a, b) { return b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); })
+        .filter(function (x) { return x[0] > 0; }).slice(0, 3).map(function (x) { return x[1]; });
+    }
+    function sensoCriticoDatas(cd, notas) {
+      var ORDEM = livro().ORDEM;
+      // 1) um papel da linha do tempo para cada data: a mais forte fica, a outra pensa de novo
+      for (var volta = 0; volta < cd.length; volta++) {
+        var mudou = false, porPapel = new Map();
+        cd.forEach(function (c) { if (ORDEM.has(c.conceito)) { if (!porPapel.has(c.conceito)) porPapel.set(c.conceito, []); porPapel.get(c.conceito).push(c); } });
+        porPapel.forEach(function (cs, papel) {
+          if (cs.length < 2) return;
+          cs = cs.map(function (c, i) { return [c, i]; }).sort(function (a, b) { return b[0].prob[papel] - a[0].prob[papel] || a[1] - b[1]; }).map(function (x) { return x[0]; });
+          var usados = new Set(cd.map(function (c) { return c.conceito; }));
+          cs.slice(1).forEach(function (c) {
+            var alt = null;
+            for (var i = 0; i < c.placar.length; i++) { var p = c.placar[i][0]; if (p !== papel && (!ORDEM.has(p) || !usados.has(p))) { alt = p; break; } }
+            if (alt) {
+              c.senso_critico.push('"' + papel + '" já é de "' + cs[0].grupo + '"; pensei de novo');
+              c.conceito = alt; c.certeza = c.prob[alt] * 0.6; usados.add(alt); mudou = true;
+            }
+          });
+        });
+        if (!mudou) break;
+      }
+      // 2) a ordem no tempo tem que bater com a ordem natural
+      var por = new Map(); cd.forEach(function (c) { por.set(c.grupo, c); });
+      notas.forEach(function (n) {
+        var a = por.get(n.antes), b = por.get(n.depois);
+        if (!a || !b || !ORDEM.has(a.conceito) || !ORDEM.has(b.conceito)) return;
+        if (ORDEM.get(a.conceito) > ORDEM.get(b.conceito)) {
+          var msg;
+          if (n.n_furam <= 0.1 * n.casos) {                                                         // o tempo é prova forte: troca os papéis
+            var x = a.conceito; a.conceito = b.conceito; b.conceito = x;
+            msg = 'a ordem no tempo não batia (' + n.antes + ' vem antes de ' + n.depois + '); troquei os papéis';
+          } else msg = 'a ordem no tempo não bate (' + n.antes + ' vem antes de ' + n.depois + ')';
+          [a, b].forEach(function (c) { c.senso_critico.push(msg); c.certeza *= 0.5; });
+        }
+      });
+    }
+
+    // Core.cerebro.pensar(mapa, opcoes) -> conclusões (uma por grupo para o tipo e uma por data para o papel)
+    // opcoes.carga: ausente = a do app; null = sem carga (dia zero); objeto/texto JSON = essa (formato errado = só as regras)
+    // opcoes.uso: memória do uso ({tipo, data}: pista -> conceito -> [força, firme]); opcoes.hoje: ano (ou Date) de referência
+    function pensar(mapa, opcoes) {
+      opcoes = ehObj(opcoes) ? opcoes : {};
+      var lv = livro();
+      if (!lv || !ehObj(mapa) || !Array.isArray(mapa.grupos)) return [];
+      var mem = memoriaDe(opcoes), uso = usoValido(opcoes.uso);
+      var hoje = typeof opcoes.hoje === 'number' ? opcoes.hoje : (opcoes.hoje instanceof Date ? opcoes.hoje.getFullYear() : new Date().getFullYear());
+      var total = mapa.registros || 0, notas = Array.isArray(mapa.datas) ? mapa.datas : [], out = [];
+      var grupos = mapa.grupos.filter(function (g) { return ehObj(g); }).map(function (g) {
+        var cel = Array.isArray(g.cel) ? g.cel : (Array.isArray(g.valores) ? g.valores.map(function (v, i) { return [i, null, null, v]; }) : []);
+        return { nome: g.nome == null ? '' : String(g.nome), tipo_maioria: g.tipo_maioria == null ? null : g.tipo_maioria, ctx: !!g.ctx, cel: cel,
+          valores: cel.map(function (c) { return String(c[3]); }), viz_perto: g.viz_perto, viz_todos: Array.isArray(g.viz_todos) ? g.viz_todos : [],
+          codigo_de: g.codigo_de, qual_data: ehObj(g.qual_data) ? g.qual_data : null };
+      });
+      grupos.forEach(function (g) {
+        if (g.ctx || !g.cel.length) return;
+        var s = neuroniosTipo(g, total), d = decidir(lembrar(mem, uso, 'tipo', s)), c = d.ordem[0][0];
+        out.push({ parte: 'tipo', grupo: g.nome, conceito: c, certeza: d.prob[c], sinais: s, prova: prova(mem, uso, 'tipo', s, c), senso_critico: [] });
+      });
+      var datas = grupos.filter(function (g) { return g.tipo_maioria === 'data' && !g.ctx && g.qual_data; });
+      var por = new Map(); datas.forEach(function (g) { por.set(g, datasPorRegistro(g)); });
+      var nt = neuroniosTempo(datas, por), cd = [];
+      datas.forEach(function (g) {
+        var s = neuroniosData(g, notas, por.get(g), hoje), t = nt.get(g);
+        Object.keys(t).forEach(function (k) { s[k] = t[k]; });
+        var d = decidir(lembrar(mem, uso, 'data', s)), c = d.ordem[0][0];
+        cd.push({ parte: 'data', grupo: g.nome, conceito: c, certeza: d.prob[c], sinais: s, placar: d.ordem, prob: d.prob, senso_critico: [] });
+      });
+      sensoCriticoDatas(cd, notas);                                                                  // senso crítico
+      cd.forEach(function (c) { c.prova = prova(mem, uso, 'data', c.sinais, c.conceito); delete c.placar; delete c.prob; out.push(c); });
+      var ids = out.filter(function (c) { return c.parte === 'tipo' && c.conceito === ID; });       // um identificador por registro
+      ids.slice(1).forEach(function (c) {
+        c.conceito = 'Código'; c.certeza = Math.min(c.certeza, 0.9);
+        c.senso_critico.push('"' + ids[0].grupo + '" já identifica o registro; este é outro código');
+      });
+      out.forEach(function (c) {                                                                     // discorda das regras? pergunta
+        var fs = Object.keys(c.sinais), rf = fs.find(function (f) { return f.indexOf('regra:') === 0; }), regra = rf ? rf.slice(6) : '?';
+        var confirmado = fs.some(function (f) {                                                      // a pessoa já confirmou este rótulo
+          if (f.indexOf('rot:') !== 0 && f.indexOf('raiz:') !== 0) return false;
+          var us = uso[c.parte].get(f), e = us ? us.get(c.conceito) : undefined;
+          return !!(e && e[1] && e[0] > 0);
+        });
+        if (regra !== '?' && regra !== c.conceito && !(regra === ID && c.conceito === 'Código') && !confirmado) {
+          c.senso_critico.push('as regras diriam "' + regra + '"');
+          c.certeza = Math.min(c.certeza, lv.LIMIAR - 0.01);
+        }
+      });
+      out.forEach(function (c) { c.boca = c.certeza >= lv.LIMIAR ? SOZINHO : AJUDA; });                 // boca
+      return out.map(function (c) {
+        return { parte: c.parte, grupo: c.grupo, conceito: c.conceito, certeza: c.certeza, boca: c.boca, prova: c.prova, senso_critico: c.senso_critico, sinais: c.sinais };
+      });
+    }
+
+    // Uso (E2): a pessoa confirmou/corrigiu (firme) ou o app concluiu sozinho (provisório). Guarda só o vocabulário. Devolve o uso novo.
+    function guardar(uso, conclusao, certo, pelaPessoa) {
+      var u = ehObj(uso) ? JSON.parse(JSON.stringify(uso)) : {};
+      if (!ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data') || typeof certo !== 'string') return u;
+      var parte = conclusao.parte, U = ehObj(u[parte]) ? u[parte] : (u[parte] = {}), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
+      Object.keys(sinais).forEach(function (f) {
+        if (!/^(rot|raiz|viz|vizraiz):/.test(f)) return;
+        var sv = sinais[f];
+        if (!ehObj(U[f])) U[f] = {};
+        var e = Array.isArray(U[f][certo]) ? U[f][certo] : (U[f][certo] = [0, false]);
+        e[0] += sv; e[1] = !!(e[1] || pelaPessoa);
+        if (pelaPessoa && conclusao.conceito !== certo) {
+          var e2 = Array.isArray(U[f][conclusao.conceito]) ? U[f][conclusao.conceito] : (U[f][conclusao.conceito] = [0, true]);
+          e2[0] -= 0.5 * sv; e2[1] = true;
+        }
+      });
+      return u;
+    }
+    function neuronios(grupo, mapa, opcoes) {
+      var cs = pensar({ registros: mapa && mapa.registros, datas: mapa && mapa.datas, grupos: [grupo] }, opcoes);
+      var o = { tipo: null, data: null };
+      cs.forEach(function (c) { o[c.parte] = c.sinais; });
+      return o;
+    }
+    function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
+    return { pensar: pensar, guardar: guardar, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
+      livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; } };
+  })();
+
   return { entender: entender, decode: decode, parseCSV: parseCSV, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula };
+    formula: formula, cerebro: cerebro };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
