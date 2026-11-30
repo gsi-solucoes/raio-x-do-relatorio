@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6DU0nJJawKsI5EpEfH6CIwCoU4Q7Ktz9b6oCOyBbGz8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-98uJbw7HgWIpXJ2iK6pwl0wesdxdRDgxkJ9iOcyCqrM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -79,6 +79,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 .layItem.edita{position:relative;border:3px solid transparent;border-radius:12px;padding:2px}.layItem.edita.sel{border-color:var(--accent);box-shadow:0 0 0 4px #2563eb33}.layItem.edita .layCtl{display:none}.layItem.edita.sel .layCtl{display:flex}.alca{position:absolute;top:6px;right:8px;z-index:2;cursor:grab;font-size:20px;color:var(--accent);background:var(--panel);border-radius:6px;padding:0 4px}.layItem.arrastando{opacity:.4}.layItem.alvo{box-shadow:0 -6px 0 0 var(--accent)}.abasLay button.acende{background:var(--accent);color:#fff}.layItem.solta{animation:pisca .7s}@keyframes pisca{0%,60%{background:#2563eb44}100%{background:transparent}}.aviso .demo{display:inline-block;font-size:26px;color:var(--accent);animation:arrasta 1.6s ease-in-out 3}@keyframes arrasta{0%{transform:translateX(0)}50%{transform:translateX(60px)}100%{transform:translateX(0)}}
 .layCtl{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 16px}.layCtl select{width:auto;min-width:110px}
 .pizza{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pizza .bars{flex:1 1 160px}.linha svg{max-height:140px}
+.graf svg{display:block;max-width:100%;margin:0 auto}.graf svg.radar{max-width:360px}.graf svg.veloc{max-width:260px}.graf svg.bolhas{max-width:440px}.graf .bars{margin-top:8px}
 .vazio{padding:24px;text-align:center;color:var(--muted)}
 .relCapa{background:var(--band);color:#fff;border-radius:12px;padding:clamp(16px,3vw,28px);margin-bottom:16px}.relCapa p{margin:4px 0;color:#c9d3ee}.relCapa h2{color:#fff;font-size:clamp(24px,5vw,34px);margin:6px 0 10px}.relCapa .pq{font-size:14px;opacity:.85}.relCapa img{height:40px;background:#fff;border-radius:6px;padding:2px;margin-top:8px}.relCapa label.f{color:#c9d3ee}
 .relParte{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;position:relative}.relParte>h3{font-size:18px;padding-right:34px}.relParte[data-escondido=true]{opacity:.45}.relParte .obs{font-style:italic;color:var(--muted)}.relParte h4{margin:12px 0 6px}
@@ -899,7 +900,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "2e5a9847a1";
+const VERSAO = "11d069fa43";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -1527,6 +1528,11 @@ function cartaoTempo(L, c, ds, titulo) {
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
     barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));
 }
+// velocímetro do Tempo entre duas datas: % dentro do prazo da Config (9c.10)
+function gaugeTempo(L, c, ds) {
+  parTempo(ds); const it = paresTempo(L, F.tA, F.tB), lim = cfg.prazoH * 3600000, dentro = it.filter(x => x[1] <= lim).map(x => x[0]);
+  return { pct: Core.pctDentro(it.map(x => x[1]), lim), rot: 'Dentro de ' + Core.fmtPrazo(cfg.prazoH), lista: dentro, abrir: () => abrirJanela('Dentro de ' + Core.fmtPrazo(cfg.prazoH) + ' (' + F.tA + ' → ' + F.tB + ')', dentro, c) };
+}
 function procurarRepetidos(L, c, campo) {
   const base = L.slice(0, 5000), pares = Core.repetidos(base, r => r.v[campo] || '', Core.lerSinonimos(cfg.sinonimos)).slice(0, 100);
   const cod = camposDe(c, 'codigo')[0].n;
@@ -1550,7 +1556,7 @@ const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || Str
 // top 10 + "Outros" (itens: [nome, lista])
 function top10(gr, valor) {
   const t = gr.slice(0, 10).map(([k, l]) => [k, l]); const resto = gr.slice(10).flatMap(x => x[1]);
-  if (resto.length) t.push(['Outros', resto]); return t.map(([k, l]) => [k, valor ? valor(l) : l.length, l]);
+  const r = t.map(([k, l]) => [k, valor ? valor(l) : l.length, l]); if (resto.length) { const o = ['Outros', valor ? valor(resto) : resto.length, resto]; o.outros = true; r.push(o); } return r;
 }
 /* ⓘ: caixinha "O que é / Como faz / Exemplo" (linguagem simples, texto do POP). Toque abre/fecha; no computador, passar o mouse também mostra. */
 const ajudaBox = () => $('#ajudaBox');
@@ -1607,7 +1613,7 @@ function catalogo(c, soIds) {
       return cartao({ regs: L, nome: k.n + ' (soma, média e mediana)' }, kpiBtn('Soma: ', v.length ? fmtN(soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)); } }));
   ns.forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
     ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
-    graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
+    graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
     desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
       return cartao({ regs: L, nome: k.n + ' por ' + g.n }, barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
   ds.forEach(k => out.push({ id: 'mes' + SEP + k.n, grupo: 'graf', nome: 'Evolução por mês (' + k.n + ')', oque: 'quantos registros há em cada mês', conta: 'registros por mês do campo ' + k.n, campos: k.n, dataCampo: k.n,
@@ -1617,10 +1623,11 @@ function catalogo(c, soIds) {
       return cartao({ regs: L, nome: 'Evolução por mês (' + k.n + ')' }, barras(g, (m, l) => abrir('Mês ' + m, l))); } }));
   if (ds.length >= 2) out.push({ id: 'tempo', grupo: 'num', nome: 'Tempo entre duas datas', get oque() { const p = parTempo(ds); return 'o tempo que passa entre ' + p[0] + ' e ' + p[1] + ', em faixas e dentro do prazo'; }, get conta() { const p = parTempo(ds); return 'mediana do tempo entre ' + p[0] + ' e ' + p[1]; }, get campos() { return parTempo(ds).join(', '); }, get dataCampo() { return parTempo(ds)[0]; },
     ex: L => { const p = parTempo(ds), it = paresTempo(L, p[0], p[1]); return it.length ? 'Mediana: ' + Core.hm(Core.mediana(it.map(x => x[1]))) : null; },
-    desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
+    gauge: L => gaugeTempo(L, c, ds), desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
   ss.forEach(k => out.push({ id: 'sit' + SEP + k.n, grupo: 'num', nome: '% por ' + k.n, oque: 'a parte de cada ' + k.n + ' no total', conta: 'percentual de registros por ' + k.n, campos: k.n,
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0); return g.length ? g[0][0] + ': ' + fmtP(100 * g[0][1].length / n) : null; },
     graf: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0); return { itens: g.map(([v, l]) => [v, l.length, l, fmtP(100 * l.length / n)]), abrir: (v, l) => abrir(k.n + ': ' + v, l) }; },
+    gauge: L => { const conc = L.filter(r => !emAberto(r, k.n)); return { pct: L.length ? 100 * conc.length / L.length : null, rot: 'Concluídos', lista: conc, abrir: () => abrir(k.n + ': Concluídos', conc) }; },
     desenha: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0);
       return cartao({ regs: L, nome: '% por ' + k.n }, barras(g.map(([v, l]) => [v, l.length, l, fmtP(100 * l.length / n)]), (v, l) => abrir(k.n + ': ' + v, l))); } }));
   campos.filter(k => k.t !== 'codigo' && k.t !== 'ignorar').forEach(k => out.push({ id: 'vazio' + SEP + k.n, grupo: 'num', nome: 'Sem valor em ' + k.n, oque: 'quantos registros estão sem ' + k.n, conta: 'registros com o campo ' + k.n + ' vazio', campos: k.n,
@@ -1747,8 +1754,8 @@ const contaDe = (c, nome) => (contas[c] || []).find(x => x.nome === nome) || nul
 // nome de conta: sem controle, invisíveis nem marcas de direção do texto
 
 /* ---------- etapa 6: editar layout (raiox_layout: conjunto -> { abas:[{id,nome}], itens:[{k,id,aba,tam,oculto,forma}] }) ---------- */
-const LAY_TAM = ['p', 'm', 'g'], LAY_FORMAS = ['numero', 'barras', 'linha', 'pizza', 'tabela'];
-const TAM_NOME = { p: 'Pequeno', m: 'Médio', g: 'Grande' }, FORMA_NOME = { numero: 'Número', barras: 'Barras', linha: 'Linha', pizza: 'Pizza', tabela: 'Tabela' };
+const LAY_TAM = ['p', 'm', 'g'], LAY_FORMAS = ['numero', 'barras', 'linha', 'area', 'pizza', 'rosca', 'radar', 'velocimetro', 'bolhas', 'tabela'];
+const TAM_NOME = { p: 'Pequeno', m: 'Médio', g: 'Grande' }, FORMA_NOME = { numero: 'Número', barras: 'Barras', linha: 'Linha', area: 'Área', pizza: 'Pizza', rosca: 'Rosca', radar: 'Radar', velocimetro: 'Velocímetro', bolhas: 'Bolhas', tabela: 'Tabela' };
 const nomeAbaOk = n => typeof n === 'string' && n.length >= 1 && n.length <= 30 && !NOME_RUIM.test(n);
 const chaveNome = n => Core.norm(n) || n.toLowerCase();
 // valida o layout vindo de fora (backup, localStorage): até 200 conjuntos, 20 abas e 200 itens por conjunto; formato errado = null (rejeita tudo)
@@ -1780,7 +1787,10 @@ const salvaLay = () => store.set('raiox_layout', layouts);
 let modoEd = false, arrasta = null, selK = null, soltouK = null; const abaAb = nulo();   // modo edição e aba aberta ficam só na memória (recarregar volta ao normal)
 const tipoBloco = b => String(b.id || '').split('\u0001')[0];
 const formaOrig = b => ['cat', 'numcat', 'sit', 'mes'].indexOf(tipoBloco(b)) >= 0 ? 'barras' : 'numero';
-const formasDe = b => { const t = tipoBloco(b); return t === 'mes' ? ['barras', 'linha', 'pizza', 'tabela'] : ['cat', 'numcat', 'sit'].indexOf(t) >= 0 ? ['barras', 'pizza', 'tabela'] : ['numero']; };
+// formas permitidas por tipo de bloco (9c.10, ⚖️ D-77), na ordem de R-160
+const FORMAS_TIPO = { mes: ['barras', 'linha', 'area', 'pizza', 'rosca', 'tabela'], cat: ['barras', 'pizza', 'rosca', 'radar', 'tabela'], numcat: ['barras', 'pizza', 'rosca', 'radar', 'bolhas', 'tabela'],
+  sit: ['barras', 'pizza', 'rosca', 'radar', 'velocimetro', 'tabela'], tempo: ['numero', 'velocimetro'] };
+const formasDe = b => FORMAS_TIPO[tipoBloco(b)] || ['numero'];
 const novoK = (L, id) => { if (!L.itens.some(x => x.k === id)) return id; let n = 1; while (L.itens.some(x => x.k === id + '\u0002' + n)) n++; return id + '\u0002' + n; };
 // layout efetivo do conjunto (cópia): o salvo, ou o padrão da etapa 2; sempre em dia com "O que acompanhar" (desmarcado sai; novo entra no fim da 1ª aba)
 function layGet(c) {
@@ -1825,13 +1835,103 @@ function linhaSvg(it, abrir) {
 }
 const tabelaForma = (it, abrir) => el('div', { class: 'tw' }, el('table', null, el('thead', null, el('tr', null, el('th', { text: 'Categoria' }), el('th', { text: 'Valor' }))),
   el('tbody', null, it.map(x => el('tr', null, el('td', null, el('button', { type: 'button', text: x[0], onclick: () => abrir(x[0], x[2]) })), el('td', { text: String(rotI(x)) }))))));
-// desenha o bloco na forma escolhida (a de origem usa o desenho de sempre)
+/* ---------- E3 (9c.10): rosca, radar, área, velocímetro e bolhas, em SVG próprio ----------
+   Cada pedaço (fatia, ponto, bolha) é focável, tem aria-label "<nome>: <valor>" e abre a janela com clique, Enter ou espaço.
+   Texto vindo do arquivo entra só por createTextNode/setAttribute (seção 10). */
+const n4 = v => +(+v).toFixed(4);
+const curto = (t, n) => { t = String(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+function pedaco(e, rot, fn) {
+  e.setAttribute('aria-label', rot); e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.append(sv('title', {}, document.createTextNode(rot)));
+  e.onclick = fn; e.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } }; e.style.cursor = 'pointer'; return e;
+}
+const legenda = (it, abrir) => el('div', { class: 'bars' }, it.map((x, ix) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(x[0], x[2]) }, el('span', { text: x[0] }), el('i', { style: 'width:14px;background:' + COR_PZ[ix % 8] }), el('b', { text: String(rotI(x)) }))));
+const svgTxt = (t, p) => sv('text', p, document.createTextNode(t));
+function roscaSvg(it, abrir, tit, fmt) {
+  const tot = it.reduce((a, x) => a + x[1], 0); if (!(tot > 0)) return barras(it, abrir);
+  const R = 1, r0 = 0.58, svg = sv('svg', { viewBox: '-1.05 -1.05 2.1 2.1', width: 170, height: 170, role: 'img', 'aria-label': 'Rosca: ' + tit }); let ang = -Math.PI / 2;
+  const P = (rr, a) => n4(rr * Math.cos(a)) + ' ' + n4(rr * Math.sin(a));
+  it.forEach((x, ix) => {
+    const f = x[1] / tot; if (!f) return; const a2 = ang + f * 2 * Math.PI, cor = COR_PZ[ix % 8], lg = f > 0.5 ? 1 : 0;
+    const p = f >= 0.9999 ? sv('circle', { cx: 0, cy: 0, r: (R + r0) / 2, fill: 'none', stroke: cor, 'stroke-width': R - r0 })
+      : sv('path', { d: 'M' + P(R, ang) + ' A' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + P(R, a2) + ' L' + P(r0, a2) + ' A' + r0 + ' ' + r0 + ' 0 ' + lg + ' 0 ' + P(r0, ang) + ' Z', fill: cor });
+    svg.append(pedaco(p, x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); ang = a2;
+  });
+  const t = (fmt || fmtI)(tot); svg.append(svgTxt(t, { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': n4(Math.min(0.32, 1.9 / Math.max(1, t.length))), 'font-weight': 700, fill: 'currentColor' }));
+  return el('div', { class: 'pizza' }, svg, legenda(it, abrir));
+}
+function radarSvg(it, abrir, tit) {
+  const n = it.length, mx = Math.max(...it.map(x => x[1])) || 1, ang = k => -Math.PI / 2 + 2 * Math.PI * k / n, pt = (k, v) => n4(v * Math.cos(ang(k))) + ',' + n4(v * Math.sin(ang(k)));
+  const svg = sv('svg', { viewBox: '-2 -1.3 4 2.6', width: '100%', role: 'img', 'aria-label': 'Radar: ' + tit, class: 'radar' });
+  [0.5, 1].forEach(f => svg.append(sv('polygon', { points: it.map((_, k) => pt(k, f)).join(' '), fill: 'none', stroke: '#cbd5e1', 'stroke-width': 0.01 })));
+  it.forEach((x, k) => { const co = Math.cos(ang(k)), si = Math.sin(ang(k));
+    svg.append(sv('line', { x1: 0, y1: 0, x2: n4(co), y2: n4(si), stroke: '#cbd5e1', 'stroke-width': 0.01 }));
+    svg.append(svgTxt(curto(x[0], 12), { x: n4(1.1 * co), y: n4(1.1 * si), 'text-anchor': co > 0.2 ? 'start' : co < -0.2 ? 'end' : 'middle', 'dominant-baseline': 'central', 'font-size': 0.13, fill: 'currentColor' })); });
+  svg.append(sv('polygon', { points: it.map((x, k) => pt(k, x[1] / mx)).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
+  it.forEach((x, k) => { const v = x[1] / mx; svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
+  return el('div', { class: 'graf' }, svg);
+}
+function areaSvg(it, abrir, tit) {
+  const W = 300, H = 100, P = 8, n = it.length, mx = Math.max(1, ...it.map(x => x[1])), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, v) / mx);
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit }), pts = it.map((x, i) => X(i) + ',' + Y(x[1]));
+  if (n) svg.append(sv('polygon', { points: X(0) + ',' + (H - P) + ' ' + pts.join(' ') + ' ' + X(n - 1) + ',' + (H - P), fill: 'rgba(37,99,235,.25)', stroke: 'none' }));
+  svg.append(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
+  it.forEach((x, i) => svg.append(pedaco(sv('circle', { cx: X(i), cy: Y(x[1]), r: 4, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))));
+  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: n ? it[0][0] + ' a ' + it[n - 1][0] : '' }));
+}
+// área com duas séries (Entrou e saiu por mês): ls = [{ m, e:[], s:[] }]
+function area2Svg(ls, abre, tit) {
+  const W = 300, H = 100, P = 8, n = ls.length, mx = Math.max(1, ...ls.map(x => Math.max(x.e.length, x.s.length))), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * v / mx);
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit });
+  [['e', '#2563eb', 'rgba(37,99,235,.22)', 'Entrou'], ['s', '#f59e0b', 'rgba(245,158,11,.22)', 'Saiu']].forEach(([k, cor, fundo, nome]) => {
+    const pts = ls.map((x, i) => X(i) + ',' + Y(x[k].length));
+    if (n) svg.append(sv('polygon', { points: X(0) + ',' + (H - P) + ' ' + pts.join(' ') + ' ' + X(n - 1) + ',' + (H - P), fill: fundo, stroke: 'none' }));
+    svg.append(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 }));
+    ls.forEach((x, i) => svg.append(pedaco(sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }), fmtM(x.m) + ' ' + nome + ': ' + x[k].length, () => abre('Mês ' + fmtM(x.m) + ' (' + nome + ')', x[k]))));
+  });
+  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' }));
+}
+// velocímetro: meio círculo de 0 a 100%, ponteiro no valor, marca na meta da Config (R-162)
+function velocSvg(gg, tit) {
+  const p = gg.pct, alvo = cfg.meta === undefined ? 90 : cfg.meta, temMeta = typeof alvo === 'number' && Number.isFinite(alvo), m = Core.meta(p, alvo);
+  const svg = sv('svg', { viewBox: '-1.2 -1.2 2.4 1.55', width: '100%', role: 'img', 'aria-label': 'Velocímetro: ' + tit, class: 'veloc' });
+  const Q = (rr, f) => { const t = Math.PI * (1 - Math.min(1, Math.max(0, f))); return [n4(rr * Math.cos(t)), n4(-rr * Math.sin(t))]; };
+  const arco = (f0, f1) => { const a = Q(1, f0), b = Q(1, f1); return 'M' + a[0] + ' ' + a[1] + ' A1 1 0 0 1 ' + b[0] + ' ' + b[1]; };
+  const grp = sv('g', {}); grp.append(sv('path', { d: arco(0, 1), fill: 'none', stroke: '#e5e7eb', 'stroke-width': 0.2 }));
+  const ok = p != null && Number.isFinite(p), f = ok ? Math.min(100, Math.max(0, p)) / 100 : 0;
+  if (ok && f > 0) grp.append(sv('path', { d: arco(0, f), fill: 'none', stroke: m.ok ? '#16a34a' : '#2563eb', 'stroke-width': 0.2 }));
+  if (temMeta) { const a = Q(0.84, alvo / 100), b = Q(1.16, alvo / 100); grp.append(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#dc2626', 'stroke-width': 0.04 })); }
+  if (ok) { const c = Q(0.78, f); grp.append(sv('line', { x1: 0, y1: 0, x2: c[0], y2: c[1], stroke: 'currentColor', 'stroke-width': 0.04, 'stroke-linecap': 'round' }), sv('circle', { cx: 0, cy: 0, r: 0.06, fill: 'currentColor' })); }
+  svg.append(ok ? pedaco(grp, gg.rot + ': ' + fmtP(p), gg.abrir) : grp);
+  svg.append(svgTxt(!ok ? '—' : temMeta ? fmtP(p) + ' de ' + String(alvo).replace('.', ',') + '%' : fmtP(p), { x: 0, y: 0.25, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 0.2, 'font-weight': 700, fill: 'currentColor' }));
+  return el('div', { class: 'graf' }, svg, el('p', { class: 'muted', text: gg.rot }), m.txt && ok ? el('p', { class: m.ok ? 'good' : '', text: m.txt }) : null);
+}
+// bolhas: eixo X = registros, eixo Y = média, área proporcional à soma; itens [nome, soma, lista]
+function bolhasSvg(it, abrir, tit) {
+  const gs = it.map((x, ix) => ({ x, ix, s: x[1], n: x[2].length, m: x[2].length ? x[1] / x[2].length : 0 }));
+  const W = 320, H = 210, P = 30, Rm = 22, nMin = Math.min(...gs.map(q => q.n)), nMax = Math.max(...gs.map(q => q.n)), mMin = Math.min(...gs.map(q => q.m)), mMax = Math.max(...gs.map(q => q.m)), sMax = Math.max(...gs.map(q => q.s)) || 1;
+  const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) * (W - 2 * P - 2 * Rm) / (nMax - nMin)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - (v - mMin) * (H - 2 * P - 2 * Rm) / (mMax - mMin));
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Bolhas: ' + tit, class: 'bolhas' });
+  svg.append(sv('line', { x1: P, y1: H - P, x2: W - 4, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }), sv('line', { x1: P, y1: 4, x2: P, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }));
+  svg.append(svgTxt('Registros', { x: W / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }), svgTxt('Média', { x: 12, y: H / 2, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor', transform: 'rotate(-90 12 ' + H / 2 + ')' }));
+  gs.slice().sort((a, b) => b.s - a.s).forEach(q => svg.append(pedaco(sv('circle', { cx: X(q.n), cy: Y(q.m), r: n4(Rm * Math.sqrt(Math.max(0, q.s) / sMax)), fill: COR_PZ[q.ix % 8], 'fill-opacity': 0.7, stroke: '#fff', 'stroke-width': 1 }),
+    q.x[0] + ': ' + fmtI(q.n) + ' registros, média ' + fmtN(q.m) + ', total ' + fmtN(q.s), () => abrir(q.x[0], q.x[2]))));
+  return el('div', { class: 'graf' }, svg, legenda(it, abrir));
+}
+// desenha o bloco na forma escolhida (a de origem usa o desenho de sempre); i.titulo = título do gráfico (Relatório)
 function desenhaItem(b, i, L, c) {
-  const f = formasDe(b).indexOf(i.forma) >= 0 ? i.forma : formaOrig(b);
+  const f = formasDe(b).indexOf(i.forma) >= 0 ? i.forma : formaOrig(b), tit = i.titulo || b.nome;
+  if (f === 'velocimetro' && b.gauge) { const card = cartao(Object.assign({}, b, { regs: L }), velocSvg(b.gauge(L), tit)); card.setAttribute('data-forma', 'velocimetro'); return card; }
   if (f === formaOrig(b) || !b.graf) return b.desenha(L, c);
-  const g = b.graf(L), it = g.itens, kids = []; let forma = f;
-  if (f === 'pizza' && it.length > 8) { forma = 'barras'; kids.push(el('p', { class: 'muted', text: 'Pizza com mais de 8 fatias: mostrando barras' })); }
-  const corpo = forma === 'barras' ? barras(it, g.abrir) : forma === 'tabela' ? tabelaForma(it, g.abrir) : forma === 'linha' ? linhaSvg(it, g.abrir) : pizzaSvg(it, g.abrir);
+  const g = b.graf(L), kids = []; let forma = f;
+  const it = g.itens, reais = it.filter(x => !x.outros), ruim = it.some(x => !Number.isFinite(x[1]) || x[1] < 0);
+  const cai = t => { forma = 'barras'; kids.push(el('p', { class: 'muted', text: t })); };
+  if (f === 'pizza' && it.length > 8) cai('Pizza com mais de 8 fatias: mostrando barras');
+  else if (f === 'rosca' && it.length > 8) cai('Rosca com mais de 8 fatias: mostrando barras');
+  else if ((f === 'rosca' || f === 'radar' || f === 'bolhas') && ruim) cai(FORMA_NOME[f] + ' não mostra valores negativos: mostrando barras');   // ⚖️ D-85
+  else if (f === 'radar' && (reais.length < 3 || reais.length > 10)) cai('Radar precisa de 3 a 10 grupos: mostrando barras');
+  else if (f === 'bolhas' && reais.length < 2) cai('Bolhas precisam de pelo menos 2 grupos: mostrando barras');
+  const corpo = forma === 'barras' ? barras(it, g.abrir) : forma === 'tabela' ? tabelaForma(it, g.abrir) : forma === 'linha' ? linhaSvg(it, g.abrir) : forma === 'area' ? areaSvg(it, g.abrir, tit)
+    : forma === 'rosca' ? roscaSvg(it, g.abrir, tit, g.fmt) : forma === 'radar' ? radarSvg(reais, g.abrir, tit) : forma === 'bolhas' ? bolhasSvg(reais.slice(0, 10), g.abrir, tit) : pizzaSvg(it, g.abrir);
   const card = cartao(b.aplica ? Object.assign({}, b, { regs: b.aplica(L) }) : Object.assign({}, b, { regs: L }), ...kids, corpo); card.setAttribute('data-forma', forma); return card;
 }
 const layAvisoFechado = () => { try { return localStorage.getItem('raiox_layaviso') === '1'; } catch (e) { return false; } };
@@ -2411,7 +2511,7 @@ function relDefs(c, L) {
     const cc = Core.concentracao([...m].map(([k, l]) => [k, val(l)])); if (!cc) return null;
     const top = new Set(cc.linhas.map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
     const resto = [...m].filter(([k]) => !top.has(k)).flatMap(x => x[1]);
-    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => [x.nome, x.valor, x.nome === 'Outros' && !listas.has('Outros') ? resto : listas.get(x.nome) || [], fv(x.valor)]);
+    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.nome === 'Outros' && !listas.has('Outros') ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.nome === 'Outros' && !listas.has('Outros')) y.outros = true; return y; });
     return { cc, medida, itens, fv, abrir: (n, l) => abre(g.n + ': ' + n, l), frases: ['Os ' + cc.nTop + ' primeiros de ' + g.n + ' fazem ' + fmtP(cc.pctTop) + ' do total.'].concat(cc.n >= 4 ? ['Para chegar a 80% do total são ' + cc.k80 + ' de ' + cc.n + '.'] : []) };
   };
   const distDe = k => { const v = numeros(L, k.n), e = Core.estat(v); return e && { e, v }; };
@@ -2479,14 +2579,15 @@ function relDefs(c, L) {
   if (cd) {
     const p = ds.length >= 2 ? parTempo(ds) : null, saida = p ? (p[1] !== cd ? p[1] : p[0]) : null, duas = !!saida && saida !== cd;
     defs.push({ id: 'entrou', tit: duas ? 'Entrou e saiu por mês' : 'Entrou por mês (' + cd + ')', frase: 'Quantos entraram (e saíram) em cada mês.', forma: true,
-      formas: duas ? ['barras', 'linha', 'tabela'] : ['barras', 'linha', 'pizza', 'tabela'], desenha: ctx => {
+      formas: duas ? ['barras', 'linha', 'area', 'tabela'] : FORMAS_TIPO.mes, desenha: ctx => {
         const mE = agrupa(L, r => (r.v[cd] || '').slice(0, 7)), mS = duas ? agrupa(L, r => (r.v[saida] || '').slice(0, 7)) : new Map(), meses = [...new Set([...mE.keys(), ...mS.keys()])].sort();
         const lin = meses.map(m => ({ m, e: mE.has(m) ? mE.get(m) : [], s: mS.has(m) ? mS.get(m) : [] }));
         const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', 'Entrou'], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
         const forma = ctx.forma;
         if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: lin.map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(lin.map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
-          return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma }, L, c)), tab]; }
+          return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab]; }
         if (forma === 'tabela') return tab;
+        if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab];
         const mx = Math.max(1, ...lin.map(x => Math.max(x.e.length, x.s.length)));
         if (forma === 'linha') {
           const W = 300, H = 100, P = 8, n = lin.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
@@ -2505,11 +2606,12 @@ function relDefs(c, L) {
     return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
   } }));
   gOrd.forEach(g => { const x0 = concDe(g); if (!x0) return;
-    defs.push({ id: 'conc:' + g.n, tit: g.n + ': quem concentra', frase: 'Quem responde pela maior parte do total.', forma: true, formas: ['barras', 'pizza', 'tabela'], desenha: ctx => {
-      const x = concDe(g), b = { id: 'cat\u0001' + g.n, nome: '', graf: () => ({ itens: x.itens, abrir: x.abrir }), desenha: () => cartao({ regs: L, nome: '' }, barras(x.itens, x.abrir)) };
-      return [ctx.forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma: ctx.forma }, L, c)), tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)])), el('p', { text: x.frases.join(' ') })];
+    defs.push({ id: 'conc:' + g.n, tit: g.n + ': quem concentra', frase: 'Quem responde pela maior parte do total.', forma: true, formas: FORMAS_TIPO.cat, desenha: ctx => {
+      const x = concDe(g), b = { id: 'cat\u0001' + g.n, nome: '', graf: () => ({ itens: x.itens, abrir: x.abrir, fmt: x.fv }), desenha: () => cartao({ regs: L, nome: '' }, barras(x.itens, x.abrir)) };
+      return [ctx.forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma: ctx.forma, titulo: ctx.titulo }, L, c)), tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)])), el('p', { text: x.frases.join(' ') })];
     } }); });
-  if (ds.length >= 2) defs.push({ id: 'tempo', tit: 'Tempo entre duas datas', frase: 'Quanto tempo passa entre ' + parTempo(ds)[0] + ' e ' + parTempo(ds)[1] + '.', desenha: () => tiraH3(cartaoTempo(L, c, ds, 'Tempo entre duas datas')) });
+  if (ds.length >= 2) defs.push({ id: 'tempo', tit: 'Tempo entre duas datas', frase: 'Quanto tempo passa entre ' + parTempo(ds)[0] + ' e ' + parTempo(ds)[1] + '.', forma: true, formas: FORMAS_TIPO.tempo,
+    desenha: ctx => tiraH3(ctx.forma === 'velocimetro' ? desenhaItem({ id: 'tempo', nome: '', gauge: LL => gaugeTempo(LL, c, ds) }, { forma: 'velocimetro', titulo: ctx.titulo }, L, c) : cartaoTempo(L, c, ds, 'Tempo entre duas datas')) });   // ⚖️ D-86
   if (blocosEscolhidos(c).length) defs.push({ id: 'painel', tit: 'Do seu painel', frase: 'Os indicadores que você escolheu no painel.', desenha: () => {
     const out = [], esc = blocosEscolhidos(c);
     if (layouts[c]) { const lay = layGet(c), bs = blocosLay(c, lay); lay.abas.forEach(a => bs.filter(x => x.i.aba === a.id && !x.i.oculto).forEach(x => out.push(desenhaItem(x.b, x.i, L, c)))); } else esc.forEach(b => out.push(b.desenha(L, c)));
@@ -2554,7 +2656,7 @@ function renderRel() {
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
   idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);
   vis.forEach((d, i) => {
-    const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : 'barras') : '';
+    const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
     const sec = el('section', { class: 'relParte', id: ids.get(d.id) }); if (cf.oculto) sec.setAttribute('data-escondido', 'true');
     sec.append(el('h3', { text: tit(d) }), botaoInfo('Relatório: ' + d.tit, { oque: d.frase.replace(/\.$/, '') + '.', como: 'Toque num número, barra ou linha para ver os registros por trás dele.', ex: '' }));
     if (cf.obs) { sec.append(el('p', { class: 'obs', text: 'Observação: ' + cf.obs })); const a = avisoRel(cf.obs, cf.n); if (a) sec.append(a); }
@@ -2562,14 +2664,14 @@ function renderRel() {
       const ti = el('input', { type: 'text', maxlength: REL_LIM.titulo }), ob = el('textarea', { maxlength: REL_LIM.obs }); ti.value = cf.titulo; ti.placeholder = d.tit; ob.value = cf.obs;
       const bt = (t, fn, dis) => el('button', Object.assign({ type: 'button', text: t, onclick: fn }, dis ? { disabled: '' } : {}));
       const troca = dir => mut(G => { const a = G.partes.findIndex(p => p.id === d.id); let j = a + dir; while (j >= 0 && j < G.partes.length && !defs.some(x => x.id === G.partes[j].id)) j += dir; if (j >= 0 && j < G.partes.length) { const t = G.partes[a]; G.partes[a] = G.partes[j]; G.partes[j] = t; } });
-      const sel = d.forma ? el('select', { 'aria-label': 'Forma' }, d.formas.map(f => el('option', { value: f, text: FORMA_NOME[f] }))) : null; if (sel) { sel.value = forma; sel.onchange = () => mut(G => { relPartDe(G, d.id).forma = sel.value === 'barras' ? '' : sel.value; }); }
+      const sel = d.forma ? el('select', { 'aria-label': 'Forma' }, d.formas.map(f => el('option', { value: f, text: FORMA_NOME[f] }))) : null; if (sel) { sel.value = forma; sel.onchange = () => mut(G => { relPartDe(G, d.id).forma = sel.value === d.formas[0] ? '' : sel.value; }); }
       ti.oninput = () => mut(G => { relPartDe(G, d.id).titulo = ti.value.slice(0, REL_LIM.titulo); }, false);
       ob.oninput = () => mut(G => { const p = relPartDe(G, d.id); p.obs = ob.value.slice(0, REL_LIM.obs); p.n = doConj(c).length; }, false);
       sec.append(el('div', { class: 'relCtl', role: 'group', 'aria-label': 'Controles de ' + d.tit }, bt('Subir', () => troca(-1), pos === 0), bt('Descer', () => troca(1), pos === ordem.length - 1),
         bt(cf.oculto ? 'Mostrar' : 'Esconder', () => mut(G => { const p = relPartDe(G, d.id); p.oculto = !p.oculto; })),
         el('label', { class: 'f' }, 'Título', ti), el('label', { class: 'f' }, 'Observação', ob), sel ? el('label', { class: 'f' }, 'Forma', sel) : null));
     }
-    const nos = d.desenha({ ed, forma, mut }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
+    const nos = d.desenha({ ed, forma, mut, titulo: tit(d) }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
     corpo.append(sec);
   });
   // "Como ler este relatório" (R-156): sempre a última, uma linha por parte visível
