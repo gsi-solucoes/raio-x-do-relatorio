@@ -127,3 +127,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Fluxo `.github/workflows/carga-automatica.yml` (GitHub, sem a cota do Claude): de hora em hora pega a última carga aprovada da sala de aula, tira pista fora da lista (F-106), gera o app, roda os testes do cérebro (CA-300 a 307, prova fixa incluída, F-104, F-106, paridade) e só publica se tudo passar. `scripts/importar_carga.py` só troca se a versão for maior. ⚖️ D-118 no POP.
 - Primeira carga trazida à mão pelo mesmo caminho: versão 13 (44 aulas), 101 pistas com nome fictício tiradas; 59 testes do cérebro e da memória verdes.
 - **Falta o Galindo:** segredo `OFICINA_LEITURA` (chave só leitura do gsi-oficina) no repositório; sem ele o fluxo avisa e não faz nada.
+
+## Pendências da revisão da memória (F-107, 30/11/2026) — publicada no `main`
+- M-5 (backup adulterado travava a aba): corte antes de filtrar e `Set`; pior caso medido de mais de 120 s para 1 a 71 ms. M-6: "Apagar todos os dados", "Apagar o que aprendeu" e "Substituir" limpam a memória de todos os clientes. B-8: cliente novo começa vazio. B-9: formato estrito e `salvar` grava antes de trocar, com aviso na tela. ⚖️ D-119 a D-122 no POP.
+- Testes: `tests/test_f107.py` (28; 17 falhavam antes). Suíte 544 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão `docs/04_seguranca/revisao-f107.md`: 0 Crítico/Alto/Médio, 3 Baixos (B-10 a B-12) → F-108.
+- Próximo: F-108 (pequena) e F-97 (tela de colunas nova, liga o cérebro e a memória na tela).
