@@ -53,7 +53,8 @@ function validarBackup(b) {
     if (b.contas != null) { co = contasLimpo(b.contas); if (!co) return null; }
     let la = nulo(); if (b.layout != null) { la = layoutsLimpo(b.layout); if (!la) return null; }
     let re = nulo(); if (b.relatorio != null) { re = relatoriosLimpo(b.relatorio); if (!re) return null; }
-    return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re };
+    let me = null; if (b.memoria != null) { if (typeof b.memoria !== 'object' || Array.isArray(b.memoria)) return null; me = Core.cerebro.usoLimpo(b.memoria); }   // E2: memória do uso (backup antigo não tem)
+    return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re, memoria: me };
   } catch (e) { return null; }
 }
 let cfg = cfgLimpa(store.get('gos_cfg', {}), { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '' });
@@ -82,8 +83,8 @@ const IDB = {
   db: null,
   open() {
     if (!this.db) this.db = new Promise((ok, no) => {
-      const r = indexedDB.open('gos_hist', 2);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); };
+      const r = indexedDB.open('gos_hist', 3);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('memoria')) d.createObjectStore('memoria', { keyPath: 'k' }); };
       r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
     });
     return this.db;
@@ -94,8 +95,16 @@ const IDB = {
   clear() { return this.run('registros', 'readwrite', s => s.clear()); },
   oldAll() { return this.run('os', 'readonly', s => s.getAll()).then(x => x || []); },
   oldKey() { return this.open().then(d => d.transaction('os').objectStore('os').keyPath); },
-  oldClear() { return this.run('os', 'readwrite', s => s.clear()); }
+  oldClear() { return this.run('os', 'readwrite', s => s.clear()); },
+  memGet(k) { return this.run('memoria', 'readonly', s => s.get(k)); },
+  memPut(k, uso) { return this.run('memoria', 'readwrite', s => { s.put({ k, uso }); }); }
 };
+
+/* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (nome do cliente da Config) ---------- */
+const memChave = () => Core.norm(cfg.cliente || '').slice(0, 200);
+Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); renderAprendeu(); });
+async function carregaMemoria() { try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); } }
+const memVazia = u => { const r = Core.cerebro.resumo(u); return !r.pistas && !r.regras && !r.respostas; };
 
 /* ---------- migração do histórico antigo (store 'os'), sem perder nada ---------- */
 async function migrar() {
@@ -126,8 +135,10 @@ function perguntar(tit, txt, botoes) {
   return new Promise(ok => {
     const d = $('#dlgPergunta'); $('#pgTit').textContent = tit; $('#pgTxt').textContent = txt;
     const b = $('#pgBtns'); b.textContent = '';
-    botoes.forEach(x => b.append(el('button', { class: x.prim ? 'prim' : '', type: 'button', text: x.t, onclick: () => { d.close(); ok(x.v); } })));
-    d.oncancel = () => ok(null); d.showModal();
+    // janela modal: o fundo some para leitor de tela e para quem procura botão pelo nome (ex.: "Apagar" da lista de regras x "Apagar" da janela)
+    const fundo = ['#painel', '#config', '#relatorio'].map(s => $(s)).filter(Boolean), volta = () => fundo.forEach(f => f.removeAttribute('aria-hidden'));
+    botoes.forEach(x => b.append(el('button', { class: x.prim ? 'prim' : '', type: 'button', text: x.t, onclick: () => { volta(); d.close(); ok(x.v); } })));
+    d.oncancel = () => { volta(); ok(null); }; fundo.forEach(f => f.setAttribute('aria-hidden', 'true')); d.showModal();
   });
 }
 // tela "Esta coluna é o quê?" em prévia (F-80): colunas lado a lado, primeiras linhas reais; Aparece? / Nome / Tipo no topo de cada coluna; duas perguntas embaixo.
@@ -2013,11 +2024,22 @@ async function editarFormato(k) {
   if (conjs[fm.conjunto]) { conjs[fm.conjunto].campos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })); salvaConjs(); }
   renderConfig(); render(); toast('Formato atualizado.');
 }
+// Config → "O que o Raio X aprendeu": contagem, "Regras que aprendi" (frase, provisória/firme, acertos, Apagar). Frase e rótulos entram sempre como texto.
+function renderAprendeu() {
+  const uso = Core.memoria.uso(), r = Core.cerebro.resumo(uso), regras = Core.cerebro.regrasCriadas(uso), l = $('#listaRegras');
+  const n = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
+  $('#infoAprendeu').textContent = r.respostas || r.pistas || regras.length ? 'Aprendi com ' + n(r.respostas, 'resposta sua', 'respostas suas') + ': ' + n(r.pistas, 'palavra de rótulo', 'palavras de rótulo') + ' e ' + n(regras.length, 'regra criada', 'regras criadas') + '.' : 'Ainda não aprendi nada com o seu uso.';
+  l.textContent = '';
+  if (!regras.length) l.append(el('p', { class: 'muted', text: 'Nenhuma regra criada ainda. Uma regra nasce quando a mesma combinação é confirmada em 3 arquivos diferentes.' }));
+  regras.forEach(g => l.append(el('div', { class: 'row regraAprendi', style: 'margin-bottom:6px' },
+    el('span', { text: g.frase }), el('b', { text: g.estado }), el('span', { class: 'muted', text: g.acertos + (g.acertos === 1 ? ' acerto' : ' acertos') + (g.correcoes ? ', ' + g.correcoes + (g.correcoes === 1 ? ' correção' : ' correções') : '') }),
+    el('button', { type: 'button', text: 'Apagar', onclick: async () => { await Core.memoria.salvar(Core.cerebro.apagarRegra(Core.memoria.uso(), g.id)); renderAprendeu(); toast('Regra apagada.'); } }))));
+}
 function renderConfig() {
   const l = $('#listaFmt'); l.textContent = '';
   const ks = Object.keys(fmts); if (!ks.length) l.append(el('p', { class: 'muted', text: 'Nenhum formato lembrado ainda.' }));
   ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: fmts[k].conjunto + ' (' + fmts[k].cols.length + ' colunas)' }), el('button', { type: 'button', text: 'Editar', onclick: () => editarFormato(k) }), el('button', { type: 'button', text: 'Esquecer', onclick: () => { delete fmts[k]; store.set('raiox_fmt', fmts); renderConfig(); } }))));
-  renderSin(); renderContas();
+  renderSin(); renderContas(); renderAprendeu();
   $('#infoDados').textContent = regs.length + ' registros guardados neste aparelho.';
 }
 function iniciaConfig() {
@@ -2029,7 +2051,7 @@ function iniciaConfig() {
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;
   $('#sinAdd').onclick = () => { const ap = $('#sinAp').value.trim(), sg = $('#sinSig').value; if (!ap || ap.length > 100 || !sg) { toast('Escreva o apelido e escolha o que ele significa.'); return; } const n = sinMap(); if (!(ap in n) && Object.keys(n).length >= 200) { toast('Limite de 200 sinônimos atingido. Remova algum antes.'); return; } n[ap] = sg; store.set('raiox_sin', n); $('#sinAp').value = ''; renderSin(); };
-  $('#bkBaixar').onclick = () => baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, registros: regs })], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json');
+  $('#bkBaixar').onclick = () => baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs })], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json');
   $('#bkArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > LIM.backup) { toast('Backup grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.backup) + '). Nada foi alterado.'); return; }
@@ -2038,15 +2060,25 @@ function iniciaConfig() {
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
+    if (r === 'subst') await Core.memoria.salvar(b.memoria || Core.memoria.vazio()); else if (b.memoria && memVazia(Core.memoria.uso())) await Core.memoria.salvar(b.memoria);   // E2: substituir troca a memória; somar só preenche se a atual está vazia
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
     await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
   };
+  $('#apagarAprendeu').onclick = async () => {
+    const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o seu uso e as regras que ele criou. Os seus registros continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
+    if (!r) return; await Core.memoria.salvar(Core.memoria.vazio()); renderAprendeu(); toast('Apaguei o que aprendi.');
+  };
+  $('#cfgCliente').addEventListener('change', async () => {   // outro cliente = outra memória; se ainda não existe, a atual vai junto (renomear não perde o que aprendeu)
+    const atual = Core.memoria.uso();
+    try { const m = await IDB.memGet(memChave()); if (m) Core.memoria.definir(m.uso); else await Core.memoria.salvar(atual); } catch (e) { /* sem banco: fica a atual */ }
+    renderAprendeu();
+  });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarTudo').onclick = async () => {
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros deste aparelho. Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); modoEd = false; F.conjunto = ''; render(); renderConfig(); toast('Dados apagados.');
+    if (!r) return; await IDB.clear(); await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); await Core.memoria.salvar(Core.memoria.vazio()); modoEd = false; F.conjunto = ''; render(); renderConfig(); toast('Dados apagados.');
   };
 }
 function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; }
@@ -2092,7 +2124,7 @@ function iniciaAjudas() {
 }
 iniciaAjudas();
 function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tConfig').classList.toggle('on', qual === 'config'); window.scrollTo(0, 0); }
-$('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => abas('config');
+$('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
 $('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
 $('#fPer').onchange = e => { F.per = e.target.value; render(); };
@@ -2112,6 +2144,7 @@ $('#versao').textContent = 'Versão ' + VERSAO;
   if ('serviceWorker' in navigator) { const tinha = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) toast('Versão nova instalada'); }); }
   try { await migrar(); regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
   regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
+  await carregaMemoria();
   F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
   render(); renderConfig();
 })();
