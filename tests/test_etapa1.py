@@ -284,7 +284,7 @@ def test_CA82_desempenho():
 def test_CA83_dados_reprodutiveis():
     import subprocess, hashlib, sys
     def h():
-        return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(DADOS.glob("*"))}
+        return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(DADOS.glob("*")) if p.is_file()}  # tests/dados/v2/ é pasta (F-95)
     a = h()
     subprocess.run([sys.executable, str(RAIZ / "tests/gerar_dados.py")], check=True)
     assert h() == a and len(a) >= 4
