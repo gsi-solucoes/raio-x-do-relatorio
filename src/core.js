@@ -1641,17 +1641,27 @@ var Core = (function () {
     }
 
     // ---------------- MEMÓRIA (ligações) ----------------
+    // F-104 (B-3): versao/aulas inteiros >= 0, conceitos só do livro, teto de tamanho (texto e número de pistas)
+    var CARGA_MAX_TEXTO = 20 * 1024 * 1024, CARGA_MAX_PISTAS = 50000;
+    function inteiroOk(c, k) { return !(k in c) || (typeof c[k] === 'number' && Number.isInteger(c[k]) && c[k] >= 0); }
     function cargaValida(c) {   // carga de fora: {versao?, aulas?, tipo: {pista: {conceito: força}}, data: {...}}
-      if (typeof c === 'string') { try { c = JSON.parse(c); } catch (e) { return null; } }
-      if (!ehObj(c)) return null;
-      if ('versao' in c && typeof c.versao !== 'number') return null;
-      if ('aulas' in c && typeof c.aulas !== 'number') return null;
+      if (typeof c === 'string') {
+        if (c.length > CARGA_MAX_TEXTO) return null;
+        try { c = JSON.parse(c); } catch (e) { return null; }
+      }
+      if (!ehObj(c) || !inteiroOk(c, 'versao') || !inteiroOk(c, 'aulas')) return null;
+      var lv = livro(), pistas = 0;
+      if (!lv) return null;
       var ok = ['tipo', 'data'].every(function (parte) {
-        var W = c[parte];
-        if (!ehObj(W) || !Object.keys(W).length) return false;
-        return Object.keys(W).every(function (f) {
+        var W = c[parte], conhecidos = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS, fs;
+        if (!ehObj(W) || !(fs = Object.keys(W)).length) return false;
+        pistas += fs.length;
+        if (pistas > CARGA_MAX_PISTAS) return false;
+        return fs.every(function (f) {
           var cs = W[f];
-          return ehObj(cs) && Object.keys(cs).every(function (k) { return typeof cs[k] === 'number' && isFinite(cs[k]); });
+          return ehObj(cs) && Object.keys(cs).every(function (k) {
+            return conhecidos.indexOf(k) >= 0 && typeof cs[k] === 'number' && isFinite(cs[k]);
+          });
         });
       });
       return ok ? c : null;
