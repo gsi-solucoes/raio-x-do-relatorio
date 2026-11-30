@@ -1514,7 +1514,8 @@ var Core = (function () {
       var nomeDe = new Map(); ordem.forEach(function (key) { nomeDe.set(key, grupos.get(key).nome); });
       base.como = aa.como; base.recuo = recuo; base.registros = total; base.datas = notasDatas; base.sem_id = semId; base.totais = totais;
       base.notas = rg.notas.length; base.colunas_sujeira = colSuj;
-      base.tabela = tabela.map(function (lin) { var o = {}; lin.forEach(function (v, key) { o[key === '__sem_id__' ? key : nomeDe.get(key)] = v; }); return o; });
+      // F-104 (M-1): linha sem protótipo, para uma coluna chamada __proto__ (ou constructor) ser coluna comum
+      base.tabela = tabela.map(function (lin) { var o = Object.create(null); lin.forEach(function (v, key) { o[key === '__sem_id__' ? key : nomeDe.get(key)] = v; }); return o; });
       base.grupos = gl.map(function (g) {
         var o = { nome: g.nome, tipo_maioria: g.tipo_maioria, ctx: !!g.ctx, valores: g.valores, cel: g.cel, preenchido: g.preenchido, lista: g.lista,
           marcadas: g.marcadas, viz_perto: g.vizPerto.mais(), viz_todos: Array.from(g.vizTodos.m.keys()) };
