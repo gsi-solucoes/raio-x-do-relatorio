@@ -175,6 +175,7 @@ Aparece depois de carregar um formato que o app ainda não conhece, ou quando o 
 - **A carga só substitui a do app se passar no oráculo** (CA-301 a CA-304) **e** não piorar a prova fixa da sala de aula
   (nota, perguntas e erros calados).
 - **A carga tem versão** (`versao`, `aulas`). O app mostra em Config "Conhecimento de fábrica: versão N".
+- **Aula sem parar (Galindo, 30/11/2026: "depois de criado, colocar o cérebro pra ficar o dia todo aprendendo sem parar"):** depois da E1, a sala de aula roda **em ciclo contínuo, o dia todo**: gera exercícios novos e variados, treina, passa na prova fixa e no oráculo, e só então grava uma carga nova (versão + 1). Carga que não melhora ou piora é descartada, com registro. ⚖️ D-109 (provisório): roda no runner da VM (`gsi`), com prioridade baixa e teto de CPU/memória para não atrapalhar os outros projetos da VM, um ciclo atrás do outro, com relatório diário (aulas, nota, versão da carga) na Diretoria; a carga nova chega ao app pelo `main` do projeto, com a suíte verde. Tarefa F-103.
 
 ## V2.11 Segurança (soma à seção 10)
 - **Memória, regras criadas e histórico:** são dados do aparelho, separados por cliente, e nada disso vai para fora (CSP
