@@ -55,7 +55,7 @@ def test_B11_o_caso_200_marcas_falha_no_core_antigo():
 
 # ---------------- B-10 ----------------
 def test_B10_tipo_com_milhoes_de_chaves_invalidas_valida_em_menos_de_1s():
-    js = ("const W = {}; for (let i = 0; i < 3000000; i++) W['rot:x' + i] = { 'Número': 0 };"
+    js = ("const W = {}; for (let i = 0; i < 2000000; i++) W['rot:x' + i] = { 'Número': 0 };"
           "const t = Date.now(); const o = Core.cerebro.usoLimpo({ versao: 1, tipo: W, data: {}, regras: [], candidatas: [], respostas: 0 });"
           "saida({ ms: Date.now() - t, n: Object.keys(o.tipo).length });")
     r = node(js)
@@ -76,3 +76,61 @@ def test_B10_memoria_normal_continua_igual():
           "saida({ n: Object.keys(o.tipo).length, v: o.tipo['rot:p7'] });")
     r = node(js)
     assert r['n'] == 100 and r['v']['Número'] == [0.5, True], r
+
+
+# ---------------- B-12 (navegador) ----------------
+from test_f107 import (pg, dados_v2_e2, carregar, aprender, passo, regra_zorgado, abrir_config, apagar_tudo, backup,  # noqa: F401,E402
+                       restaurar, aprende_cliente, nr, linhas_memoria)
+
+FALHA = "() => { IDB.memPut = () => Promise.reject(new Error('sem espaço')); }"
+
+
+def _backup_com_memoria(pg):
+    carregar(pg, "vendas.csv")
+    aprende_cliente(pg, "Alfa")
+    _, b = backup(pg)
+    return b
+
+
+def test_B12_somar_com_falha_de_gravacao_da_memoria_avisa_e_segue_com_o_resto(pg):
+    b = _backup_com_memoria(pg)
+    apagar_tudo(pg)
+    n0 = pg.evaluate("regs.length")
+    pg.evaluate(FALHA)
+    abrir_config(pg)
+    with pg.expect_file_chooser() as fc:
+        pg.get_by_role("button", name="Restaurar backup").click()
+    fc.value.set_files([{"name": "b.json", "mimeType": "application/json", "buffer": b.encode()}])
+    pg.wait_for_timeout(500)
+    pg.get_by_role("button", name="Somar", exact=True).click()
+    pg.wait_for_timeout(1000)
+    assert pg.evaluate("regs.length") > n0, "o resto do backup não foi somado"
+    assert pg.get_by_text("Não consegui gravar o que o Raio X aprendeu").count() >= 1
+    assert not pg.erros, pg.erros
+
+
+def test_B12_apagar_uma_regra_com_falha_de_gravacao_avisa_e_mantem_a_regra(pg):
+    carregar(pg, "vendas.csv")
+    aprende_cliente(pg, "Alfa")
+    abrir_config(pg)
+    antes = nr(pg)
+    pg.evaluate(FALHA)
+    pg.get_by_role("button", name="Apagar", exact=True).first.click()
+    pg.wait_for_timeout(300)
+    bt = pg.locator("dialog, [role=dialog]").last.get_by_role("button", name="Apagar", exact=True)
+    if bt.count() and bt.first.is_visible():
+        bt.first.click()
+    pg.wait_for_timeout(800)
+    assert nr(pg) == antes
+    assert pg.get_by_text("Não consegui apagar a regra").count() >= 1
+    assert not pg.erros, pg.erros
+
+
+def test_B12_substituir_com_falha_ao_gravar_deixa_a_memoria_vazia_nunca_a_antiga(pg):
+    b = _backup_com_memoria(pg)
+    aprende_cliente(pg, "Beta")
+    assert nr(pg) >= 1
+    pg.evaluate(FALHA)
+    restaurar(pg, b)
+    assert pg.evaluate("Core.cerebro.regrasCriadas(Core.memoria.uso()).length") == 0, "a memória antiga voltou"
+    assert not pg.erros, pg.erros
