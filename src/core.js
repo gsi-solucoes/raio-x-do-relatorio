@@ -1953,6 +1953,7 @@ var Core = (function () {
     // Tudo JSON puro. Marca de arquivo = código curto do nome (o nome do arquivo não é guardado). Entrada de fora (backup) passa por usoLimpo.
     var PASSO_USO = 6, USO_MAX_PISTAS = 5000, USO_MAX_REGRAS = 200, USO_MAX_MARCAS = 200, FIRME_COM = 6, NASCE_COM = 3;
     var PISTA_USO = /^(rot|raiz|viz|vizraiz):[a-z0-9_]{1,60}$/, PISTA_REGRA = /^(rot|raiz):[a-z0-9_]{1,60}$/, CARA_REGRA = /^(ano:(recente|decadas_atras)|cara:[A-Za-z_]{1,20})$/;   // F-107 (B-9): só o formato que o cérebro gera
+    var USO_LE_PISTAS = 2 * USO_MAX_PISTAS, USO_LE_CONCEITOS = 50;   // F-108 (B-10): chaves de tipo/data visitadas e chaves internas lidas por pista
     var USO_LE_ITENS = 1000;   // F-107 (M-5): quantos itens de regras/candidatas se lê de um backup (o resto é ignorado antes de qualquer custo)
     function usoVazio() { return { versao: 1, tipo: {}, data: {}, regras: [], candidatas: [], respostas: 0 }; }
     function inteiro(x, max) { return typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max ? x : 0; }
@@ -1978,16 +1979,20 @@ var Core = (function () {
       ['tipo', 'data'].forEach(function (parte) {
         var W = u[parte], conhecidos = conhecidosDe(parte), n = 0;
         if (!ehObj(W)) return;
-        Object.keys(W).forEach(function (f) {
-          if (n >= USO_MAX_PISTAS || !PISTA_USO.test(f) || !ehObj(W[f])) return;
-          var cs = {}, tem = false;
-          Object.keys(W[f]).forEach(function (k) {
-            var e = W[f][k];
-            if (conhecidos.indexOf(k) < 0 || !Array.isArray(e) || typeof e[0] !== 'number' || !isFinite(e[0])) return;
+        var vis = 0, cj = new Set(conhecidos);
+        for (var f in W) {   // F-108 (B-10): para de ler cedo (chaves visitadas e chaves internas por pista têm teto)
+          if (!Object.prototype.hasOwnProperty.call(W, f)) continue;
+          if (n >= USO_MAX_PISTAS || ++vis > USO_LE_PISTAS) break;
+          if (!PISTA_USO.test(f) || !ehObj(W[f])) continue;
+          var cs = {}, tem = false, wf = W[f], ki = 0;
+          for (var k in wf) {
+            if (!Object.prototype.hasOwnProperty.call(wf, k) || ++ki > USO_LE_CONCEITOS) break;
+            var e = wf[k];
+            if (!cj.has(k) || !Array.isArray(e) || typeof e[0] !== 'number' || !isFinite(e[0])) continue;
             cs[k] = [Math.round(Math.max(-100, Math.min(100, e[0])) * 10000) / 10000, !!e[1]]; tem = true;
-          });
+          }
           if (tem) { o[parte][f] = cs; n++; }
-        });
+        }
       });
       var vistos = {};
       (Array.isArray(u.regras) ? u.regras.slice(0, USO_LE_ITENS) : []).forEach(function (r) {

@@ -133,3 +133,7 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_f107.py` (28; 17 falhavam antes). Suíte 544 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
 - Revisão `docs/04_seguranca/revisao-f107.md`: 0 Crítico/Alto/Médio, 3 Baixos (B-10 a B-12) → F-108.
 - Próximo: F-108 (pequena) e F-97 (tela de colunas nova, liga o cérebro e a memória na tela).
+
+## Baixos da revisão da memória (F-108, 30/11/2026) — publicada no `main`
+- B-10 (`usoLimpo` lê no máximo 10 mil pistas e 50 conceitos por pista), B-11 (testes do M-5 que pegam o código antigo), B-12 (aviso quando a gravação da memória falha ao Somar, ao apagar regra e no Substituir). Revisão `docs/04_seguranca/revisao-f108.md`: 0 Crítico/Alto/Médio; B-13 e B-14 (testes) corrigidos na hora.
+- Testes: `tests/test_f108.py` (10). Suíte 553 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.

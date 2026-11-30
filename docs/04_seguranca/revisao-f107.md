@@ -81,3 +81,10 @@ Conclusão: tudo o que a F-107 mexeu (`regras`, `candidatas`, `pistas`, `arquivo
 | Dublês (5.5) | Não se aplica (projeto sem dublês; dados de teste fictícios). Nenhuma IA paga ou serviço externo. |
 | CSP e build | `build.py` na cópia gera `index.html` igual byte a byte ao do `57ae185`; o SHA-256 do único `<script>` em linha bate com a CSP; a CSP só mudou o hash. Nada novo de `innerHTML`, `fetch`, `eval` ou protótipo (`usoLimpo` continua montando objetos próprios). |
 | Visão do atacante | Quem tem o link não vê dado de ninguém (tudo no navegador). A entrada hostil é o backup: o custo quadrático acabou; sobra custo linear de alguns segundos em `tipo`/`data` (B-10). Entre "clientes" no mesmo aparelho: separação por nome, agora sem cópia (B-8) e com apagar total (M-6). |
+
+## Correções (F-108)
+
+- Data: 30/11/2026. Os três Baixos foram corrigidos pela Fábrica, cada um com o teste escrito antes (`tests/test_f108.py`).
+- **B-10** (`usoLimpo` em `tipo`/`data`): `for…in` com teto de 10 mil chaves visitadas (`USO_LE_PISTAS`) e 50 chaves internas por pista (`USO_LE_CONCEITOS`); `conhecidos` virou `Set`. Medido: 3 milhões de chaves inválidas, 2,3 s antes; 2 milhões, 1,4 s antes e 0,75 s agora; 300 mil pistas com 200 chaves internas, 2,9 s antes e abaixo de 1 s agora. O que sobra é só enumerar as chaves do objeto (linear, ~0,4 s por milhão), menor que o `JSON.parse` do mesmo backup; por isso o teste usa 2 milhões. Frase da D-121 ajustada no POP.
+- **B-11**: testes novos: 100 mil candidatas com as mesmas 200 marcas distintas (`(0xa00000+j).toString(16)`); 1 milhão de marcas num item montadas dentro do Node; teste que roda o caso das 200 marcas no core de `dc7a06a` e exige 1 s ou mais (prova de que protege).
+- **B-12**: Restaurar > Somar e o botão Apagar da regra têm `try/catch` com aviso na tela; `zeraMemoria` faz `definir(null)` logo depois do `memClear`, então falha ao gravar a do backup deixa a memória vazia, nunca a antiga. Três testes de navegador (falha injetada em `IDB.memPut`) falhavam antes e passam agora.

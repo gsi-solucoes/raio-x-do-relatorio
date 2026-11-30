@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yP+Sh/pTHiMRn9octuY259HkXIbFhvGYr8cgOsUvNmg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7NU9ntecxSj90Yw5KlGQX6gFU1iUECDlDIr+10225Sc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2200,6 +2200,7 @@ var Core = (function () {
     // Tudo JSON puro. Marca de arquivo = código curto do nome (o nome do arquivo não é guardado). Entrada de fora (backup) passa por usoLimpo.
     var PASSO_USO = 6, USO_MAX_PISTAS = 5000, USO_MAX_REGRAS = 200, USO_MAX_MARCAS = 200, FIRME_COM = 6, NASCE_COM = 3;
     var PISTA_USO = /^(rot|raiz|viz|vizraiz):[a-z0-9_]{1,60}$/, PISTA_REGRA = /^(rot|raiz):[a-z0-9_]{1,60}$/, CARA_REGRA = /^(ano:(recente|decadas_atras)|cara:[A-Za-z_]{1,20})$/;   // F-107 (B-9): só o formato que o cérebro gera
+    var USO_LE_PISTAS = 2 * USO_MAX_PISTAS, USO_LE_CONCEITOS = 50;   // F-108 (B-10): chaves de tipo/data visitadas e chaves internas lidas por pista
     var USO_LE_ITENS = 1000;   // F-107 (M-5): quantos itens de regras/candidatas se lê de um backup (o resto é ignorado antes de qualquer custo)
     function usoVazio() { return { versao: 1, tipo: {}, data: {}, regras: [], candidatas: [], respostas: 0 }; }
     function inteiro(x, max) { return typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max ? x : 0; }
@@ -2225,16 +2226,20 @@ var Core = (function () {
       ['tipo', 'data'].forEach(function (parte) {
         var W = u[parte], conhecidos = conhecidosDe(parte), n = 0;
         if (!ehObj(W)) return;
-        Object.keys(W).forEach(function (f) {
-          if (n >= USO_MAX_PISTAS || !PISTA_USO.test(f) || !ehObj(W[f])) return;
-          var cs = {}, tem = false;
-          Object.keys(W[f]).forEach(function (k) {
-            var e = W[f][k];
-            if (conhecidos.indexOf(k) < 0 || !Array.isArray(e) || typeof e[0] !== 'number' || !isFinite(e[0])) return;
+        var vis = 0, cj = new Set(conhecidos);
+        for (var f in W) {   // F-108 (B-10): para de ler cedo (chaves visitadas e chaves internas por pista têm teto)
+          if (!Object.prototype.hasOwnProperty.call(W, f)) continue;
+          if (n >= USO_MAX_PISTAS || ++vis > USO_LE_PISTAS) break;
+          if (!PISTA_USO.test(f) || !ehObj(W[f])) continue;
+          var cs = {}, tem = false, wf = W[f], ki = 0;
+          for (var k in wf) {
+            if (!Object.prototype.hasOwnProperty.call(wf, k) || ++ki > USO_LE_CONCEITOS) break;
+            var e = wf[k];
+            if (!cj.has(k) || !Array.isArray(e) || typeof e[0] !== 'number' || !isFinite(e[0])) continue;
             cs[k] = [Math.round(Math.max(-100, Math.min(100, e[0])) * 10000) / 10000, !!e[1]]; tem = true;
-          });
+          }
           if (tem) { o[parte][f] = cs; n++; }
-        });
+        }
       });
       var vistos = {};
       (Array.isArray(u.regras) ? u.regras.slice(0, USO_LE_ITENS) : []).forEach(function (r) {
@@ -2371,7 +2376,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "64740495d7";
+const VERSAO = "bc6345267a";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2479,7 +2484,7 @@ const IDB = {
 const memChave = () => Core.norm(cfg.cliente || '').slice(0, 200);
 Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); setTimeout(renderAprendeu, 0); });   // F-107 (B-9): a memória em uso só troca depois de gravar; por isso a tela redesenha depois
 // F-107 (M-6): zera a memória de todos os clientes (loja inteira) e grava a nova só para o cliente atual
-async function zeraMemoria(uso) { await IDB.memClear(); if (uso) await Core.memoria.salvar(uso); else Core.memoria.definir(null); }
+async function zeraMemoria(uso) { await IDB.memClear(); Core.memoria.definir(null); if (uso) await Core.memoria.salvar(uso); }   // F-108 (B-12): vazia já depois do clear; se gravar a do backup falhar, não volta a antiga
 async function carregaMemoria() { try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); } }
 const memVazia = u => { const r = Core.cerebro.resumo(u); return !r.pistas && !r.regras && !r.respostas; };
 
@@ -4410,7 +4415,7 @@ function renderAprendeu() {
   if (!regras.length) l.append(el('p', { class: 'muted', text: 'Nenhuma regra criada ainda. Uma regra nasce quando a mesma combinação é confirmada em 3 arquivos diferentes.' }));
   regras.forEach(g => l.append(el('div', { class: 'row regraAprendi', style: 'margin-bottom:6px' },
     el('span', { text: g.frase }), el('b', { text: g.estado }), el('span', { class: 'muted', text: g.acertos + (g.acertos === 1 ? ' acerto' : ' acertos') + (g.correcoes ? ', ' + g.correcoes + (g.correcoes === 1 ? ' correção' : ' correções') : '') }),
-    el('button', { type: 'button', text: 'Apagar', onclick: async () => { await Core.memoria.salvar(Core.cerebro.apagarRegra(Core.memoria.uso(), g.id)); renderAprendeu(); toast('Regra apagada.'); } }))));
+    el('button', { type: 'button', text: 'Apagar', onclick: async () => { try { await Core.memoria.salvar(Core.cerebro.apagarRegra(Core.memoria.uso(), g.id)); renderAprendeu(); toast('Regra apagada.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar a regra (sem espaço no aparelho?). Tente de novo.'); } } }))));
 }
 function renderConfig() {
   const l = $('#listaFmt'); l.textContent = '';
@@ -4437,11 +4442,12 @@ function iniciaConfig() {
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
-    if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) await Core.memoria.salvar(b.memoria);   // E2: substituir troca a memória; somar só preenche se a atual está vazia
+    let falhaMem = false;
+    if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { falhaMem = true; toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) { try { await Core.memoria.salvar(b.memoria); } catch (e) { falhaMem = true; } }   // E2: substituir troca a memória; somar só preenche se a atual está vazia
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
-    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
+    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
   };
   $('#apagarAprendeu').onclick = async () => {
     const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o seu uso e as regras que ele criou. Os seus registros continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
