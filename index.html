@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pJ/N3WIQshWTnqTX1M1mTQcEbIkNZ5uuuAu7J+tmsy0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SLEeW/1kTi1xBhh5ze3ST63jxo9GnLa+qGi8afMQusE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -913,7 +913,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "6d7e9dab87";
+const VERSAO = "0a38ca1462";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2624,26 +2624,32 @@ async function gerarExcel() {
 
 /* ---------- tela Relatório (seção 9c, etapa E1): monta sozinha o que importa; a pessoa só ajusta ---------- */
 const REL_LIM = { titulo: 80, resumo: 1000, obs: 500, partes: 50 };
-// guarda por relatório (R-158, 9c.6): formato errado = null (o backup rejeita o arquivo inteiro); textos cortados nos limites
-function relatoriosLimpo(o) {
+const REL_MAX = 200, REL_BYTES = 1000000, REL_CHAVE = 200;   // F-89 (E1 B-1/B-2): no máximo 200 relatórios, chave de até 200 caracteres, 1 milhão de caracteres no total (a cota do localStorage é ~5 milhões)
+// um relatório guardado: formato errado = null; textos cortados nos limites
+function relUm(c, x) {
+  if (c.length > REL_CHAVE || !x || typeof x !== 'object' || Array.isArray(x) || typeof x.titulo !== 'string' || !Array.isArray(x.partes) || x.partes.length > REL_LIM.partes || (x.resumo != null && typeof x.resumo !== 'string')) return null;
+  const ids = new Set(), partes = [];
+  for (const p of x.partes) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 200 || ids.has(p.id) || typeof p.titulo !== 'string' || typeof p.obs !== 'string' || typeof p.oculto !== 'boolean' || (p.forma != null && typeof p.forma !== 'string')) return null;
+    ids.add(p.id); const q = { id: p.id, titulo: p.titulo.slice(0, REL_LIM.titulo), obs: p.obs.slice(0, REL_LIM.obs), oculto: p.oculto, forma: (p.forma || '').slice(0, 20) };
+    if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n; partes.push(q);
+  }
+  const g = { titulo: x.titulo.slice(0, REL_LIM.titulo), resumo: x.resumo == null ? null : x.resumo.slice(0, REL_LIM.resumo), partes };
+  if (typeof x.resumoN === 'number' && isFinite(x.resumoN)) g.resumoN = x.resumoN;
+  return g;
+}
+// guarda por relatório (R-158, 9c.6): formato errado = null (o backup rejeita o arquivo inteiro). tolera (só a carga do navegador, F-89 B-3): descarta só o relatório ruim ou o que passa dos limites e mantém o resto
+function relatoriosLimpo(o, tolera) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  const ks = Object.keys(o); if (ks.length > 200) return null; const r = nulo();
+  const ks = Object.keys(o); if (ks.length > REL_MAX && !tolera) return null; const r = nulo(); let n = 0, tam = 0;
   for (const c of ks) {
-    const x = o[c];
-    if (!x || typeof x !== 'object' || Array.isArray(x) || typeof x.titulo !== 'string' || !Array.isArray(x.partes) || x.partes.length > REL_LIM.partes || (x.resumo != null && typeof x.resumo !== 'string')) return null;
-    const ids = new Set(), partes = [];
-    for (const p of x.partes) {
-      if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 200 || ids.has(p.id) || typeof p.titulo !== 'string' || typeof p.obs !== 'string' || typeof p.oculto !== 'boolean' || (p.forma != null && typeof p.forma !== 'string')) return null;
-      ids.add(p.id); const q = { id: p.id, titulo: p.titulo.slice(0, REL_LIM.titulo), obs: p.obs.slice(0, REL_LIM.obs), oculto: p.oculto, forma: (p.forma || '').slice(0, 20) };
-      if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n; partes.push(q);
-    }
-    const g = { titulo: x.titulo.slice(0, REL_LIM.titulo), resumo: x.resumo == null ? null : x.resumo.slice(0, REL_LIM.resumo), partes };
-    if (typeof x.resumoN === 'number' && isFinite(x.resumoN)) g.resumoN = x.resumoN;
-    r[c] = g;
+    const g = relUm(c, o[c]), t = g ? JSON.stringify(g).length + c.length + 8 : 0;
+    if (!g || n >= REL_MAX || tam + t > REL_BYTES) { if (tolera) continue; return null; }
+    r[c] = g; n++; tam += t;
   }
   return r;
 }
-let relG = relatoriosLimpo(store.get('raiox_relatorio', {})) || nulo();   // relatório -> { titulo, resumo, partes: [{ id, titulo, obs, oculto, forma }] } (+ resumoN e n: nº de registros na hora da edição, para o aviso R-163)
+let relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();   // relatório -> { titulo, resumo, partes: [{ id, titulo, obs, oculto, forma }] } (+ resumoN e n: nº de registros na hora da edição, para o aviso R-163)
 const salvaRel = () => store.set('raiox_relatorio', relG);
 let relAberto = false, relEd = false;
 const relVazio = () => ({ titulo: '', obs: '', oculto: false, forma: '' });
@@ -2656,7 +2662,8 @@ function relOrdem(c, defs) {
   const novos = defs.filter(d => out.indexOf(d) < 0); let ix = out.findIndex(d => d.id === 'reg'); if (ix < 0) ix = out.length; out.splice(ix, 0, ...novos); return out;
 }
 function relMat(c, defs) {   // garante o registro guardado do relatório, com todas as partes atuais na ordem da tela
-  let g = relG[c]; if (!g) g = relG[c] = { titulo: '', resumo: null, partes: [] };
+  let g = relG[c];
+  if (!g) { if (Object.keys(relG).length >= REL_MAX) { toast('Limite de ' + REL_MAX + ' relatórios editados: este não será guardado.'); g = { titulo: '', resumo: null, partes: [] }; } else g = relG[c] = { titulo: '', resumo: null, partes: [] }; }
   const ord = relOrdem(c, defs).map(d => g.partes.find(p => p.id === d.id) || Object.assign({ id: d.id }, relVazio()));
   g.partes = ord.concat(g.partes.filter(p => !defs.some(d => d.id === p.id))).slice(0, REL_LIM.partes); return g;
 }
@@ -2896,7 +2903,11 @@ function iniciaRel() {
   $('#expCancela').onclick = () => $('#dlgExp').close();
   const tipoExp = () => (document.querySelector('input[name=expTipo]:checked') || {}).value;
   document.querySelectorAll('input[name=expTipo]').forEach(r => r.onchange = () => { $('#xFmtLinha').hidden = tipoExp() === 'pdf'; });
-  $('#expOk').onclick = () => { $('#dlgExp').close(); if (tipoExp() === 'pdf') exportarPdf(); else gerarExcel(); };
+  let exportando = false;   // F-89 (E1 B-4): enquanto gera, o botão fica desativado e um segundo clique não monta outro arquivo
+  $('#expOk').onclick = async () => {
+    if (exportando) return; exportando = true; $('#expOk').disabled = true; $('#relExportar').disabled = true; $('#dlgExp').close();
+    try { if (tipoExp() === 'pdf') exportarPdf(); else await gerarExcel(); } finally { exportando = false; $('#expOk').disabled = false; $('#relExportar').disabled = false; }
+  };
 }
 
 /* ---------- Config ---------- */
@@ -2943,10 +2954,10 @@ function iniciaConfig() {
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
-    Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); Object.keys(b.layout).forEach(k => { if (!layouts[k]) layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (!relG[k]) relG[k] = b.relatorio[k]; }); salvaRel();
+    Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
-    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.');
+    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
   };
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarTudo').onclick = async () => {

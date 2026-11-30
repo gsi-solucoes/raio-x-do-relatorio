@@ -247,3 +247,70 @@ const b=await wb.xlsx.writeBuffer(); let s=''; const u=new Uint8Array(b); for(le
     fods = (tmp_path / "links.fods").read_text(encoding="utf-8").replace("&apos;", "'")
     alvos = re.findall(r'xlink:href="links.xlsx#([^"]*)"', fods)
     assert len(alvos) == 3 and alvos[0].startswith("'D''Ávila'!A1") and alvos[1].startswith("'Vendas%20Norte'!A1"), alvos
+
+
+# ============ Grupo 4: limites e carga dos relatórios guardados, exportar (E1 B-1 a B-4) ============
+from test_seguranca import restaurar  # noqa: E402
+from test_etapa1 import carregar, backup  # noqa: E402
+from test_etapa2 import dlg  # noqa: E402
+
+REL_OK = {"titulo": "t", "resumo": None, "partes": []}
+
+
+def test_somar_backups_respeita_o_limite_de_200_relatorios(page):
+    carregar(page, "vendas.csv")
+    page.evaluate("(o) => localStorage.setItem('raiox_relatorio', JSON.stringify(o))",
+                  {f"a{i}": REL_OK for i in range(150)})
+    page.reload()
+    page.wait_for_timeout(1200)
+    _, b = backup(page)
+    d = json.loads(b)
+    d["relatorio"] = {f"b{i}": REL_OK for i in range(150)}
+    restaurar(page, json.dumps(d), modo="Somar")
+    n = page.evaluate("Object.keys(JSON.parse(localStorage.getItem('raiox_relatorio')||'{}')).length")
+    assert n == 200, n
+    assert "200" in page.locator("#toast").inner_text()
+    page.reload()
+    page.wait_for_timeout(1200)
+    assert page.evaluate("Object.keys(relG).length") == 200   # na carga seguinte nada some
+
+
+def test_relmat_nao_cria_o_201o_relatorio(page):
+    r = page.evaluate("""(o) => { relG = relatoriosLimpo(o); relMat('novo-conjunto', []); return [Object.keys(relG).length, 'novo-conjunto' in relG] }""",
+                      {f"a{i}": REL_OK for i in range(200)})
+    assert r == [200, False]
+
+
+def test_relatorios_limite_de_chave_e_de_tamanho_total(page):
+    r = page.evaluate("""() => {
+  const parte = i => ({ id: 'p' + i, titulo: 'T'.repeat(80), obs: 'O'.repeat(500), oculto: false, forma: '' });
+  const cheio = { titulo: 't', resumo: 'R'.repeat(1000), partes: Array.from({ length: 50 }, (_, i) => parte(i)) };
+  const grande = {}; for (let i = 0; i < 40; i++) grande['k' + i] = cheio;
+  const t = relatoriosLimpo(grande, true);
+  return { chave: relatoriosLimpo({ ['x'.repeat(201)]: REL_OK }), chaveOk: Object.keys(relatoriosLimpo({ ['x'.repeat(200)]: REL_OK })).length,
+           total: relatoriosLimpo(grande), tolera: Object.keys(t).length, tam: JSON.stringify(t).length } }""".replace("REL_OK", json.dumps(REL_OK)))
+    assert r["chave"] is None and r["chaveOk"] == 1 and r["total"] is None
+    assert 0 < r["tolera"] < 40 and r["tam"] <= 1000000, r
+
+
+def test_carga_descarta_so_o_relatorio_invalido(page):
+    r = page.evaluate("""(o) => { const a = relatoriosLimpo(o, true), b = relatoriosLimpo(o); return [Object.keys(a || {}), b] }""",
+                      {"bom": REL_OK, "ruim": {"titulo": 5, "partes": []}, "bom2": REL_OK})
+    assert r == [["bom", "bom2"], None]
+    page.evaluate("(o) => localStorage.setItem('raiox_relatorio', JSON.stringify(o))", {"bom": REL_OK, "ruim": {"titulo": 5}, "bom2": REL_OK})
+    page.reload()
+    page.wait_for_timeout(1200)
+    assert sorted(page.evaluate("Object.keys(relG)")) == ["bom", "bom2"]
+
+
+def test_exportar_fica_desativado_enquanto_gera(pg):
+    abrir_relatorio(pg)
+    pg.evaluate("() => { window.__n = 0; window.gerarExcel = () => { window.__n++; return new Promise(r => setTimeout(r, 900)); }; }")
+    pg.get_by_role("button", name="Exportar arquivo", exact=True).click()
+    j = dlg(pg, "Tipo de arquivo")
+    j.get_by_role("button", name="Exportar", exact=True).click()
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("[document.querySelector('#expOk').disabled, document.querySelector('#relExportar').disabled]") == [True, True]
+    pg.evaluate("document.querySelector('#expOk').click()")   # segundo clique durante a geração não monta outro arquivo
+    pg.wait_for_timeout(1000)
+    assert pg.evaluate("[window.__n, document.querySelector('#expOk').disabled, document.querySelector('#relExportar').disabled]") == [1, False, False]
