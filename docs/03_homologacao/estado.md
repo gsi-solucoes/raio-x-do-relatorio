@@ -94,3 +94,10 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Corrigidos os Médios/Baixos das revisões E1 a E5 com teste de regressão primeiro (`tests/test_f89.py`, 33 testes; 17 falhavam antes): números não finitos e enormes, máximos sem spread (300 mil pontos), teto de 200 relatórios e de tamanho, carga tolerante, Exportar desativado enquanto gera, "Outros" pela posição, legenda no radar e na área, Excel (valores longos como texto, altura até 409, nome de aba com emoji e `!`, apóstrofo no link), PDF (nome até 60 letras, rodapé numa linha). ⚖️ D-89 no POP.
 - Não feito: trocar `role="img"` por `role="group"` nos gráficos (B-4 da E3), porque a especificação 9c.10 pede `role="img"`; fica como pergunta para a revisão de acessibilidade.
 - Suíte (cópia do Construtor): 453 verdes; falharam só o `SEG2_B2` (tempo) e 4 testes de rede com porta fixa, que passaram aqui na porta normal.
+
+## V2 etapa E1: o cérebro (F-95, 30/11/2026) — publicada no `main`
+- Portão 2 da V2 aprovado pelo Galindo em 30/11/2026. `Core.formula` (fórmula R1–R23) e `Core.cerebro` (pensar, guardar, carga, livro) em `src/core.js`; carga (versão 1, 8 aulas) e livro de conceitos embutidos no `index.html` pelo `build.py` (+175 KB). Ainda sem tela: a tela de colunas liga o cérebro na E3 (F-97).
+- Conferido campo a campo contra o protótipo da F-93 (cerca de 3 mil casos, 0 diferença). Prova de 40 arquivos (CA-303): 95,98%, 3 erros calados (0,80%), 43 perguntas (11,5%), igual ao protótipo; margem curta.
+- Testes: 8 de aceite em `tests/test_v2_e1.py` (+ `tests/gerar_dados_v2.py`); suíte 465 verdes, 5 skip, só o `SEG2_B2` de tempo falhou.
+- Revisão `docs/04_seguranca/revisao-v2-e1.md`: 0 Crítico/Alto, 3 Médios e 4 Baixos → F-104 (antes da E2 e da E3: desempenho com muitas colunas e nada de valor de célula na memória). ⚖️ D-110 no POP.
+- Próximo: F-103 (cérebro aprendendo o dia todo na VM), F-104, F-96.
