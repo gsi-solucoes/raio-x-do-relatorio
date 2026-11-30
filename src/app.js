@@ -74,7 +74,7 @@ const chave = (c, k) => c + '\u0001' + k;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 5000); }
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtData = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] + m[5] !== '0000' ? ' ' + m[4] + ':' + m[5] : '') : (s || ''); };
-const slug = s => Core.norm(s).replace(/\s+/g, '_') || 'Relatorio';
+const slug = s => Core.norm(s).replace(/\s+/g, '_').slice(0, 60) || 'Relatorio';   // F-89 (E5 B-3): nome de arquivo com teto, igual para o PDF e o Excel
 const ORG = () => [cfg.area, cfg.cliente].filter(Boolean).join(' · ');
 
 /* ---------- IndexedDB (mesmo banco do uso anterior; 'os' fica intacto, 'registros' é o novo) ---------- */
@@ -139,7 +139,7 @@ function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
     const nomeRel = el('input', { type: 'text', id: 'colRel', value: nome || arquivo.replace(/\.[^.]+$/, '') });
     const monta = () => {
       f.textContent = '';
-      const nc = Math.max(1, ...rows.slice(0, 60).map(r => r.length)), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
+      const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
       const corpo = rows.slice(hi + 1).filter(r => r.some(x => Core.t(x))), branco = rows.slice(hi + 1).length - corpo.length, amostra = corpo.slice(0, 5);
       const pal = edicao ? edicao.pal : Core.palpites(hdr.map((h, j) => h || 'Campo ' + (j + 1)), corpo);
       const erro = el('p', { class: 'muted', role: 'alert' });
@@ -559,22 +559,27 @@ function tabela(campos, lista) {
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
+// F-89 (E1 M-1, E3 B-2): máximo e mínimo por laço (sem spread: o Safari recusa mais de ~65 mil argumentos) e só com valores finitos
+const maxPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v > m) m = v; } return m; };
+const minPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v < m) m = v; } return m; };
+const fin = v => Number.isFinite(v) ? v : 0;
+const PONTOS = 120, ult = a => a.length > PONTOS ? a.slice(-PONTOS) : a;   // ⚖️ F-89: linha e área desenham no máximo os últimos 120 pontos (a tabela traz todos)
 let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
 function barrasSvg(itens, abrir) {
-  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
+  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = maxPor(itens, i => Math.abs(i[1]), 1);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });
   itens.forEach(([nome, n, lista, rot], i) => {
-    const y = i * LH, v = String(rot != null ? rot : n), g = sv('g', {});
+    const y = i * LH, v = Number.isFinite(n) ? String(rot != null ? rot : n) : '—', g = sv('g', {});
     g.append(sv('rect', { x: 0, y, width: W, height: LH, fill: 'transparent' }), svgTxt(curto(nome, 17), { x: 0, y: y + LH / 2, 'dominant-baseline': 'central', 'font-size': 11, fill: 'currentColor' }),
-      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * Math.abs(n) / max)), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
+      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * (Math.abs(fin(n)) / max))), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
     svg.append(pedaco(g, nome + ': ' + v, () => abrir(nome, lista)));
   });
   return svg;
 }
 function barras(itens, abrir) {
   if (barrasVetor) return barrasSvg(itens, abrir);
-  const max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
-  return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * Math.abs(n) / max) + '%' }), el('b', { text: rot != null ? rot : n }))));
+  const max = maxPor(itens, i => Math.abs(i[1]), 1);
+  return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * (Math.abs(fin(n)) / max)) + '%' }), el('b', { text: Number.isFinite(n) ? (rot != null ? rot : n) : '—' }))));
 }
 function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k = fn(r); if (k == null || k === '') return; (m.get(k) || m.set(k, []).get(k)).push(r); }); return m; }
 
@@ -927,7 +932,7 @@ const sv = (tag, p, ...kids) => { const e = document.createElementNS('http://www
 const COR_PZ = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
 const rotI = x => x[3] != null ? x[3] : x[1];
 function pizzaSvg(it, abrir) {
-  const tot = it.reduce((a, x) => a + Math.max(0, x[1]), 0); if (!tot) return barras(it, abrir);
+  const tot = it.reduce((a, x) => a + Math.max(0, x[1]), 0); if (!tot || !Number.isFinite(tot)) return barras(it, abrir);
   const svg = sv('svg', { viewBox: '-1 -1 2 2', width: 160, height: 160, role: 'img', 'aria-label': 'Gráfico de pizza' }); let ang = -Math.PI / 2;
   it.forEach((x, ix) => {
     const f = Math.max(0, x[1]) / tot; if (!f) return; const a2 = ang + f * 2 * Math.PI, cor = COR_PZ[ix % 8];
@@ -937,7 +942,7 @@ function pizzaSvg(it, abrir) {
   return el('div', { class: 'pizza' }, svg, el('div', { class: 'bars' }, it.map((x, ix) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(x[0], x[2]) }, el('span', { text: x[0] }), el('i', { style: 'width:14px;background:' + COR_PZ[ix % 8] }), el('b', { text: rotI(x) })))));
 }
 function linhaSvg(it, abrir) {
-  const W = 300, H = 100, P = 8, n = it.length, mx = Math.max(1, ...it.map(x => x[1])), X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * Math.max(0, v) / mx;
+  it = ult(it); const W = 300, H = 100, P = 8, n = it.length, mx = maxPor(it, x => x[1], 1), X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * Math.max(0, fin(v)) / mx;
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Gráfico de linha' });
   svg.append(sv('polyline', { points: it.map((x, i) => X(i) + ',' + Y(x[1])).join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
   it.forEach((x, i) => { const p = sv('circle', { cx: X(i), cy: Y(x[1]), r: 4, fill: '#2563eb' }, sv('title', {}, document.createTextNode(x[0] + ': ' + rotI(x)))); p.onclick = () => abrir(x[0], x[2]); p.style.cursor = 'pointer'; svg.append(p); });
@@ -957,7 +962,7 @@ function pedaco(e, rot, fn) {
 const legenda = (it, abrir) => el('div', { class: 'bars' }, it.map((x, ix) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(x[0], x[2]) }, el('span', { text: x[0] }), el('i', { style: 'width:14px;background:' + COR_PZ[ix % 8] }), el('b', { text: String(rotI(x)) }))));
 const svgTxt = (t, p) => sv('text', p, document.createTextNode(t));
 function roscaSvg(it, abrir, tit, fmt) {
-  const tot = it.reduce((a, x) => a + x[1], 0); if (!(tot > 0)) return barras(it, abrir);
+  const tot = it.reduce((a, x) => a + x[1], 0); if (!(tot > 0) || !Number.isFinite(tot)) return barras(it, abrir);
   const R = 1, r0 = 0.58, svg = sv('svg', { viewBox: '-1.05 -1.05 2.1 2.1', width: 170, height: 170, role: 'img', 'aria-label': 'Rosca: ' + tit }); let ang = -Math.PI / 2;
   const P = (rr, a) => n4(rr * Math.cos(a)) + ' ' + n4(rr * Math.sin(a));
   it.forEach((x, ix) => {
@@ -970,27 +975,27 @@ function roscaSvg(it, abrir, tit, fmt) {
   return el('div', { class: 'pizza' }, svg, legenda(it, abrir));
 }
 function radarSvg(it, abrir, tit) {
-  const n = it.length, mx = Math.max(...it.map(x => x[1])) || 1, ang = k => -Math.PI / 2 + 2 * Math.PI * k / n, pt = (k, v) => n4(v * Math.cos(ang(k))) + ',' + n4(v * Math.sin(ang(k)));
+  const n = it.length, mx = maxPor(it, x => x[1], 0) || 1, ang = k => -Math.PI / 2 + 2 * Math.PI * k / n, pt = (k, v) => n4(v * Math.cos(ang(k))) + ',' + n4(v * Math.sin(ang(k)));
   const svg = sv('svg', { viewBox: '-2 -1.3 4 2.6', width: '100%', role: 'img', 'aria-label': 'Radar: ' + tit, class: 'radar' });
   [0.5, 1].forEach(f => svg.append(sv('polygon', { points: it.map((_, k) => pt(k, f)).join(' '), fill: 'none', stroke: '#cbd5e1', 'stroke-width': 0.01 })));
   it.forEach((x, k) => { const co = Math.cos(ang(k)), si = Math.sin(ang(k));
     svg.append(sv('line', { x1: 0, y1: 0, x2: n4(co), y2: n4(si), stroke: '#cbd5e1', 'stroke-width': 0.01 }));
     svg.append(svgTxt(curto(x[0], 12), { x: n4(1.1 * co), y: n4(1.1 * si), 'text-anchor': co > 0.2 ? 'start' : co < -0.2 ? 'end' : 'middle', 'dominant-baseline': 'central', 'font-size': 0.13, fill: 'currentColor' })); });
-  svg.append(sv('polygon', { points: it.map((x, k) => pt(k, x[1] / mx)).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
-  it.forEach((x, k) => { const v = x[1] / mx; svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
-  return el('div', { class: 'graf' }, svg);
+  svg.append(sv('polygon', { points: it.map((x, k) => pt(k, fin(x[1] / mx))).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
+  it.forEach((x, k) => { const v = fin(x[1] / mx); svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
+  return el('div', { class: 'graf' }, svg, legenda(it, abrir));   // F-89 (E3 B-4): legenda em botões HTML é a alternativa em texto do gráfico
 }
 function areaSvg(it, abrir, tit) {
-  const W = 300, H = 100, P = 8, n = it.length, mx = Math.max(1, ...it.map(x => x[1])), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, v) / mx);
+  it = ult(it); const W = 300, H = 100, P = 8, n = it.length, mx = maxPor(it, x => x[1], 1), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, fin(v)) / mx);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit }), pts = it.map((x, i) => X(i) + ',' + Y(x[1]));
   if (n) svg.append(sv('polygon', { points: X(0) + ',' + (H - P) + ' ' + pts.join(' ') + ' ' + X(n - 1) + ',' + (H - P), fill: 'rgba(37,99,235,.25)', stroke: 'none' }));
   svg.append(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
   it.forEach((x, i) => svg.append(pedaco(sv('circle', { cx: X(i), cy: Y(x[1]), r: 4, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))));
-  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: n ? it[0][0] + ' a ' + it[n - 1][0] : '' }));
+  return el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: n ? it[0][0] + ' a ' + it[n - 1][0] : '' }), legenda(it, abrir));
 }
 // área com duas séries (Entrou e saiu por mês): ls = [{ m, e:[], s:[] }]
 function area2Svg(ls, abre, tit) {
-  const W = 300, H = 100, P = 8, n = ls.length, mx = Math.max(1, ...ls.map(x => Math.max(x.e.length, x.s.length))), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * v / mx);
+  ls = ult(ls); const W = 300, H = 100, P = 8, n = ls.length, mx = maxPor(ls, x => Math.max(x.e.length, x.s.length), 1), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * v / mx);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit });
   [['e', '#2563eb', 'rgba(37,99,235,.22)', 'Entrou'], ['s', '#f59e0b', 'rgba(245,158,11,.22)', 'Saiu']].forEach(([k, cor, fundo, nome]) => {
     const pts = ls.map((x, i) => X(i) + ',' + Y(x[k].length));
@@ -1018,8 +1023,8 @@ function velocSvg(gg, tit) {
 // bolhas: eixo X = registros, eixo Y = média, área proporcional à soma; itens [nome, soma, lista]
 function bolhasSvg(it, abrir, tit) {
   const gs = it.map((x, ix) => ({ x, ix, s: x[1], n: x[2].length, m: x[2].length ? x[1] / x[2].length : 0 }));
-  const W = 320, H = 210, P = 30, Rm = 22, nMin = Math.min(...gs.map(q => q.n)), nMax = Math.max(...gs.map(q => q.n)), mMin = Math.min(...gs.map(q => q.m)), mMax = Math.max(...gs.map(q => q.m)), sMax = Math.max(...gs.map(q => q.s)) || 1;
-  const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) * (W - 2 * P - 2 * Rm) / (nMax - nMin)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - (v - mMin) * (H - 2 * P - 2 * Rm) / (mMax - mMin));
+  const W = 320, H = 210, P = 30, Rm = 22, nMin = minPor(gs, q => q.n, Infinity), nMax = maxPor(gs, q => q.n, -Infinity), mMin = minPor(gs, q => q.m, Infinity), mMax = maxPor(gs, q => q.m, -Infinity), sMax = maxPor(gs, q => q.s, 0) || 1;
+  const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) / (nMax - nMin) * (W - 2 * P - 2 * Rm)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - fin((fin(v) - mMin) / (mMax - mMin)) * (H - 2 * P - 2 * Rm));
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Bolhas: ' + tit, class: 'bolhas' });
   svg.append(sv('line', { x1: P, y1: H - P, x2: W - 4, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }), sv('line', { x1: P, y1: 4, x2: P, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }));
   svg.append(svgTxt('Registros', { x: W / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }), svgTxt('Média', { x: 12, y: H / 2, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor', transform: 'rotate(-90 12 ' + H / 2 + ')' }));
@@ -1027,19 +1032,26 @@ function bolhasSvg(it, abrir, tit) {
     q.x[0] + ': ' + fmtI(q.n) + ' registros, média ' + fmtN(q.m) + ', total ' + fmtN(q.s), () => abrir(q.x[0], q.x[2]))));
   return el('div', { class: 'graf' }, svg, legenda(it, abrir));
 }
+// F-89: por que a forma pedida não serve para estes itens ('' = serve). ⚖️ valor não finito ou soma que estoura (arquivo forjado) = "fora do comum"
+function avisoQueda(f, it) {
+  const reais = it.filter(x => !x.outros), nome = FORMA_NOME[f], cheia = f === 'pizza' || f === 'rosca' || f === 'radar' || f === 'bolhas';
+  const fora = it.some(x => !Number.isFinite(x[1])) || !Number.isFinite(it.reduce((a, x) => a + x[1], 0)), neg = it.some(x => x[1] < 0);
+  if (f === 'pizza' && it.length > 8) return 'Pizza com mais de 8 fatias: mostrando barras';
+  if (f === 'rosca' && it.length > 8) return 'Rosca com mais de 8 fatias: mostrando barras';
+  if (cheia && fora) return nome + ' não mostra valores fora do comum: mostrando barras';
+  if ((f === 'rosca' || f === 'radar' || f === 'bolhas') && neg) return nome + ' não mostra valores negativos: mostrando barras';   // ⚖️ D-85
+  if (f === 'radar' && (reais.length < 3 || reais.length > 10)) return 'Radar precisa de 3 a 10 grupos: mostrando barras';
+  if (f === 'bolhas' && reais.length < 2) return 'Bolhas precisam de pelo menos 2 grupos: mostrando barras';
+  return '';
+}
 // desenha o bloco na forma escolhida (a de origem usa o desenho de sempre); i.titulo = título do gráfico (Relatório)
 function desenhaItem(b, i, L, c) {
   const f = formasDe(b).indexOf(i.forma) >= 0 ? i.forma : formaOrig(b), tit = i.titulo || b.nome;
   if (f === 'velocimetro' && b.gauge) { const card = cartao(Object.assign({}, b, { regs: L }), velocSvg(b.gauge(L), tit)); card.setAttribute('data-forma', 'velocimetro'); return card; }
   if (f === formaOrig(b) || !b.graf) return b.desenha(L, c);
   const g = b.graf(L), kids = []; let forma = f;
-  const it = g.itens, reais = it.filter(x => !x.outros), ruim = it.some(x => !Number.isFinite(x[1]) || x[1] < 0);
-  const cai = t => { forma = 'barras'; kids.push(el('p', { class: 'muted', text: t })); };
-  if (f === 'pizza' && it.length > 8) cai('Pizza com mais de 8 fatias: mostrando barras');
-  else if (f === 'rosca' && it.length > 8) cai('Rosca com mais de 8 fatias: mostrando barras');
-  else if ((f === 'rosca' || f === 'radar' || f === 'bolhas') && ruim) cai(FORMA_NOME[f] + ' não mostra valores negativos: mostrando barras');   // ⚖️ D-85
-  else if (f === 'radar' && (reais.length < 3 || reais.length > 10)) cai('Radar precisa de 3 a 10 grupos: mostrando barras');
-  else if (f === 'bolhas' && reais.length < 2) cai('Bolhas precisam de pelo menos 2 grupos: mostrando barras');
+  const it = g.itens, reais = it.filter(x => !x.outros), aviso = avisoQueda(f, it);
+  if (aviso) { forma = 'barras'; kids.push(el('p', { class: 'muted', text: aviso })); }
   const corpo = forma === 'barras' ? barras(it, g.abrir) : forma === 'tabela' ? tabelaForma(it, g.abrir) : forma === 'linha' ? linhaSvg(it, g.abrir) : forma === 'area' ? areaSvg(it, g.abrir, tit)
     : forma === 'rosca' ? roscaSvg(it, g.abrir, tit, g.fmt) : forma === 'radar' ? radarSvg(reais, g.abrir, tit) : forma === 'bolhas' ? bolhasSvg(reais.slice(0, 10), g.abrir, tit) : pizzaSvg(it, g.abrir);
   const card = cartao(b.aplica ? Object.assign({}, b, { regs: b.aplica(L) }) : Object.assign({}, b, { regs: L }), ...kids, corpo); card.setAttribute('data-forma', forma); return card;
@@ -1396,9 +1408,12 @@ function imprimir(titulo, lista, campos, sel) {
 /* ---------- Excel ---------- */
 function baixar(blob, nome) { const a = el('a', { href: URL.createObjectURL(blob), download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 function nomeAba(wb, n) {   // M-1 (etapa 4): o ExcelJS recusa nome repetido sem diferenciar maiúsculas, com ' nas pontas e "History"
-  let b = n.replace(/[\[\]:*?\/\\]/g, ' ').replace(/^'+|'+$/g, '').trim(), x, i = 2; b = Array.from(b).slice(0, 28).join('').trim() || 'Aba'; x = b;
+  // F-89 (E4 B-4): o corte conta unidades UTF-16 sem partir par substituto (o ExcelJS corta em 31 unidades); "!" também sai (B-2: o ExcelJS só reconhece link interno sem ele)
+  const corta = (t, max) => { let o = '', k = 0; for (const ch of t) { if (k + ch.length > max) break; o += ch; k += ch.length; } return o; };
+  let b = n.replace(/[\[\]:*?\/\\!]/g, ' ').replace(/^'+|'+$/g, '').trim(), x, i = 2; b = corta(b, 28).trim() || 'Aba'; x = b;
   const usado = k => k.toLowerCase() === 'history' || wb.worksheets.some(w => w.name.toLowerCase() === k.toLowerCase());
-  while (usado(x)) x = Array.from(b).slice(0, 26).join('') + ' ' + i++; return x; }
+  while (usado(x)) x = corta(b, 26) + ' ' + i++; return x; }
+const xLinkAba = nome => "#'" + String(nome).replace(/'/g, "''") + "'!A1";   // F-89 (E4 B-2): apóstrofo dentro do nome é dobrado
 const agoraTxt = () => { const d = new Date(); return z2(d.getDate()) + '/' + z2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); };
 // R-87: cada ponta vem do filtro quando ele a define; senão, da menor/maior data dos registros filtrados
 function periodoCapa(datas) { const pts = periodoPts(datas); return pts ? 'Registros de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : 'sem datas'; }
@@ -1406,12 +1421,13 @@ function periodoCapa(datas) { const pts = periodoPts(datas); return pts ? 'Regis
 const XC = { esc: 'FF0F2A4A', dest: 'FF1F6FEB', cart: 'FFEEF3FB', zeb: 'FFF4F6FB', bor: 'FFDFE4EF', apag: 'FF5B6683', txt: 'FF1F2937', br: 'FFFFFFFF' };
 const xFill = a => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: a } });
 const xFio = { style: 'thin', color: { argb: XC.bor } }, xBordas = { top: xFio, left: xFio, bottom: xFio, right: xFio };
-const xAlt = (txt, larg, sz) => Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45));
+const xAlt = (txt, larg, sz) => Math.min(409, Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45)));   // F-89 (E4 B-3): o Excel aceita no máximo 409 pontos
 // texto pt-BR da tela -> { v, f, pct } (número com formato; percentual vira número com sinal %) ou { v: texto }; "0123" e rótulos com zero na frente seguem texto
 function xValor(t) {
   const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace('−', '-'), m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(%?)$/.exec(s);
   if (!m || /^0\d/.test(m[2])) return { v: cortaCelula(s) };
   const d = m[3] ? m[3].length : 0, n = parseFloat(m[1] + m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+  if (m[2].replace(/\./g, '').length > 15 || d > 10 || !Number.isFinite(n)) return { v: cortaCelula(s) };   // F-89 (E4 B-1): mais de 15 dígitos perde dígitos; Infinity estraga o arquivo; formato passa de 255
   return { v: n, f: m[4] ? (d ? '0.' + '0'.repeat(d) : '0') + '"%"' : d ? '#,##0.' + '0'.repeat(d) : '#,##0', pct: !!m[4], txt: s };
 }
 function xFolha(wb, nome, tab, larg) {
@@ -1527,7 +1543,7 @@ function capa(wb, S, grupos, paineis) {
   const h = ws.getCell(10, 1); h.value = 'O que tem neste arquivo'; h.font = { size: 13, bold: true, color: { argb: XC.esc } };
   wb.worksheets.filter(w => w.name !== 'Capa').forEach((w, i) => {
     const a = ws.getCell(11 + i, 1), b = ws.getCell(11 + i, 2);
-    a.value = { text: w.name, hyperlink: "#'" + w.name + "'!A1" }; a.font = { color: { argb: XC.dest }, underline: true }; b.value = xFraseAba(w.name, paineis); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
+    a.value = { text: w.name, hyperlink: xLinkAba(w.name) }; a.font = { color: { argb: XC.dest }, underline: true }; b.value = xFraseAba(w.name, paineis); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
     a.border = b.border = { bottom: xFio };
   });
   if (cfg.logo) try { const id = wb.addImage({ base64: cfg.logo, extension: 'png' }); ws.addImage(id, { tl: { col: 2.2, row: 4.2 }, ext: { width: 90, height: 60 } }); } catch (e) { /* logo ilegível: segue sem */ }
@@ -1692,26 +1708,32 @@ async function gerarExcel() {
 
 /* ---------- tela Relatório (seção 9c, etapa E1): monta sozinha o que importa; a pessoa só ajusta ---------- */
 const REL_LIM = { titulo: 80, resumo: 1000, obs: 500, partes: 50 };
-// guarda por relatório (R-158, 9c.6): formato errado = null (o backup rejeita o arquivo inteiro); textos cortados nos limites
-function relatoriosLimpo(o) {
+const REL_MAX = 200, REL_BYTES = 1000000, REL_CHAVE = 200;   // F-89 (E1 B-1/B-2): no máximo 200 relatórios, chave de até 200 caracteres, 1 milhão de caracteres no total (a cota do localStorage é ~5 milhões)
+// um relatório guardado: formato errado = null; textos cortados nos limites
+function relUm(c, x) {
+  if (c.length > REL_CHAVE || !x || typeof x !== 'object' || Array.isArray(x) || typeof x.titulo !== 'string' || !Array.isArray(x.partes) || x.partes.length > REL_LIM.partes || (x.resumo != null && typeof x.resumo !== 'string')) return null;
+  const ids = new Set(), partes = [];
+  for (const p of x.partes) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 200 || ids.has(p.id) || typeof p.titulo !== 'string' || typeof p.obs !== 'string' || typeof p.oculto !== 'boolean' || (p.forma != null && typeof p.forma !== 'string')) return null;
+    ids.add(p.id); const q = { id: p.id, titulo: p.titulo.slice(0, REL_LIM.titulo), obs: p.obs.slice(0, REL_LIM.obs), oculto: p.oculto, forma: (p.forma || '').slice(0, 20) };
+    if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n; partes.push(q);
+  }
+  const g = { titulo: x.titulo.slice(0, REL_LIM.titulo), resumo: x.resumo == null ? null : x.resumo.slice(0, REL_LIM.resumo), partes };
+  if (typeof x.resumoN === 'number' && isFinite(x.resumoN)) g.resumoN = x.resumoN;
+  return g;
+}
+// guarda por relatório (R-158, 9c.6): formato errado = null (o backup rejeita o arquivo inteiro). tolera (só a carga do navegador, F-89 B-3): descarta só o relatório ruim ou o que passa dos limites e mantém o resto
+function relatoriosLimpo(o, tolera) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  const ks = Object.keys(o); if (ks.length > 200) return null; const r = nulo();
+  const ks = Object.keys(o); if (ks.length > REL_MAX && !tolera) return null; const r = nulo(); let n = 0, tam = 0;
   for (const c of ks) {
-    const x = o[c];
-    if (!x || typeof x !== 'object' || Array.isArray(x) || typeof x.titulo !== 'string' || !Array.isArray(x.partes) || x.partes.length > REL_LIM.partes || (x.resumo != null && typeof x.resumo !== 'string')) return null;
-    const ids = new Set(), partes = [];
-    for (const p of x.partes) {
-      if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 200 || ids.has(p.id) || typeof p.titulo !== 'string' || typeof p.obs !== 'string' || typeof p.oculto !== 'boolean' || (p.forma != null && typeof p.forma !== 'string')) return null;
-      ids.add(p.id); const q = { id: p.id, titulo: p.titulo.slice(0, REL_LIM.titulo), obs: p.obs.slice(0, REL_LIM.obs), oculto: p.oculto, forma: (p.forma || '').slice(0, 20) };
-      if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n; partes.push(q);
-    }
-    const g = { titulo: x.titulo.slice(0, REL_LIM.titulo), resumo: x.resumo == null ? null : x.resumo.slice(0, REL_LIM.resumo), partes };
-    if (typeof x.resumoN === 'number' && isFinite(x.resumoN)) g.resumoN = x.resumoN;
-    r[c] = g;
+    const g = relUm(c, o[c]), t = g ? JSON.stringify(g).length + c.length + 8 : 0;
+    if (!g || n >= REL_MAX || tam + t > REL_BYTES) { if (tolera) continue; return null; }
+    r[c] = g; n++; tam += t;
   }
   return r;
 }
-let relG = relatoriosLimpo(store.get('raiox_relatorio', {})) || nulo();   // relatório -> { titulo, resumo, partes: [{ id, titulo, obs, oculto, forma }] } (+ resumoN e n: nº de registros na hora da edição, para o aviso R-163)
+let relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();   // relatório -> { titulo, resumo, partes: [{ id, titulo, obs, oculto, forma }] } (+ resumoN e n: nº de registros na hora da edição, para o aviso R-163)
 const salvaRel = () => store.set('raiox_relatorio', relG);
 let relAberto = false, relEd = false;
 const relVazio = () => ({ titulo: '', obs: '', oculto: false, forma: '' });
@@ -1724,7 +1746,8 @@ function relOrdem(c, defs) {
   const novos = defs.filter(d => out.indexOf(d) < 0); let ix = out.findIndex(d => d.id === 'reg'); if (ix < 0) ix = out.length; out.splice(ix, 0, ...novos); return out;
 }
 function relMat(c, defs) {   // garante o registro guardado do relatório, com todas as partes atuais na ordem da tela
-  let g = relG[c]; if (!g) g = relG[c] = { titulo: '', resumo: null, partes: [] };
+  let g = relG[c];
+  if (!g) { if (Object.keys(relG).length >= REL_MAX) { toast('Limite de ' + REL_MAX + ' relatórios editados: este não será guardado.'); g = { titulo: '', resumo: null, partes: [] }; } else g = relG[c] = { titulo: '', resumo: null, partes: [] }; }
   const ord = relOrdem(c, defs).map(d => g.partes.find(p => p.id === d.id) || Object.assign({ id: d.id }, relVazio()));
   g.partes = ord.concat(g.partes.filter(p => !defs.some(d => d.id === p.id))).slice(0, REL_LIM.partes); return g;
 }
@@ -1764,9 +1787,9 @@ function relDefs(c, L) {
     const m = agrupa(L, r => r.v[g.n]), medida = n1 ? 'Soma de ' + n1.n : 'Registros';
     const val = l => n1 ? numeros(l, n1.n).reduce((a, x) => a + x, 0) : l.length;
     const cc = Core.concentracao([...m].map(([k, l]) => [k, val(l)])); if (!cc) return null;
-    const top = new Set(cc.linhas.map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
+    const top = new Set(cc.linhas.filter(x => !x.outros).map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
     const resto = [...m].filter(([k]) => !top.has(k)).flatMap(x => x[1]);
-    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.nome === 'Outros' && !listas.has('Outros') ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.nome === 'Outros' && !listas.has('Outros')) y.outros = true; return y; });
+    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.outros ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.outros) y.outros = true; return y; });
     return { cc, medida, itens, fv, abrir: (n, l) => abre(g.n + ': ' + n, l), frases: ['Os ' + cc.nTop + ' primeiros de ' + g.n + ' fazem ' + fmtP(cc.pctTop) + ' do total.'].concat(cc.n >= 4 ? ['Para chegar a 80% do total são ' + cc.k80 + ' de ' + cc.n + '.'] : []) };
   };
   const distDe = k => { const v = numeros(L, k.n), e = Core.estat(v); return e && { e, v }; };
@@ -1839,17 +1862,17 @@ function relDefs(c, L) {
         const lin = meses.map(m => ({ m, e: mE.has(m) ? mE.get(m) : [], s: mS.has(m) ? mS.get(m) : [] }));
         const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', 'Entrou'], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
         const forma = ctx.forma;
-        if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: lin.map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(lin.map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
+        if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
           return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab]; }
         if (forma === 'tabela') return tab;
         if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab];
-        const mx = Math.max(1, ...lin.map(x => Math.max(x.e.length, x.s.length)));
+        const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
         if (forma === 'linha') {
-          const W = 300, H = 100, P = 8, n = lin.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
-          [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: lin.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); lin.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
-          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' })), tab];
+          const W = 300, H = 100, P = 8, n = linG.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
+          [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: linG.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); linG.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
+          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') })), tab];
         }
-        return [el('div', { class: 'relGraf2' }, lin.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
+        return [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
           el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
           el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length })))))), tab];
       } });
@@ -1936,7 +1959,7 @@ function renderRel() {
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
     el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
   // rodapé do PDF (9c.9): fica escondido na tela e se repete em toda página na impressão
-  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + fl, 'Gerado em: ' + agoraTxt(), 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));
+  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + curto(fl, 120), 'Gerado em: ' + agoraTxt(), 'Fonte: ' + curto(c, 80) + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));   // F-89 (E5 B-2): o texto completo está na capa
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
@@ -1964,7 +1987,11 @@ function iniciaRel() {
   $('#expCancela').onclick = () => $('#dlgExp').close();
   const tipoExp = () => (document.querySelector('input[name=expTipo]:checked') || {}).value;
   document.querySelectorAll('input[name=expTipo]').forEach(r => r.onchange = () => { $('#xFmtLinha').hidden = tipoExp() === 'pdf'; });
-  $('#expOk').onclick = () => { $('#dlgExp').close(); if (tipoExp() === 'pdf') exportarPdf(); else gerarExcel(); };
+  let exportando = false;   // F-89 (E1 B-4): enquanto gera, o botão fica desativado e um segundo clique não monta outro arquivo
+  $('#expOk').onclick = async () => {
+    if (exportando) return; exportando = true; $('#expOk').disabled = true; $('#relExportar').disabled = true; $('#dlgExp').close();
+    try { if (tipoExp() === 'pdf') exportarPdf(); else await gerarExcel(); } finally { exportando = false; $('#expOk').disabled = false; $('#relExportar').disabled = false; }
+  };
 }
 
 /* ---------- Config ---------- */
@@ -2011,10 +2038,10 @@ function iniciaConfig() {
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
-    Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); Object.keys(b.layout).forEach(k => { if (!layouts[k]) layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (!relG[k]) relG[k] = b.relatorio[k]; }); salvaRel();
+    Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
-    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.');
+    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
   };
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarTudo').onclick = async () => {

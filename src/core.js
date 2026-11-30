@@ -46,12 +46,13 @@ var Core = (function () {
     else return '';
     return isNaN(d) ? '' : iso(d);
   }
+  // ⚖️ F-89: número fora do comum (não finito ou acima de 1e15, o que o Excel e a tela não guardam sem perder dígitos) não é número: null
   function numero(v) {
-    v = t(v); if (!v) return null;
-    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return parseFloat(v.replace(/\./g, '').replace(',', '.'));
-    if (/^-?\d+,\d+$/.test(v)) return parseFloat(v.replace(',', '.'));
-    if (/^-?\d+(\.\d+)?$/.test(v)) return parseFloat(v);
-    return null;
+    v = t(v); if (!v) return null; var r = null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) r = parseFloat(v.replace(/\./g, '').replace(',', '.'));
+    else if (/^-?\d+,\d+$/.test(v)) r = parseFloat(v.replace(',', '.'));
+    else if (/^-?\d+(\.\d+)?$/.test(v)) r = parseFloat(v);
+    return r !== null && isFinite(r) && Math.abs(r) < 1e15 ? r : null;
   }
   // palpite do tipo de cada coluna: codigo | data | numero | categoria | texto | ignorar
   function palpites(hdr, rows) {
@@ -640,7 +641,7 @@ var Core = (function () {
     var tot = g.reduce(function (a, x) { return a + x[1]; }, 0); if (!tot) return null;
     var ac = 0, k80 = 0, acs = g.map(function (x, i) { ac += x[1]; if (!k80 && 100 * ac / tot >= 80 - 1e-9) k80 = i + 1; return ac; });
     var linhas = g.slice(0, 10).map(function (x, i) { return { nome: x[0], valor: x[1], pct: 100 * x[1] / tot, acum: 100 * acs[i] / tot }; });
-    if (g.length > 10) { var r = g.slice(10).reduce(function (a, x) { return a + x[1]; }, 0); linhas.push({ nome: 'Outros', valor: r, pct: 100 * r / tot, acum: 100 }); }
+    if (g.length > 10) { var r = g.slice(10).reduce(function (a, x) { return a + x[1]; }, 0); linhas.push({ nome: 'Outros', valor: r, pct: 100 * r / tot, acum: 100, outros: true }); }   // F-89: o resto é marcado pela posição, não pelo nome
     linhas[linhas.length - 1].acum = 100;
     var nTop = Math.min(3, g.length), topo = acs[nTop - 1];
     return { linhas: linhas, total: tot, n: g.length, nTop: nTop, pctTop: 100 * topo / tot, k80: k80 };
