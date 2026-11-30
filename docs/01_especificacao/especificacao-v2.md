@@ -1,6 +1,6 @@
 # Raio X do Relatório — Especificação da versão 2.0 (o cérebro)
 
-Versão 2.0-rascunho · 30/11/2026 · F-94 · **✋ aguardando o portão 2 do Galindo**.
+Versão 2.0 · 30/11/2026 · F-94 · **✅ portão 2 aprovado pelo Galindo em 30/11/2026** ("li tudo, tá tudo certo, pode meter bala e continuar"): as decisões ⚖️ D-100 a D-108 e as respostas provisórias de P-20 a P-23 valem como estão.
 Fontes: concepção V2 (`docs/00_concepcao/concepcao-v2.md`, portão 1 aprovado em 30/11/2026), requisitos da tela
 (`docs/pesquisa/descoberta-de-padroes/requisitos_tela.md`, 1 a 5 e 7 a 28; o 6 sai) e a prova do cérebro (F-93,
 `docs/pesquisa/descoberta-de-padroes/resultado-f93-cerebro.md`).
