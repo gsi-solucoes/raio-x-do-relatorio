@@ -1,0 +1,72 @@
+# F-105 (Galindo, 30/11/2026): o que o cérebro aprende na sala de aula chega ao app sozinho, sem o Claude.
+# De hora em hora: pega a última carga aprovada (gsi-oficina, branch sala-de-aula-cargas), tira as pistas
+# fora da lista (F-106), gera o app e roda os testes do cérebro (prova fixa CA-303 incluída). Só publica no
+# main se tudo passar; senão o app fica com a carga anterior. Precisa do segredo OFICINA_LEITURA
+# (chave do Galindo, só leitura do gsi-oficina). Para desligar: Actions → este fluxo → Disable workflow.
+name: Carga automática do cérebro
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: carga-automatica
+  cancel-in-progress: false
+
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Buscar a última carga aprovada na sala de aula
+        env:
+          TOKEN: ${{ secrets.OFICINA_LEITURA }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning::falta o segredo OFICINA_LEITURA (chave só leitura do gsi-oficina)"; exit 1; fi
+          curl -fsSL -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/gsi-solucoes/gsi-oficina/contents/aula-continua/memoria_carga.json?ref=sala-de-aula-cargas" \
+            -o "$RUNNER_TEMP/carga_nova.json"
+
+      - name: Importar (só se a versão for maior)
+        id: importar
+        run: |
+          set +e
+          python3 -I scripts/importar_carga.py "$RUNNER_TEMP/carga_nova.json"; cod=$?
+          set -e
+          if [ $cod -eq 3 ]; then echo "novo=nao" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $cod -ne 0 ]; then exit $cod; fi
+          cp src/memoria_carga.json docs/pesquisa/descoberta-de-padroes/prototipo/memoria_carga.json
+          echo "novo=sim" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.importar.outputs.novo == 'sim'
+        with:
+          python-version: '3.12'
+
+      - name: Gerar o app e rodar os testes do cérebro
+        if: steps.importar.outputs.novo == 'sim'
+        run: |
+          pip install -q pytest -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          python build.py
+          python tests/gerar_dados_v2.py
+          python -m pytest -q -p no:cacheprovider tests/test_v2_e1.py tests/test_f104.py tests/test_f106.py tests/test_v2_paridade.py
+
+      - name: Publicar no main
+        if: steps.importar.outputs.novo == 'sim'
+        run: |
+          v=$(python3 -c "import json;c=json.load(open('src/memoria_carga.json'));print(c['versao'], c['aulas'])")
+          git config user.name "Carga automática (F-105)"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/memoria_carga.json docs/pesquisa/descoberta-de-padroes/prototipo/memoria_carga.json index.html
+          git commit -m "Carga do cérebro: versão ${v% *} (${v#* } aulas) vinda da sala de aula, testes do cérebro verdes"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          exit 1
