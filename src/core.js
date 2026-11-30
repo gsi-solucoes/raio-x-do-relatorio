@@ -760,7 +760,16 @@ var Core = (function () {
       return r;
     }
     function familia(t) { return t === 'frase' || t === 'termo' ? 'texto' : t; }
-    function mascara(t) { return t.replace(/[A-Za-zÀ-ú]/g, 'A').replace(/\d/g, '9'); }
+    // letra (A-Z, a-z, À-ú) vira A e dígito vira 9. F-104 (M-2): laço por unidade UTF-16, 3× mais rápido e igual a
+    // t.replace(/[A-Za-zÀ-ú]/g, 'A').replace(/\d/g, '9') em todos os 65.536 códigos (teste em tests/test_f104.py)
+    function mascara(t) {
+      var o = '';
+      for (var i = 0; i < t.length; i++) {
+        var c = t.charCodeAt(i);
+        o += (c >= 48 && c <= 57) ? '9' : ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 0xC0 && c <= 0xFA)) ? 'A' : t[i];
+      }
+      return o;
+    }
     function caraRot(t) {
       var tp = tipo(t);
       return (tp === 'termo' || tp === 'frase') && lenCP(t) <= 40 && palavras(t).length <= 6 && (t.slice(-1) === ':' || /[a-zà-ú]/.test(t));
@@ -813,13 +822,13 @@ var Core = (function () {
       cont.m.forEach(function (q, t) { if (caraRot(t)) candidatos.push(t); });
       var repetem = candidatos.some(function (t) { return cont.get(t) >= 2; });
       var rot = new Set(candidatos.filter(function (t) { return cont.get(t) >= 2; }));                 // R5
-      var cheias = linhas.map(function (l) { var o = []; l.forEach(function (c, j) { if (c && tipo(c) !== null) o.push([j, c]); }); return o; });
+      var cheias = linhas.map(function (l) { var o = []; l.forEach(function (c, j) { var tp; if (c && (tp = tipo(c)) !== null) o.push([j, c, tp]); }); return o; });   // [coluna, texto, tipo] (F-104: o tipo vai junto)
       var cabecalho = new Set(), i, k;
       for (i = 0; i < Math.min(30, cheias.length); i++) {                                               // R5 cabeçalho único
         var cel = cheias[i], prox = [];
         for (k = i + 1; k < Math.min(i + 4, cheias.length); k++) if (cheias[k].length) { prox = cheias[k]; break; }
         if (cel.length >= 3 && cel.every(function (x) { return caraRot(x[1]); }) &&
-            prox.some(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'data' || tp === 'codigo' || tp === 'valor'; }))
+            prox.some(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'data' || tp === 'codigo' || tp === 'valor'; }))
           cel.forEach(function (x) { cabecalho.add(x[1]); });
       }
       cabecalho.forEach(function (c) { rot.add(c); });
@@ -833,7 +842,7 @@ var Core = (function () {
           if (!cel.length || cel.every(function (x) { return cabecalho.has(x[1]); })) return;
           var alinhadas = cel.filter(function (x) { var j = x[0]; return colsCab.has(j) || colsCab.has(j - 1) || colsCab.has(j + 1); }).length / cel.length;
           var dados = alinhadas >= 0.7 && cel.length >= Math.max(2, 0.5 * ncab) &&
-            cel.some(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'data' || tp === 'valor' || tp === 'codigo' || tp === 'tempo'; });
+            cel.some(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'data' || tp === 'valor' || tp === 'codigo' || tp === 'tempo'; });
           cel.forEach(function (x) {
             var c = x[1];
             if (rot.has(c) && !cabecalho.has(c) && c.slice(-1) !== ':') { totalVez.add(c); comoValor.add(c, dados ? 1 : 0); }
@@ -860,8 +869,8 @@ var Core = (function () {
         var linhaRot = cel.length > 0 && rot.has(cel[0][1]);                                           // R7
         var r = [], v = [];
         cel.forEach(function (x) { (linhaRot && rot.has(x[1]) ? r : v).push(x); });
-        var nums = v.filter(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'valor'; });
-        var outros = v.filter(function (x) { var tp = tipo(x[1]); return tp !== 'numero' && tp !== 'valor'; });
+        var nums = v.filter(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'valor'; });
+        var outros = v.filter(function (x) { var tp = x[2]; return tp !== 'numero' && tp !== 'valor'; });
         var total = nums.length === 1 && outros.length <= 2 && outros.every(function (x) { return caraRot(x[1]) || rot.has(x[1]); });   // R8 candidato
         return { i: i, rot: r, val: v, cand_total: total, ch: null, ck: null };
       });
@@ -883,7 +892,7 @@ var Core = (function () {
       info.forEach(function (d) {
         if (!d.ck || !d.val.length || d.cand_total) return;
         d.val.slice(0, 3).forEach(function (x, k) {
-          var t = x[1], tp = tipo(t);
+          var t = x[1], tp = x[2];
           if ((tp === 'numero' || tp === 'codigo') && !R_DEC.test(t)) {                                // decimal = medida, não identifica
             var key = d.ck + '\u0001' + k;
             if (!cand.has(key)) cand.set(key, { ck: d.ck, k: k, vals: [] });
@@ -926,7 +935,7 @@ var Core = (function () {
     function reancorar(info, ancora, kId) {
       var linhasId = info.filter(function (d) {
         if (d.ck !== ancora || d.cand_total || d.val.length <= kId) return false;
-        var tp = tipo(d.val[kId][1]); return tp === 'numero' || tp === 'codigo';
+        var tp = d.val[kId][2]; return tp === 'numero' || tp === 'codigo';
       });
       var ids = linhasId.map(function (d) { return d.val[kId][1]; });
       var mascs = new Cont(), tc = new Cont();
@@ -934,12 +943,12 @@ var Core = (function () {
       var tid = tc.mais(1)[0][0];
       function temId(d, forte) {
         if (d.val.length <= kId) return false;
-        var v = d.val[kId][1];
-        if (tid === 'numero' && !forte) return tipo(v) === 'numero';                                   // R9b: número de identificação cresce com o tempo
-        return tipo(v) === tid && mascs.get(mascara(v)) >= Math.max(1, 0.05 * ids.length);
+        var v = d.val[kId][1], tv = d.val[kId][2];
+        if (tid === 'numero' && !forte) return tv === 'numero';                                   // R9b: número de identificação cresce com o tempo
+        return tv === tid && mascs.get(mascara(v)) >= Math.max(1, 0.05 * ids.length);
       }
       var modelo = linhasId[0], chAncora = modelo.ch;
-      var ref = maisComumLista(linhasId.map(function (d) { return d.val.filter(function (x, k) { return k !== kId; }).map(function (x) { return tipo(x[1]); }); }));
+      var ref = maisComumLista(linhasId.map(function (d) { return d.val.filter(function (x, k) { return k !== kId; }).map(function (x) { return x[2]; }); }));
       info.forEach(function (d) {                                                                    // mesmo identificador sob outro cabeçalho = registro
         if (d.ch && d.ch[0] === 'V' && d.ck !== ancora && !d.cand_total && d.val.length > 1 && temId(d, true)) { d.gov = modelo.gov || null; poeChave(d, chAncora); }
       });
@@ -947,7 +956,7 @@ var Core = (function () {
         if (d.ck !== ancora) return;
         if (d.cand_total) { poeChave(d, ['TOT'].concat(d.ch)); return; }
         if (temId(d)) { d.sem_id = false; return; }
-        var seq = d.val.map(function (x) { return tipo(x[1]); });
+        var seq = d.val.map(function (x) { return x[2]; });
         var custo = alinharTipos(seq, ref)[1];
         if (custo <= 2.0 && seq.length >= 0.6 * ref.length) d.sem_id = true;                         // registro sem número
         else { poeChave(d, ['DET'].concat(d.ch)); d.papel = 'det'; }                                  // detalhe do anterior
@@ -992,24 +1001,32 @@ var Core = (function () {
     }
 
     // ---------- R13 / R14 endereço de cada valor ----------
-    function custoDp(n, m, custo, falta) {
+    // alinhamento de n valores com m colunas (programação dinâmica). C = custos em Float64Array (C[a*m + b]).
+    // F-104 (M-2): tabelas em Float64Array/Uint8Array (1 = d, 2 = h, 3 = v); mesma recorrência e mesmo desempate.
+    // as tabelas são reaproveitadas de uma linha para a outra (soltas no fim de cada montar), para não alocar a cada linha
+    var bufC = new Float64Array(0), bufD = new Float64Array(0), bufP = new Uint8Array(0);
+    function matrizC(tam) { if (bufC.length < tam) bufC = new Float64Array(Math.max(tam, 2 * bufC.length)); return bufC; }
+    function custoDp(n, m, C, falta) {
       if (falta === undefined) falta = 4.0;
-      var INF = 1e18, D = [], P = [], i, j;
-      for (i = 0; i <= n; i++) { D.push(new Array(m + 1).fill(i === 0 ? 0 : INF)); P.push(new Array(m + 1).fill(null)); }
+      var W = m + 1, tam = (n + 1) * W, i, j;
+      if (bufD.length < tam) { bufD = new Float64Array(Math.max(tam, 2 * bufD.length)); bufP = new Uint8Array(bufD.length); }
+      var D = bufD, P = bufP;
+      for (j = 0; j <= m; j++) D[j] = 0;
       for (i = 1; i <= n; i++) {
-        D[i][0] = D[i - 1][0] + falta; P[i][0] = 'v';
+        var lin = i * W, ant = lin - W, cl = (i - 1) * m;
+        D[lin] = D[ant] + falta; P[lin] = 3;
         for (j = 1; j <= m; j++) {
-          var best = D[i - 1][j - 1] + custo(i - 1, j - 1), bp = 'd', h = D[i][j - 1], v = D[i - 1][j] + falta;
-          if (h < best) { best = h; bp = 'h'; }                                                       // empate: d < h < v (como o min de tuplas)
-          if (v < best) { best = v; bp = 'v'; }
-          D[i][j] = best; P[i][j] = bp;
+          var best = D[ant + j - 1] + C[cl + j - 1], bp = 1, h = D[lin + j - 1], v = D[ant + j] + falta;
+          if (h < best) { best = h; bp = 2; }                                                         // empate: d < h < v (como o min de tuplas)
+          if (v < best) { best = v; bp = 3; }
+          D[lin + j] = best; P[lin + j] = bp;
         }
       }
       var res = new Array(n).fill(null); i = n; j = m;
       while (i > 0) {
-        var p = P[i][j];
-        if (p === 'd') { res[i - 1] = j - 1; i--; j--; }
-        else if (p === 'v') i--;
+        var p = P[i * W + j];
+        if (p === 1) { res[i - 1] = j - 1; i--; j--; }
+        else if (p === 3) i--;
         else j--;
       }
       return res;
@@ -1019,11 +1036,14 @@ var Core = (function () {
       var ehVal = function (d) { return d.ch && (d.ch[0] === 'V' || d.ch[0] === 'DET' || d.ch[0] === 'TOT'); };
       var sobCab = info.filter(function (d) { return ehVal(d) && comCab(d); });
       // 1ª passada: só posição, para aprender o tipo e o vocabulário de cada rótulo do cabeçalho
-      var stats = new Map();
+      // F-104 (M-2): stats por cabeçalho (gk) e coluna (b) em dois níveis, sem montar a chave longa a cada consulta
+      var stats = new Map(), statsLista = [];
       function st(gk, b) {
-        var key = gk + '\u0001' + b;
-        if (!stats.has(key)) stats.set(key, { gk: gk, ob: b, fam: new Cont(), voc: new Cont(), n: 0 });
-        return stats.get(key);
+        var porB = stats.get(gk);
+        if (!porB) { porB = new Map(); stats.set(gk, porB); }
+        var s = porB.get(b);
+        if (!s) { s = { gk: gk, ob: b, fam: new Cont(), voc: new Cont(), n: 0, top: null }; porB.set(b, s); statsLista.push(s); }
+        return s;
       }
       var larg = new Map();                                                                          // R13b: aprender só com linhas completas
       sobCab.forEach(function (d) { if (!larg.has(d.gov.ck)) larg.set(d.gov.ck, new Cont()); larg.get(d.gov.ck).add(d.val.length); });
@@ -1032,39 +1052,68 @@ var Core = (function () {
       sobCab.forEach(function (d) {
         if (d.val.length !== moda.get(d.gov.ck)) return;
         var hc = d.gov.rot.map(function (x) { return x[0]; });
-        var al = custoDp(d.val.length, hc.length, function (a, b) { return Math.abs(d.val[a][0] - hc[b]); });
+        var n = d.val.length, m = hc.length, C = matrizC(n * m);
+        for (var a = 0; a < n; a++) for (var b = 0; b < m; b++) C[a * m + b] = Math.abs(d.val[a][0] - hc[b]);
+        var al = custoDp(n, m, C);
         d.val.forEach(function (x, i) {
           var k = al[i]; if (k === null) return;
-          var s = st(d.gov.ck, k); s.fam.add(familia(tipo(x[1]))); s.voc.add(x[1]); s.n++;
+          var s = st(d.gov.ck, k); s.fam.add(familia(x[2])); s.voc.add(x[1]); s.n++;
         });
       });
-      var donos = new Map();                                                                         // texto -> colunas (do mesmo cabeçalho) onde foi visto
-      stats.forEach(function (s) {
+      var donos = new Map();                                                                         // cabeçalho -> texto -> colunas onde foi visto
+      statsLista.forEach(function (s) {
+        if (s.n >= 5) s.top = s.fam.mais(1)[0];                                                      // a 1ª passada acabou: o topo não muda mais
+        var porT = donos.get(s.gk);
+        if (!porT) { porT = new Map(); donos.set(s.gk, porT); }
         s.voc.m.forEach(function (q, t) {
-          var key = s.gk + '\u0001' + t;
-          if (!donos.has(key)) donos.set(key, new Set());
-          donos.get(key).add(s.ob);
+          if (!porT.has(t)) porT.set(t, new Set());
+          porT.get(t).add(s.ob);
         });
       });
-      function custoConteudo(d, hc, a, b) {
-        var j = d.val[a][0], t = d.val[a][1], s = st(d.gov.ck, b);
-        var c = 0.5 * Math.abs(j - hc[b]);
-        if (s.n >= 5) {
-          var top = s.fam.mais(1)[0];
-          if (top[1] >= 0.7 * s.n && familia(tipo(t)) !== top[0]) c += 3;
-          if (!s.voc.has(t)) {
-            var ds = donos.get(d.gov.ck + '\u0001' + t), outra = false;
-            if (ds) ds.forEach(function (ob) { if (ob !== b) outra = true; });
-            if (outra) c += 2;                                                                       // visto em OUTRA coluna
-          }
+      // custo de pôr o valor a da linha d na coluna b do cabeçalho:
+      //   0,5 × distância + 3 (família diferente da que domina a coluna, ≥ 70%) + 2 (valor nunca visto em b, mas visto
+      //   em OUTRA coluna do mesmo cabeçalho), os dois últimos só se a coluna tem ≥ 5 valores aprendidos.
+      // F-104 (M-2): o que só depende do cabeçalho (por coluna) ou do valor (por linha) é calculado uma vez, e não a
+      // cada par (a, b). "nunca visto em b e visto em outra" = donos(t) existe e não tem b. Mesma conta, mesmo resultado.
+      var porCab = new Map();
+      function colunasDe(gk, m) {
+        var c = porCab.get(gk);
+        if (c) return c;
+        var porB = stats.get(gk) || new Map(), ativo = [], forte = [], famTop = [];
+        for (var b = 0; b < m; b++) {
+          var s = porB.get(b);
+          ativo.push(!!(s && s.n >= 5));
+          forte.push(!!(s && s.n >= 5 && s.top[1] >= 0.7 * s.n));                                   // a família do topo pode ser null
+          famTop.push(s && s.n >= 5 ? s.top[0] : null);
         }
+        c = { ativo: ativo, forte: forte, famTop: famTop, donos: donos.get(gk) || new Map() };
+        porCab.set(gk, c);
         return c;
+      }
+      function custoConteudo(d, hc) {                     // devolve a matriz C (n × m) para o custoDp
+        var cc = colunasDe(d.gov.ck, hc.length), ativo = cc.ativo, forte = cc.forte, famTop = cc.famTop;
+        var n = d.val.length, m = hc.length, C = matrizC(n * m);
+        // as parcelas são múltiplos de 0,5: a soma é exata em qualquer ordem, então o +2 entra para todas as colunas
+        // ativas e sai das colunas onde o valor já foi visto (donos), sem consultar o Set a cada par
+        for (var a = 0; a < n; a++) {
+          var j = d.val[a][0], t = d.val[a][1], fam = familia(d.val[a][2]), o = cc.donos.get(t) || null, base = a * m;
+          for (var b = 0; b < m; b++) {
+            var c = 0.5 * Math.abs(j - hc[b]);
+            if (ativo[b]) {
+              if (forte[b] && fam !== famTop[b]) c += 3;
+              if (o !== null) c += 2;                                                                // visto em OUTRA coluna...
+            }
+            C[base + b] = c;
+          }
+          if (o !== null) o.forEach(function (ob) { if (ob < m && ativo[ob]) C[base + ob] -= 2; });   // ...e nunca nesta
+        }
+        return C;
       }
       var seqs = new Map();
       info.forEach(function (d) {
         if (ehVal(d) && !comCab(d)) {
           if (!seqs.has(d.ck)) seqs.set(d.ck, { c: new Cont(), l: new Map() });
-          var tp = d.val.map(function (x) { return tipo(x[1]); }), k = JSON.stringify(tp), e = seqs.get(d.ck);
+          var tp = d.val.map(function (x) { return x[2]; }), k = JSON.stringify(tp), e = seqs.get(d.ck);
           e.c.add(k); if (!e.l.has(k)) e.l.set(k, tp);
         }
       });
@@ -1075,6 +1124,17 @@ var Core = (function () {
         e.c.m.forEach(function (q, k) { if (e.l.get(k).length === maxL && q > mq) { melhor = k; mq = q; } });
         ref.set(ch, e.l.get(melhor));
       });
+      // endereço de cada valor: d.end = [[chave, nome, coluna, texto]]. A chave é o JSON do endereço ([tag, lista, resto...],
+      // como no protótipo). F-104 (M-2): montada uma vez por (lista, tag, resto) e reaproveitada, em vez de serializar a
+      // lista inteira do cabeçalho a cada célula
+      var chaves = new Map();
+      function chaveEnd(tag, ck, resto) {
+        var porCk = chaves.get(ck), sub = resto ? JSON.stringify(resto) : '';
+        if (!porCk) { porCk = new Map(); chaves.set(ck, porCk); }
+        var k = porCk.get(tag + sub);
+        if (k === undefined) { k = '[' + JSON.stringify(tag) + ',' + ck + (resto ? ',' + sub.slice(1) : ']'); porCk.set(tag + sub, k); }
+        return k;
+      }
       info.forEach(function (d) {
         d.end = [];
         if (!d.ch) return;
@@ -1082,30 +1142,32 @@ var Core = (function () {
         if (d.ch[0] === 'R') {                                                                       // rótulo à esquerda
           d.val.forEach(function (x) {
             var j = x[0], t = x[1], esq = d.rot.filter(function (r) { return r[0] < j; });
-            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([['rot', u], tiraDoisPontos(u).trim(), j, t]); }
-            else d.end.push([['ini', d.ch], 'Antes de "' + tiraDoisPontos(d.rot[0][1]) + '"', j, t]);
+            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([JSON.stringify(['rot', u]), tiraDoisPontos(u).trim(), j, t]); }
+            else d.end.push([chaveEnd('ini', d.ck, null), 'Antes de "' + tiraDoisPontos(d.rot[0][1]) + '"', j, t]);
           });
         } else if (comCab(d)) {                                                                      // cabeçalho em cima
           var g = d.gov, hc = g.rot.map(function (x) { return x[0]; });
-          var al = custoDp(d.val.length, hc.length, function (a, b) { return custoConteudo(d, hc, a, b); });
+          var al = custoDp(d.val.length, hc.length, custoConteudo(d, hc));
           var ultimo = null;
           d.val.forEach(function (x, i) {
             var k = al[i], j = x[0], t = x[1];
             if (k === null) {
               var nome = ultimo ? 'Sem nome (depois de "' + ultimo + '")' : 'Sem nome (antes de "' + tiraDoisPontos(g.rot[0][1]) + '")';
-              d.end.push([['cab-sem', g.ch, ultimo, papel], nome, j, t]);
+              d.end.push([chaveEnd('cab-sem', g.ck, [ultimo, papel]), nome, j, t]);
             } else {
               var nm = tiraDoisPontos(g.rot[k][1]).trim(); ultimo = nm;
-              d.end.push([['cab', g.ch, nm, papel], nm + (papel === 'det' ? ' (detalhe)' : ''), j, t]);
+              var cg = g.chavesCab || (g.chavesCab = {}), cp = cg[papel] || (cg[papel] = []);              // mesma chave, guardada no cabeçalho
+              if (cp[k] === undefined) cp[k] = chaveEnd('cab', g.ck, [nm, papel]);
+              d.end.push([cp[k], nm + (papel === 'det' ? ' (detalhe)' : ''), j, t]);
             }
           });
         } else {                                                                                     // título em cima ou nada
           var gv = d.gov, titulo = gv ? tiraDoisPontos(gv.rot[0][1]).trim() : null, rf = ref.get(d.ck);
-          var al2 = alinharTipos(d.val.map(function (x) { return tipo(x[1]); }), rf)[0];
+          var al2 = alinharTipos(d.val.map(function (x) { return x[2]; }), rf)[0];
           d.val.forEach(function (x, i) {
             var k = al2[i];
             var nome = titulo ? (rf.length === 1 ? titulo : titulo + ' · ' + ((k || 0) + 1)) : null;   // um valor só: o nome é o título
-            d.end.push([['ord', d.ch, k, papel], nome, x[0], x[1]]);
+            d.end.push([chaveEnd('ord', d.ck, [k, papel]), nome, x[0], x[1]]);
           });
         }
       });
@@ -1236,6 +1298,7 @@ var Core = (function () {
     // ---------- montagem ----------
     function montar(linhas, nomeArq) {
       cacheTipo = new Map(); cacheData = new Map();
+      bufC = new Float64Array(0); bufD = new Float64Array(0); bufP = new Uint8Array(0);
       var base = { arquivo: String(nomeArq == null ? '' : nomeArq).split(/[\\/]/).pop(), linhas: linhas.length, recuo: 0, registros: 0, grupos: [], tabela: [],
         datas: [], sem_id: 0, totais: [], notas: 0, colunas_sujeira: [] };
       var an = analisar(linhas), info = an.info;
@@ -1249,9 +1312,19 @@ var Core = (function () {
       var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
       enderecar(info);
 
+      // os 3 rótulos mais perto da coluna j (empate: o que vem antes na lista). F-104 (M-2): escolha direta dos 3,
+      // com o mesmo resultado da ordenação estável inteira, sem ordenar a lista toda a cada célula
+      function maisPerto3(viz, j) {
+        var top = [];                                                                                // [distância, índice, texto], em ordem
+        for (var i = 0; i < viz.length; i++) {
+          var dist = Math.abs(viz[i][0] - j), p = top.length;
+          while (p > 0 && top[p - 1][0] > dist) p--;                                                 // estável: só passa à frente de quem é maior
+          if (p < 3) { top.splice(p, 0, [dist, i, viz[i][1]]); if (top.length > 3) top.pop(); }
+        }
+        return top.map(function (x) { return x[2]; });
+      }
       var grupos = new Map(), ordem = [];
-      function grupo(end, nome, ctx) {
-        var key = JSON.stringify(end);
+      function grupo(key, nome, ctx) {                    // key = chave do endereço (e[0])
         if (!grupos.has(key)) {
           grupos.set(key, { nome: nome, ctx: ctx, cel: [], porReg: new Cont(), vizTodos: new Cont(), vizPerto: new Cont() }); ordem.push(key);
         }
@@ -1274,7 +1347,7 @@ var Core = (function () {
       }
       info.forEach(function (d, k) {
         if (!d.cand_total) return;
-        var num = d.val.find(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'valor'; })[1];
+        var num = d.val.find(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'valor'; })[1];
         var ant = -1; marcos.forEach(function (m) { if (m < k && m > ant) ant = m; });
         var trecho = posReg.filter(function (p) { return ant < p && p < k; }).length;
         var vn = valorNum(num);
@@ -1295,7 +1368,7 @@ var Core = (function () {
 
       var tabela = [], ctxAtual = new Map(), semId = 0;
       info.slice(0, blocos[0][0]).forEach(function (d) {
-        if (contexto.has(d.ck) && !d.eh_total) d.end.forEach(function (e) { var key = JSON.stringify(e[0]); ctxAtual.set(key, e[3]); grupo(e[0], e[1], true); });
+        if (contexto.has(d.ck) && !d.eh_total) d.end.forEach(function (e) { ctxAtual.set(e[0], e[3]); grupo(e[0], e[1], true); });
       });
       blocos.forEach(function (bloco, r) {
         var lin = new Map(), ctxReg = null;
@@ -1306,17 +1379,16 @@ var Core = (function () {
           if (!d.ck || d.eh_total) return;
           if (contexto.has(d.ck)) {
             if (ctxReg === null && k > bloco[0] + recuo) ctxReg = new Map(ctxAtual);
-            d.end.forEach(function (e) { ctxAtual.set(JSON.stringify(e[0]), e[3]); grupo(e[0], e[1], true); });
+            d.end.forEach(function (e) { ctxAtual.set(e[0], e[3]); grupo(e[0], e[1], true); });
             return;
           }
           var viz = d.rot.concat(d.gov ? d.gov.rot : []);
           d.end.forEach(function (e) {
-            var nome = e[1], j = e[2], t = e[3], key = JSON.stringify(e[0]);
-            var g = grupo(e[0], nome, false); g.cel.push([r, d.i + 1, j + 1, t]); g.porReg.add(r);
+            var nome = e[1], j = e[2], t = e[3], key = e[0];
+            var g = grupo(key, nome, false); g.cel.push([r, d.i + 1, j + 1, t]); g.porReg.add(r);
             if (g.cel.length <= 50) {
               viz.forEach(function (x) { g.vizTodos.add(x[1]); });
-              var perto = viz.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return Math.abs(a[0][0] - j) - Math.abs(b[0][0] - j) || a[1] - b[1]; });
-              perto.slice(0, 3).forEach(function (p) { var x = p[0][1]; if (tiraDoisPontos(x).trim() !== (nome || '')) g.vizPerto.add(x); });
+              maisPerto3(viz, j).forEach(function (x) { if (tiraDoisPontos(x).trim() !== (nome || '')) g.vizPerto.add(x); });
             }
             if (!lin.has(key)) lin.set(key, []);
             lin.get(key).push(t);
@@ -1330,9 +1402,10 @@ var Core = (function () {
       ordem.forEach(function (key) {
         var g = grupos.get(key);
         g.valores = g.cel.map(function (c) { return c[3]; });
-        var tipos = new Cont(); g.valores.forEach(function (v) { tipos.add(tipo(v)); });
+        g.tv = g.valores.map(tipo);                                                                   // F-104 (M-2): o tipo de cada valor, uma vez só
+        var tipos = new Cont(); g.tv.forEach(function (tp) { tipos.add(tp); });
         var tm = tipos.mais(1); g.tipo_maioria = tm.length ? tm[0][0] : null;
-        g.mascaras = new Cont(); g.valores.forEach(function (v) { if (tipo(v) === g.tipo_maioria) g.mascaras.add(mascara(v)); });
+        g.mascaras = new Cont(); g.valores.forEach(function (v, i) { if (g.tv[i] === g.tipo_maioria) g.mascaras.add(mascara(v)); });
         g.vocab = new Cont(); g.valores.forEach(function (v) { g.vocab.add(v); });
         g.preenchido = total ? new Set(g.cel.map(function (c) { return c[0]; })).size / total : 0;
         g.lista = g.porReg.m.size ? maxDe(Array.from(g.porReg.m.values())) : 1;
@@ -1348,12 +1421,12 @@ var Core = (function () {
       // R17 não pertence; R18 grupo raro
       gl.forEach(function (g) {
         var fm = familia(g.tipo_maioria);
-        g.qFam = g.cel.filter(function (c) { return familia(tipo(c[3])) === fm; }).length;
+        g.qFam = g.tv.filter(function (tp) { return familia(tp) === fm; }).length;
         g.mascTop = g.mascaras.mais(1)[0] || null;
         g.mascTot = 0; g.mascaras.m.forEach(function (q) { g.mascTot += q; });
       });
-      function estranha(g, v) {
-        var tp = tipo(v), fm = familia(g.tipo_maioria);
+      function estranha(g, v, tp) {
+        var fm = familia(g.tipo_maioria);
         if (g.tipo_maioria && familia(tp) !== fm && g.vocab.get(v) <= 2 && g.qFam >= 0.6 * g.cel.length)
           return 'tipo diferente (' + nomeTipo(tp) + ' no meio de ' + nomeTipo(g.tipo_maioria) + ')';
         if ((tp === 'numero' || tp === 'codigo') && tp === g.tipo_maioria && g.mascaras.m.size) {
@@ -1371,9 +1444,9 @@ var Core = (function () {
       }
       gl.forEach(function (g) {
         g.marcadas = [];
-        g.cel.forEach(function (c) {
+        g.cel.forEach(function (c, i) {
           if (c[1] === null) return;
-          var motivo = estranha(g, c[3]);
+          var motivo = estranha(g, c[3], g.tv[i]);
           if (motivo) {
             var outros = gl.filter(function (h) { return h !== g; }).map(function (h) { return [notaEm(h, c[3]), h.nome]; })
               .sort(function (a, b) { return b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); });
@@ -1451,6 +1524,7 @@ var Core = (function () {
         return o;
       });
       cacheTipo = new Map(); cacheData = new Map();
+      bufC = new Float64Array(0); bufD = new Float64Array(0); bufP = new Uint8Array(0);
       return base;
     }
 
