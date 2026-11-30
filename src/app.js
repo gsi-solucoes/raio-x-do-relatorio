@@ -559,7 +559,20 @@ function tabela(campos, lista) {
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
+let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
+function barrasSvg(itens, abrir) {
+  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });
+  itens.forEach(([nome, n, lista, rot], i) => {
+    const y = i * LH, v = String(rot != null ? rot : n), g = sv('g', {});
+    g.append(sv('rect', { x: 0, y, width: W, height: LH, fill: 'transparent' }), svgTxt(curto(nome, 17), { x: 0, y: y + LH / 2, 'dominant-baseline': 'central', 'font-size': 11, fill: 'currentColor' }),
+      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * Math.abs(n) / max)), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
+    svg.append(pedaco(g, nome + ': ' + v, () => abrir(nome, lista)));
+  });
+  return svg;
+}
 function barras(itens, abrir) {
+  if (barrasVetor) return barrasSvg(itens, abrir);
   const max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
   return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * Math.abs(n) / max) + '%' }), el('b', { text: rot != null ? rot : n }))));
 }
@@ -1897,7 +1910,8 @@ function renderRel() {
   const idx = el('section', { class: 'relParte relIdx', 'aria-label': 'O que tem neste relatório' }, el('h3', { text: 'O que tem neste relatório' }),
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
   idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);
-  vis.forEach((d, i) => {
+  barrasVetor = true;
+  try { vis.forEach((d, i) => {
     const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
     const sec = el('section', { class: 'relParte', id: ids.get(d.id) }); if (cf.oculto) sec.setAttribute('data-escondido', 'true');
     sec.append(el('h3', { text: tit(d) }), botaoInfo('Relatório: ' + d.tit, { oque: d.frase.replace(/\.$/, '') + '.', como: 'Toque num número, barra ou linha para ver os registros por trás dele.', ex: '' }));
@@ -1915,18 +1929,27 @@ function renderRel() {
     }
     const nos = d.desenha({ ed, forma, mut, titulo: tit(d) }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
     corpo.append(sec);
-  });
+  }); } finally { barrasVetor = false; }
   // "Como ler este relatório" (R-156): sempre a última, uma linha por parte visível
   const fl = filtrosResumo(), per = datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
   corpo.append(el('section', { class: 'relParte', id: 'rel-como', 'aria-label': 'Como ler este relatório' }, el('h3', { text: 'Como ler este relatório' }),
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
     el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
+  // rodapé do PDF (9c.9): fica escondido na tela e se repete em toda página na impressão
+  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + fl, 'Gerado em: ' + agoraTxt(), 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
 function abrirRel() {
   if (!F.conjunto || !conjs[F.conjunto]) return;
   abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
+}
+// PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
+function exportarPdf() {
+  const c = F.conjunto, antes = document.title; if (!c || !conjs[c]) return;
+  document.title = 'RaioX_' + slug(c) + '_' + hojeISO();
+  try { window.print(); } finally { document.title = antes; }
+  $('#xMsg').textContent = 'Na janela que abrir, escolha “Salvar como PDF”.';
 }
 function iniciaRel() {
   $('#gerarXlsx').onclick = abrirRel;
@@ -1935,7 +1958,9 @@ function iniciaRel() {
   $('#relPadrao').onclick = async () => { const r = await perguntar('Voltar ao padrão do relatório?', 'O título, o resumo, as observações, a ordem e as partes escondidas voltam ao padrão.', [{ t: 'Voltar ao padrão', v: true, prim: true }, { t: 'Cancelar', v: null }]); if (!r) return; delete relG[F.conjunto]; salvaRel(); renderRel(); };
   $('#relExportar').onclick = () => { $('#xMsg').textContent = ''; $('#dlgExp').showModal(); };
   $('#expCancela').onclick = () => $('#dlgExp').close();
-  $('#expOk').onclick = () => { $('#dlgExp').close(); gerarExcel(); };
+  const tipoExp = () => (document.querySelector('input[name=expTipo]:checked') || {}).value;
+  document.querySelectorAll('input[name=expTipo]').forEach(r => r.onchange = () => { $('#xFmtLinha').hidden = tipoExp() === 'pdf'; });
+  $('#expOk').onclick = () => { $('#dlgExp').close(); if (tipoExp() === 'pdf') exportarPdf(); else gerarExcel(); };
 }
 
 /* ---------- Config ---------- */

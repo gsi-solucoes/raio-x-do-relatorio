@@ -89,7 +89,19 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 .relAlerta{font-size:13px;color:#92400e}
 .relGraf2{display:grid;gap:6px}.relGraf2 .lin{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center}.relGraf2 i{display:block;height:9px;border-radius:3px}.relGraf2 .a i{background:var(--accent)}.relGraf2 .b i{background:#f59e0b}
 .relParte th,.relCapa th{text-transform:none}.relParte>.info{position:absolute;top:10px;right:10px}
-@media print{#relBarra,nav.tabs,#dock,.relCtl{display:none!important}}
+#relRodape{display:none}.barrasSvg{display:block;max-width:520px}.barrasSvg g:focus{outline:2px solid var(--accent)}
+@media print{
+@page{size:A4 portrait;margin:12mm}
+html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button{display:none!important}
+main,.band{padding:0!important;margin:0!important;max-width:none!important}
+.relCapa{break-after:page;break-inside:avoid;min-height:40vh}
+.relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
+.relParte h3,.relParte h4{break-after:avoid}
+.tw{overflow:visible!important}.relParte table{font-size:9px;width:100%}.relParte tr{break-inside:avoid}.relParte thead{display:table-header-group}
+.relParte td,.relParte th{overflow-wrap:anywhere}
+#relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px}
+}
 </style>
 </head>
 <body>
@@ -213,8 +225,8 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 <div id="ajudaBox" role="note" hidden></div>
 <div id="toast" role="status"></div>
 <dialog id="dlgExp" aria-labelledby="expTit"><h3 id="expTit">Exportar arquivo</h3>
-  <p class="muted" style="margin:0 0 6px">Tipo de arquivo</p><div role="group" aria-label="Tipo de arquivo" class="row"><label><input type="radio" name="expTipo" value="excel" checked> Excel</label></div>
-  <div class="row" style="margin-top:10px"><label class="f">Formato<select id="xFmt" aria-label="Formato"><option value="uma">Uma planilha por relatório</option><option value="tudo">Tudo numa planilha</option><option value="sep">Arquivos separados</option></select></label></div>
+  <p class="muted" style="margin:0 0 6px">Tipo de arquivo</p><div role="group" aria-label="Tipo de arquivo" class="row"><label><input type="radio" name="expTipo" value="excel" checked> Excel</label><label><input type="radio" name="expTipo" value="pdf"> PDF</label></div>
+  <div class="row" id="xFmtLinha" style="margin-top:10px"><label class="f">Formato<select id="xFmt" aria-label="Formato"><option value="uma">Uma planilha por relatório</option><option value="tudo">Tudo numa planilha</option><option value="sep">Arquivos separados</option></select></label></div>
   <div class="row" style="margin-top:12px"><button type="button" class="prim" id="expOk">Exportar</button><button type="button" id="expCancela">Cancelar</button></div></dialog>
 <dialog id="dlgCol"><form method="dialog" id="fCol"></form></dialog>
 <dialog id="dlgAcomp" aria-labelledby="acompTit"><h3 id="acompTit">O que você quer acompanhar?</h3><p class="muted">Marque o que quer ver no painel. Cada item mostra um exemplo calculado com os seus dados.</p><ul id="acompLista" class="acomp"></ul><p id="acompErro" class="muted" role="alert"></p><div class="row"><button type="button" class="prim" id="acompOk">Confirmar</button><button type="button" id="acompCancela">Cancelar</button></div></dialog>

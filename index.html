@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-diW5Q3mmGVjNlcFcpVKMt0WQ2BjpBR6nQK7n9ZIn2hI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DCer8DXvzGqTTQQ2pnMT1r1p1HuaueAY4aG4W/39vkQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -89,7 +89,19 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 .relAlerta{font-size:13px;color:#92400e}
 .relGraf2{display:grid;gap:6px}.relGraf2 .lin{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center}.relGraf2 i{display:block;height:9px;border-radius:3px}.relGraf2 .a i{background:var(--accent)}.relGraf2 .b i{background:#f59e0b}
 .relParte th,.relCapa th{text-transform:none}.relParte>.info{position:absolute;top:10px;right:10px}
-@media print{#relBarra,nav.tabs,#dock,.relCtl{display:none!important}}
+#relRodape{display:none}.barrasSvg{display:block;max-width:520px}.barrasSvg g:focus{outline:2px solid var(--accent)}
+@media print{
+@page{size:A4 portrait;margin:12mm}
+html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button{display:none!important}
+main,.band{padding:0!important;margin:0!important;max-width:none!important}
+.relCapa{break-after:page;break-inside:avoid;min-height:40vh}
+.relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
+.relParte h3,.relParte h4{break-after:avoid}
+.tw{overflow:visible!important}.relParte table{font-size:9px;width:100%}.relParte tr{break-inside:avoid}.relParte thead{display:table-header-group}
+.relParte td,.relParte th{overflow-wrap:anywhere}
+#relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px}
+}
 </style>
 </head>
 <body>
@@ -213,8 +225,8 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 <div id="ajudaBox" role="note" hidden></div>
 <div id="toast" role="status"></div>
 <dialog id="dlgExp" aria-labelledby="expTit"><h3 id="expTit">Exportar arquivo</h3>
-  <p class="muted" style="margin:0 0 6px">Tipo de arquivo</p><div role="group" aria-label="Tipo de arquivo" class="row"><label><input type="radio" name="expTipo" value="excel" checked> Excel</label></div>
-  <div class="row" style="margin-top:10px"><label class="f">Formato<select id="xFmt" aria-label="Formato"><option value="uma">Uma planilha por relatório</option><option value="tudo">Tudo numa planilha</option><option value="sep">Arquivos separados</option></select></label></div>
+  <p class="muted" style="margin:0 0 6px">Tipo de arquivo</p><div role="group" aria-label="Tipo de arquivo" class="row"><label><input type="radio" name="expTipo" value="excel" checked> Excel</label><label><input type="radio" name="expTipo" value="pdf"> PDF</label></div>
+  <div class="row" id="xFmtLinha" style="margin-top:10px"><label class="f">Formato<select id="xFmt" aria-label="Formato"><option value="uma">Uma planilha por relatório</option><option value="tudo">Tudo numa planilha</option><option value="sep">Arquivos separados</option></select></label></div>
   <div class="row" style="margin-top:12px"><button type="button" class="prim" id="expOk">Exportar</button><button type="button" id="expCancela">Cancelar</button></div></dialog>
 <dialog id="dlgCol"><form method="dialog" id="fCol"></form></dialog>
 <dialog id="dlgAcomp" aria-labelledby="acompTit"><h3 id="acompTit">O que você quer acompanhar?</h3><p class="muted">Marque o que quer ver no painel. Cada item mostra um exemplo calculado com os seus dados.</p><ul id="acompLista" class="acomp"></ul><p id="acompErro" class="muted" role="alert"></p><div class="row"><button type="button" class="prim" id="acompOk">Confirmar</button><button type="button" id="acompCancela">Cancelar</button></div></dialog>
@@ -900,7 +912,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "69f08e406c";
+const VERSAO = "41c70e11bb";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -1462,7 +1474,20 @@ function tabela(campos, lista) {
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
+let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
+function barrasSvg(itens, abrir) {
+  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });
+  itens.forEach(([nome, n, lista, rot], i) => {
+    const y = i * LH, v = String(rot != null ? rot : n), g = sv('g', {});
+    g.append(sv('rect', { x: 0, y, width: W, height: LH, fill: 'transparent' }), svgTxt(curto(nome, 17), { x: 0, y: y + LH / 2, 'dominant-baseline': 'central', 'font-size': 11, fill: 'currentColor' }),
+      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * Math.abs(n) / max)), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
+    svg.append(pedaco(g, nome + ': ' + v, () => abrir(nome, lista)));
+  });
+  return svg;
+}
 function barras(itens, abrir) {
+  if (barrasVetor) return barrasSvg(itens, abrir);
   const max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
   return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * Math.abs(n) / max) + '%' }), el('b', { text: rot != null ? rot : n }))));
 }
@@ -2800,7 +2825,8 @@ function renderRel() {
   const idx = el('section', { class: 'relParte relIdx', 'aria-label': 'O que tem neste relatório' }, el('h3', { text: 'O que tem neste relatório' }),
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
   idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);
-  vis.forEach((d, i) => {
+  barrasVetor = true;
+  try { vis.forEach((d, i) => {
     const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
     const sec = el('section', { class: 'relParte', id: ids.get(d.id) }); if (cf.oculto) sec.setAttribute('data-escondido', 'true');
     sec.append(el('h3', { text: tit(d) }), botaoInfo('Relatório: ' + d.tit, { oque: d.frase.replace(/\.$/, '') + '.', como: 'Toque num número, barra ou linha para ver os registros por trás dele.', ex: '' }));
@@ -2818,18 +2844,27 @@ function renderRel() {
     }
     const nos = d.desenha({ ed, forma, mut, titulo: tit(d) }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
     corpo.append(sec);
-  });
+  }); } finally { barrasVetor = false; }
   // "Como ler este relatório" (R-156): sempre a última, uma linha por parte visível
   const fl = filtrosResumo(), per = datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
   corpo.append(el('section', { class: 'relParte', id: 'rel-como', 'aria-label': 'Como ler este relatório' }, el('h3', { text: 'Como ler este relatório' }),
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
     el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
+  // rodapé do PDF (9c.9): fica escondido na tela e se repete em toda página na impressão
+  corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + fl, 'Gerado em: ' + agoraTxt(), 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
 function abrirRel() {
   if (!F.conjunto || !conjs[F.conjunto]) return;
   abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
+}
+// PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
+function exportarPdf() {
+  const c = F.conjunto, antes = document.title; if (!c || !conjs[c]) return;
+  document.title = 'RaioX_' + slug(c) + '_' + hojeISO();
+  try { window.print(); } finally { document.title = antes; }
+  $('#xMsg').textContent = 'Na janela que abrir, escolha “Salvar como PDF”.';
 }
 function iniciaRel() {
   $('#gerarXlsx').onclick = abrirRel;
@@ -2838,7 +2873,9 @@ function iniciaRel() {
   $('#relPadrao').onclick = async () => { const r = await perguntar('Voltar ao padrão do relatório?', 'O título, o resumo, as observações, a ordem e as partes escondidas voltam ao padrão.', [{ t: 'Voltar ao padrão', v: true, prim: true }, { t: 'Cancelar', v: null }]); if (!r) return; delete relG[F.conjunto]; salvaRel(); renderRel(); };
   $('#relExportar').onclick = () => { $('#xMsg').textContent = ''; $('#dlgExp').showModal(); };
   $('#expCancela').onclick = () => $('#dlgExp').close();
-  $('#expOk').onclick = () => { $('#dlgExp').close(); gerarExcel(); };
+  const tipoExp = () => (document.querySelector('input[name=expTipo]:checked') || {}).value;
+  document.querySelectorAll('input[name=expTipo]').forEach(r => r.onchange = () => { $('#xFmtLinha').hidden = tipoExp() === 'pdf'; });
+  $('#expOk').onclick = () => { $('#dlgExp').close(); if (tipoExp() === 'pdf') exportarPdf(); else gerarExcel(); };
 }
 
 /* ---------- Config ---------- */
