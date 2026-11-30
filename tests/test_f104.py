@@ -68,3 +68,18 @@ def test_M2_mascara_nova_igual_a_regex_antiga_em_todos_os_codigos():
       const amostras = [tudo, '', 'OS-1001', 'R$ 1.234,56', 'Ação Çé ×÷ ú û', '10/02/2026 14:30', '😀a1'];
       saida(amostras.every(s => mascara(s) === velha(s)));""")
     assert r is True
+
+
+# ---------------- M-1 coluna chamada __proto__ ----------------
+def test_M1_coluna_proto_continua_na_tabela_e_nao_troca_o_prototipo():
+    r = node(r"""
+      const L = [['Código', '__proto__', 'constructor', 'Data']];
+      for (let i = 0; i < 12; i++) L.push([String(1000 + i), 'Setor ' + (i % 3 + 1), 'Obra ' + (i % 2), String(10 + i) + '/03/2026']);
+      const m = Core.formula(L, 'proto.csv'), lin = m.tabela[0];
+      saida({ grupos: m.grupos.map(g => g.nome), chaves: Object.keys(lin), proto: lin['__proto__'],
+              ehArray: Array.isArray(Object.getPrototypeOf(lin)), json: Object.keys(JSON.parse(JSON.stringify(lin))),
+              poluiu: ({}).polluted !== undefined });""")
+    assert r['grupos'] == ['Código', '__proto__', 'constructor', 'Data'], r
+    assert sorted(r['chaves']) == sorted(r['grupos']), r
+    assert r['proto'] == ['Setor 1'], r
+    assert not r['ehArray'] and sorted(r['json']) == sorted(r['grupos']) and not r['poluiu'], r
