@@ -1,14 +1,9 @@
 """F-108: Baixos da revisão da F-107 (docs/04_seguranca/revisao-f107.md): B-10, B-11 (Node) e B-12 (navegador)."""
-import json, os, subprocess, tempfile
+import json, os, shutil, subprocess, tempfile
 import pytest
 from test_f107 import node, CORE
-from test_f104 import CORE as _CORE  # noqa: F401
 
 ANTIGO_M5 = 'dc7a06a'
-
-
-def _tempo(corpo, core=None):
-    return node(corpo)
 
 
 # ---------------- B-11 (M-5, testes mais fortes) ----------------
@@ -39,27 +34,37 @@ def test_B11_o_caso_200_marcas_falha_no_core_antigo():
                             cwd=os.path.dirname(CORE) or '.')
     if antigo.returncode != 0:
         pytest.skip('commit antigo indisponível')
-    with tempfile.NamedTemporaryFile('w', suffix='.js', dir=os.path.dirname(CORE), prefix='_core_antigo_', delete=False) as f:   # na pasta do core (ele acha o livro de conceitos ao lado)
-        f.write(antigo.stdout)
-    try:
-        prog = "const Core = require(%s); const saida = x => console.log(JSON.stringify(x));\n%s" % (json.dumps(f.name), JS_200_MARCAS)
-        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as g:
-            g.write(prog)
-        p = subprocess.run(['node', g.name], capture_output=True, text=True, timeout=120)
-        os.unlink(g.name)
-    finally:
-        os.unlink(f.name)
+    # B-14 (revisão F-108): o core antigo vai para uma pasta temporária, com o livro de conceitos ao lado; nunca em src/
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(os.path.join(os.path.dirname(CORE), 'livro_de_conceitos.json'), d)
+        with open(os.path.join(d, 'core_antigo.js'), 'w') as f:
+            f.write(antigo.stdout)
+        prog = os.path.join(d, 'prog.js')
+        with open(prog, 'w') as g:
+            g.write("const Core = require(%s); const saida = x => console.log(JSON.stringify(x));\n%s"
+                    % (json.dumps(os.path.join(d, 'core_antigo.js')), JS_200_MARCAS))
+        p = subprocess.run(['node', prog], capture_output=True, text=True, timeout=120)
     assert p.returncode == 0, p.stderr[-1500:]
     assert json.loads(p.stdout.strip().splitlines()[-1])['ms'] >= 1000
 
 
 # ---------------- B-10 ----------------
-def test_B10_tipo_com_milhoes_de_chaves_invalidas_valida_em_menos_de_1s():
+def test_B10_tipo_com_muitas_chaves_le_no_maximo_um_numero_fixo_delas():
+    """B-13 (revisão F-108): conta as leituras com um Proxy em vez de cronometrar (sem instabilidade de tempo)."""
+    js = ("const T = {}; for (let i = 0; i < 300000; i++) T['rot:x' + i] = { 'Número': 0 }; let lidas = 0;"
+          "const W = new Proxy(T, { get(t, k, r) { if (typeof k === 'string' && k.startsWith('rot:')) lidas++; return Reflect.get(t, k, r); } });"
+          "const o = Core.cerebro.usoLimpo({ versao: 1, tipo: W, data: {}, regras: [], candidatas: [], respostas: 0 });"
+          "saida({ lidas, n: Object.keys(o.tipo).length });")
+    r = node(js)
+    assert r['lidas'] <= 20000, r
+
+
+def test_B10_tipo_com_milhoes_de_chaves_invalidas_nao_trava():
     js = ("const W = {}; for (let i = 0; i < 2000000; i++) W['rot:x' + i] = { 'Número': 0 };"
           "const t = Date.now(); const o = Core.cerebro.usoLimpo({ versao: 1, tipo: W, data: {}, regras: [], candidatas: [], respostas: 0 });"
           "saida({ ms: Date.now() - t, n: Object.keys(o.tipo).length });")
     r = node(js)
-    assert r['ms'] < 1000, r
+    assert r['ms'] < 3000, r   # a enumeração das chaves é linear (o Node lista todas no for…in); o teto de leitura vem no teste acima
 
 
 def test_B10_chaves_internas_demais_por_pista_tambem_param():
