@@ -46,12 +46,13 @@ var Core = (function () {
     else return '';
     return isNaN(d) ? '' : iso(d);
   }
+  // ⚖️ F-89: número fora do comum (não finito ou acima de 1e15, o que o Excel e a tela não guardam sem perder dígitos) não é número: null
   function numero(v) {
-    v = t(v); if (!v) return null;
-    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return parseFloat(v.replace(/\./g, '').replace(',', '.'));
-    if (/^-?\d+,\d+$/.test(v)) return parseFloat(v.replace(',', '.'));
-    if (/^-?\d+(\.\d+)?$/.test(v)) return parseFloat(v);
-    return null;
+    v = t(v); if (!v) return null; var r = null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) r = parseFloat(v.replace(/\./g, '').replace(',', '.'));
+    else if (/^-?\d+,\d+$/.test(v)) r = parseFloat(v.replace(',', '.'));
+    else if (/^-?\d+(\.\d+)?$/.test(v)) r = parseFloat(v);
+    return r !== null && isFinite(r) && Math.abs(r) < 1e15 ? r : null;
   }
   // palpite do tipo de cada coluna: codigo | data | numero | categoria | texto | ignorar
   function palpites(hdr, rows) {

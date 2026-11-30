@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1Fe3munQUZtf81kcchoKr9GkRkYSkm2mnhTTSgYKJTo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XhmCEuddtBwhbrd6HQYHcn4yhYQpruyQGexwFEBG8+I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -286,12 +286,13 @@ var Core = (function () {
     else return '';
     return isNaN(d) ? '' : iso(d);
   }
+  // ⚖️ F-89: número fora do comum (não finito ou acima de 1e15, o que o Excel e a tela não guardam sem perder dígitos) não é número: null
   function numero(v) {
-    v = t(v); if (!v) return null;
-    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) return parseFloat(v.replace(/\./g, '').replace(',', '.'));
-    if (/^-?\d+,\d+$/.test(v)) return parseFloat(v.replace(',', '.'));
-    if (/^-?\d+(\.\d+)?$/.test(v)) return parseFloat(v);
-    return null;
+    v = t(v); if (!v) return null; var r = null;
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) r = parseFloat(v.replace(/\./g, '').replace(',', '.'));
+    else if (/^-?\d+,\d+$/.test(v)) r = parseFloat(v.replace(',', '.'));
+    else if (/^-?\d+(\.\d+)?$/.test(v)) r = parseFloat(v);
+    return r !== null && isFinite(r) && Math.abs(r) < 1e15 ? r : null;
   }
   // palpite do tipo de cada coluna: codigo | data | numero | categoria | texto | ignorar
   function palpites(hdr, rows) {
@@ -912,7 +913,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "6645bf236a";
+const VERSAO = "3c29bcbb84";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -1054,7 +1055,7 @@ function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
     const nomeRel = el('input', { type: 'text', id: 'colRel', value: nome || arquivo.replace(/\.[^.]+$/, '') });
     const monta = () => {
       f.textContent = '';
-      const nc = Math.max(1, ...rows.slice(0, 60).map(r => r.length)), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
+      const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
       const corpo = rows.slice(hi + 1).filter(r => r.some(x => Core.t(x))), branco = rows.slice(hi + 1).length - corpo.length, amostra = corpo.slice(0, 5);
       const pal = edicao ? edicao.pal : Core.palpites(hdr.map((h, j) => h || 'Campo ' + (j + 1)), corpo);
       const erro = el('p', { class: 'muted', role: 'alert' });
@@ -1474,22 +1475,27 @@ function tabela(campos, lista) {
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
+// F-89 (E1 M-1, E3 B-2): máximo e mínimo por laço (sem spread: o Safari recusa mais de ~65 mil argumentos) e só com valores finitos
+const maxPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v > m) m = v; } return m; };
+const minPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v < m) m = v; } return m; };
+const fin = v => Number.isFinite(v) ? v : 0;
+const PONTOS = 120, ult = a => a.length > PONTOS ? a.slice(-PONTOS) : a;   // ⚖️ F-89: linha e área desenham no máximo os últimos 120 pontos (a tabela traz todos)
 let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
 function barrasSvg(itens, abrir) {
-  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
+  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = maxPor(itens, i => Math.abs(i[1]), 1);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });
   itens.forEach(([nome, n, lista, rot], i) => {
-    const y = i * LH, v = String(rot != null ? rot : n), g = sv('g', {});
+    const y = i * LH, v = Number.isFinite(n) ? String(rot != null ? rot : n) : '—', g = sv('g', {});
     g.append(sv('rect', { x: 0, y, width: W, height: LH, fill: 'transparent' }), svgTxt(curto(nome, 17), { x: 0, y: y + LH / 2, 'dominant-baseline': 'central', 'font-size': 11, fill: 'currentColor' }),
-      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * Math.abs(n) / max)), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
+      sv('rect', { x: LX, y: y + 4, width: n4(Math.max(2, BW * (Math.abs(fin(n)) / max))), height: LH - 8, rx: 3, fill: '#2563eb', 'fill-opacity': 0.85 }), svgTxt(v, { x: W, y: y + LH / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: 'currentColor' }));
     svg.append(pedaco(g, nome + ': ' + v, () => abrir(nome, lista)));
   });
   return svg;
 }
 function barras(itens, abrir) {
   if (barrasVetor) return barrasSvg(itens, abrir);
-  const max = Math.max(1, ...itens.map(i => Math.abs(i[1])));
-  return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * Math.abs(n) / max) + '%' }), el('b', { text: rot != null ? rot : n }))));
+  const max = maxPor(itens, i => Math.abs(i[1]), 1);
+  return el('div', { class: 'bars' }, itens.map(([nome, n, lista, rot]) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(nome, lista) }, el('span', { text: nome }), el('i', { style: 'width:' + Math.max(2, 100 * (Math.abs(fin(n)) / max)) + '%' }), el('b', { text: Number.isFinite(n) ? (rot != null ? rot : n) : '—' }))));
 }
 function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k = fn(r); if (k == null || k === '') return; (m.get(k) || m.set(k, []).get(k)).push(r); }); return m; }
 
@@ -1842,7 +1848,7 @@ const sv = (tag, p, ...kids) => { const e = document.createElementNS('http://www
 const COR_PZ = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
 const rotI = x => x[3] != null ? x[3] : x[1];
 function pizzaSvg(it, abrir) {
-  const tot = it.reduce((a, x) => a + Math.max(0, x[1]), 0); if (!tot) return barras(it, abrir);
+  const tot = it.reduce((a, x) => a + Math.max(0, x[1]), 0); if (!tot || !Number.isFinite(tot)) return barras(it, abrir);
   const svg = sv('svg', { viewBox: '-1 -1 2 2', width: 160, height: 160, role: 'img', 'aria-label': 'Gráfico de pizza' }); let ang = -Math.PI / 2;
   it.forEach((x, ix) => {
     const f = Math.max(0, x[1]) / tot; if (!f) return; const a2 = ang + f * 2 * Math.PI, cor = COR_PZ[ix % 8];
@@ -1852,7 +1858,7 @@ function pizzaSvg(it, abrir) {
   return el('div', { class: 'pizza' }, svg, el('div', { class: 'bars' }, it.map((x, ix) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(x[0], x[2]) }, el('span', { text: x[0] }), el('i', { style: 'width:14px;background:' + COR_PZ[ix % 8] }), el('b', { text: rotI(x) })))));
 }
 function linhaSvg(it, abrir) {
-  const W = 300, H = 100, P = 8, n = it.length, mx = Math.max(1, ...it.map(x => x[1])), X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * Math.max(0, v) / mx;
+  it = ult(it); const W = 300, H = 100, P = 8, n = it.length, mx = maxPor(it, x => x[1], 1), X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * Math.max(0, fin(v)) / mx;
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Gráfico de linha' });
   svg.append(sv('polyline', { points: it.map((x, i) => X(i) + ',' + Y(x[1])).join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
   it.forEach((x, i) => { const p = sv('circle', { cx: X(i), cy: Y(x[1]), r: 4, fill: '#2563eb' }, sv('title', {}, document.createTextNode(x[0] + ': ' + rotI(x)))); p.onclick = () => abrir(x[0], x[2]); p.style.cursor = 'pointer'; svg.append(p); });
@@ -1872,7 +1878,7 @@ function pedaco(e, rot, fn) {
 const legenda = (it, abrir) => el('div', { class: 'bars' }, it.map((x, ix) => el('button', { class: 'bar', type: 'button', onclick: () => abrir(x[0], x[2]) }, el('span', { text: x[0] }), el('i', { style: 'width:14px;background:' + COR_PZ[ix % 8] }), el('b', { text: String(rotI(x)) }))));
 const svgTxt = (t, p) => sv('text', p, document.createTextNode(t));
 function roscaSvg(it, abrir, tit, fmt) {
-  const tot = it.reduce((a, x) => a + x[1], 0); if (!(tot > 0)) return barras(it, abrir);
+  const tot = it.reduce((a, x) => a + x[1], 0); if (!(tot > 0) || !Number.isFinite(tot)) return barras(it, abrir);
   const R = 1, r0 = 0.58, svg = sv('svg', { viewBox: '-1.05 -1.05 2.1 2.1', width: 170, height: 170, role: 'img', 'aria-label': 'Rosca: ' + tit }); let ang = -Math.PI / 2;
   const P = (rr, a) => n4(rr * Math.cos(a)) + ' ' + n4(rr * Math.sin(a));
   it.forEach((x, ix) => {
@@ -1885,18 +1891,18 @@ function roscaSvg(it, abrir, tit, fmt) {
   return el('div', { class: 'pizza' }, svg, legenda(it, abrir));
 }
 function radarSvg(it, abrir, tit) {
-  const n = it.length, mx = Math.max(...it.map(x => x[1])) || 1, ang = k => -Math.PI / 2 + 2 * Math.PI * k / n, pt = (k, v) => n4(v * Math.cos(ang(k))) + ',' + n4(v * Math.sin(ang(k)));
+  const n = it.length, mx = maxPor(it, x => x[1], 0) || 1, ang = k => -Math.PI / 2 + 2 * Math.PI * k / n, pt = (k, v) => n4(v * Math.cos(ang(k))) + ',' + n4(v * Math.sin(ang(k)));
   const svg = sv('svg', { viewBox: '-2 -1.3 4 2.6', width: '100%', role: 'img', 'aria-label': 'Radar: ' + tit, class: 'radar' });
   [0.5, 1].forEach(f => svg.append(sv('polygon', { points: it.map((_, k) => pt(k, f)).join(' '), fill: 'none', stroke: '#cbd5e1', 'stroke-width': 0.01 })));
   it.forEach((x, k) => { const co = Math.cos(ang(k)), si = Math.sin(ang(k));
     svg.append(sv('line', { x1: 0, y1: 0, x2: n4(co), y2: n4(si), stroke: '#cbd5e1', 'stroke-width': 0.01 }));
     svg.append(svgTxt(curto(x[0], 12), { x: n4(1.1 * co), y: n4(1.1 * si), 'text-anchor': co > 0.2 ? 'start' : co < -0.2 ? 'end' : 'middle', 'dominant-baseline': 'central', 'font-size': 0.13, fill: 'currentColor' })); });
-  svg.append(sv('polygon', { points: it.map((x, k) => pt(k, x[1] / mx)).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
-  it.forEach((x, k) => { const v = x[1] / mx; svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
+  svg.append(sv('polygon', { points: it.map((x, k) => pt(k, fin(x[1] / mx))).join(' '), fill: 'rgba(37,99,235,.25)', stroke: '#2563eb', 'stroke-width': 0.02 }));
+  it.forEach((x, k) => { const v = fin(x[1] / mx); svg.append(pedaco(sv('circle', { cx: n4(v * Math.cos(ang(k))), cy: n4(v * Math.sin(ang(k))), r: 0.06, fill: '#2563eb' }), x[0] + ': ' + rotI(x), () => abrir(x[0], x[2]))); });
   return el('div', { class: 'graf' }, svg);
 }
 function areaSvg(it, abrir, tit) {
-  const W = 300, H = 100, P = 8, n = it.length, mx = Math.max(1, ...it.map(x => x[1])), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, v) / mx);
+  it = ult(it); const W = 300, H = 100, P = 8, n = it.length, mx = maxPor(it, x => x[1], 1), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * Math.max(0, fin(v)) / mx);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit }), pts = it.map((x, i) => X(i) + ',' + Y(x[1]));
   if (n) svg.append(sv('polygon', { points: X(0) + ',' + (H - P) + ' ' + pts.join(' ') + ' ' + X(n - 1) + ',' + (H - P), fill: 'rgba(37,99,235,.25)', stroke: 'none' }));
   svg.append(sv('polyline', { points: pts.join(' '), fill: 'none', stroke: '#2563eb', 'stroke-width': 2 }));
@@ -1905,7 +1911,7 @@ function areaSvg(it, abrir, tit) {
 }
 // área com duas séries (Entrou e saiu por mês): ls = [{ m, e:[], s:[] }]
 function area2Svg(ls, abre, tit) {
-  const W = 300, H = 100, P = 8, n = ls.length, mx = Math.max(1, ...ls.map(x => Math.max(x.e.length, x.s.length))), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * v / mx);
+  ls = ult(ls); const W = 300, H = 100, P = 8, n = ls.length, mx = maxPor(ls, x => Math.max(x.e.length, x.s.length), 1), X = i => n4(n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1)), Y = v => n4(H - P - (H - 2 * P) * v / mx);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Área: ' + tit });
   [['e', '#2563eb', 'rgba(37,99,235,.22)', 'Entrou'], ['s', '#f59e0b', 'rgba(245,158,11,.22)', 'Saiu']].forEach(([k, cor, fundo, nome]) => {
     const pts = ls.map((x, i) => X(i) + ',' + Y(x[k].length));
@@ -1933,8 +1939,8 @@ function velocSvg(gg, tit) {
 // bolhas: eixo X = registros, eixo Y = média, área proporcional à soma; itens [nome, soma, lista]
 function bolhasSvg(it, abrir, tit) {
   const gs = it.map((x, ix) => ({ x, ix, s: x[1], n: x[2].length, m: x[2].length ? x[1] / x[2].length : 0 }));
-  const W = 320, H = 210, P = 30, Rm = 22, nMin = Math.min(...gs.map(q => q.n)), nMax = Math.max(...gs.map(q => q.n)), mMin = Math.min(...gs.map(q => q.m)), mMax = Math.max(...gs.map(q => q.m)), sMax = Math.max(...gs.map(q => q.s)) || 1;
-  const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) * (W - 2 * P - 2 * Rm) / (nMax - nMin)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - (v - mMin) * (H - 2 * P - 2 * Rm) / (mMax - mMin));
+  const W = 320, H = 210, P = 30, Rm = 22, nMin = minPor(gs, q => q.n, Infinity), nMax = maxPor(gs, q => q.n, -Infinity), mMin = minPor(gs, q => q.m, Infinity), mMax = maxPor(gs, q => q.m, -Infinity), sMax = maxPor(gs, q => q.s, 0) || 1;
+  const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) / (nMax - nMin) * (W - 2 * P - 2 * Rm)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - fin((fin(v) - mMin) / (mMax - mMin)) * (H - 2 * P - 2 * Rm));
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Bolhas: ' + tit, class: 'bolhas' });
   svg.append(sv('line', { x1: P, y1: H - P, x2: W - 4, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }), sv('line', { x1: P, y1: 4, x2: P, y2: H - P, stroke: '#94a3b8', 'stroke-width': 1 }));
   svg.append(svgTxt('Registros', { x: W / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }), svgTxt('Média', { x: 12, y: H / 2, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor', transform: 'rotate(-90 12 ' + H / 2 + ')' }));
@@ -1942,19 +1948,26 @@ function bolhasSvg(it, abrir, tit) {
     q.x[0] + ': ' + fmtI(q.n) + ' registros, média ' + fmtN(q.m) + ', total ' + fmtN(q.s), () => abrir(q.x[0], q.x[2]))));
   return el('div', { class: 'graf' }, svg, legenda(it, abrir));
 }
+// F-89: por que a forma pedida não serve para estes itens ('' = serve). ⚖️ valor não finito ou soma que estoura (arquivo forjado) = "fora do comum"
+function avisoQueda(f, it) {
+  const reais = it.filter(x => !x.outros), nome = FORMA_NOME[f], cheia = f === 'pizza' || f === 'rosca' || f === 'radar' || f === 'bolhas';
+  const fora = it.some(x => !Number.isFinite(x[1])) || !Number.isFinite(it.reduce((a, x) => a + x[1], 0)), neg = it.some(x => x[1] < 0);
+  if (f === 'pizza' && it.length > 8) return 'Pizza com mais de 8 fatias: mostrando barras';
+  if (f === 'rosca' && it.length > 8) return 'Rosca com mais de 8 fatias: mostrando barras';
+  if (cheia && fora) return nome + ' não mostra valores fora do comum: mostrando barras';
+  if ((f === 'rosca' || f === 'radar' || f === 'bolhas') && neg) return nome + ' não mostra valores negativos: mostrando barras';   // ⚖️ D-85
+  if (f === 'radar' && (reais.length < 3 || reais.length > 10)) return 'Radar precisa de 3 a 10 grupos: mostrando barras';
+  if (f === 'bolhas' && reais.length < 2) return 'Bolhas precisam de pelo menos 2 grupos: mostrando barras';
+  return '';
+}
 // desenha o bloco na forma escolhida (a de origem usa o desenho de sempre); i.titulo = título do gráfico (Relatório)
 function desenhaItem(b, i, L, c) {
   const f = formasDe(b).indexOf(i.forma) >= 0 ? i.forma : formaOrig(b), tit = i.titulo || b.nome;
   if (f === 'velocimetro' && b.gauge) { const card = cartao(Object.assign({}, b, { regs: L }), velocSvg(b.gauge(L), tit)); card.setAttribute('data-forma', 'velocimetro'); return card; }
   if (f === formaOrig(b) || !b.graf) return b.desenha(L, c);
   const g = b.graf(L), kids = []; let forma = f;
-  const it = g.itens, reais = it.filter(x => !x.outros), ruim = it.some(x => !Number.isFinite(x[1]) || x[1] < 0);
-  const cai = t => { forma = 'barras'; kids.push(el('p', { class: 'muted', text: t })); };
-  if (f === 'pizza' && it.length > 8) cai('Pizza com mais de 8 fatias: mostrando barras');
-  else if (f === 'rosca' && it.length > 8) cai('Rosca com mais de 8 fatias: mostrando barras');
-  else if ((f === 'rosca' || f === 'radar' || f === 'bolhas') && ruim) cai(FORMA_NOME[f] + ' não mostra valores negativos: mostrando barras');   // ⚖️ D-85
-  else if (f === 'radar' && (reais.length < 3 || reais.length > 10)) cai('Radar precisa de 3 a 10 grupos: mostrando barras');
-  else if (f === 'bolhas' && reais.length < 2) cai('Bolhas precisam de pelo menos 2 grupos: mostrando barras');
+  const it = g.itens, reais = it.filter(x => !x.outros), aviso = avisoQueda(f, it);
+  if (aviso) { forma = 'barras'; kids.push(el('p', { class: 'muted', text: aviso })); }
   const corpo = forma === 'barras' ? barras(it, g.abrir) : forma === 'tabela' ? tabelaForma(it, g.abrir) : forma === 'linha' ? linhaSvg(it, g.abrir) : forma === 'area' ? areaSvg(it, g.abrir, tit)
     : forma === 'rosca' ? roscaSvg(it, g.abrir, tit, g.fmt) : forma === 'radar' ? radarSvg(reais, g.abrir, tit) : forma === 'bolhas' ? bolhasSvg(reais.slice(0, 10), g.abrir, tit) : pizzaSvg(it, g.abrir);
   const card = cartao(b.aplica ? Object.assign({}, b, { regs: b.aplica(L) }) : Object.assign({}, b, { regs: L }), ...kids, corpo); card.setAttribute('data-forma', forma); return card;
@@ -2754,17 +2767,17 @@ function relDefs(c, L) {
         const lin = meses.map(m => ({ m, e: mE.has(m) ? mE.get(m) : [], s: mS.has(m) ? mS.get(m) : [] }));
         const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', 'Entrou'], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
         const forma = ctx.forma;
-        if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: lin.map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(lin.map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
+        if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
           return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab]; }
         if (forma === 'tabela') return tab;
         if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab];
-        const mx = Math.max(1, ...lin.map(x => Math.max(x.e.length, x.s.length)));
+        const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
         if (forma === 'linha') {
-          const W = 300, H = 100, P = 8, n = lin.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
-          [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: lin.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); lin.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
-          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' })), tab];
+          const W = 300, H = 100, P = 8, n = linG.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
+          [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: linG.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); linG.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
+          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') })), tab];
         }
-        return [el('div', { class: 'relGraf2' }, lin.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
+        return [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
           el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
           el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length })))))), tab];
       } });
