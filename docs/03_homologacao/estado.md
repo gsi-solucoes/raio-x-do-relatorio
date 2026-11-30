@@ -89,3 +89,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Suíte: 423 verdes, 5 skip; só o `SEG2_B2` de tempo falhou. Depois da correção do M-1, E5 + E1 + segurança: 56 verdes (só o `SEG2_B2`).
 - Revisão `docs/04_seguranca/revisao-etapa-relatorio-e5.md`: 0 Crítico/Alto, 1 Médio (corrigido), 3 Baixos → F-89.
 - Tela Relatório (F-77) completa: E1 a E5 no `main`. Próximo: F-89 (Baixos das revisões).
+
+## Pendências das revisões (F-89, 30/11/2026) — publicadas no `main`
+- Corrigidos os Médios/Baixos das revisões E1 a E5 com teste de regressão primeiro (`tests/test_f89.py`, 33 testes; 17 falhavam antes): números não finitos e enormes, máximos sem spread (300 mil pontos), teto de 200 relatórios e de tamanho, carga tolerante, Exportar desativado enquanto gera, "Outros" pela posição, legenda no radar e na área, Excel (valores longos como texto, altura até 409, nome de aba com emoji e `!`, apóstrofo no link), PDF (nome até 60 letras, rodapé numa linha). ⚖️ D-89 no POP.
+- Não feito: trocar `role="img"` por `role="group"` nos gráficos (B-4 da E3), porque a especificação 9c.10 pede `role="img"`; fica como pergunta para a revisão de acessibilidade.
+- Suíte (cópia do Construtor): 453 verdes; falharam só o `SEG2_B2` (tempo) e 4 testes de rede com porta fixa, que passaram aqui na porta normal.
