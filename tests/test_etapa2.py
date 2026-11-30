@@ -364,15 +364,14 @@ def test_CA29_excel_segunda_planilha_igual_ao_texto_da_tela(page, tmp_path):
     wb = abrir_xlsx(dl, tmp_path)
     assert len(wb.sheetnames) >= 2 and wb.sheetnames[1] == "Como ler este relatório", wb.sheetnames
     ws = wb.worksheets[1]
-    assert ws["A1"].value == "Seu painel"
-    linhas = [str(ws.cell(row=i, column=1).value).strip() for i in range(2, ws.max_row + 1)
+    assert ws["A2"].value == "Como ler este relatório"       # CA-262: faixa de 4 linhas, conteudo da linha 5 em diante
+    linhas = [str(ws.cell(row=i, column=1).value).strip() for i in range(5, ws.max_row + 1)
               if ws.cell(row=i, column=1).value]
-    assert len(linhas) == 3, linhas
     page.get_by_role("button", name="Entender este painel", exact=True).click()
     flat = texto_seu_painel(page)
-    for l in linhas:
-        assert re.sub(r"\s+", " ", l) in flat, f"linha do Excel sem igual na tela: {l!r}"
-    assert flat.count("Período:") == len(linhas)
+    do_painel = [l for l in linhas if re.sub(r"\s+", " ", l) in flat]    # CA-260: agora ha uma linha por parte visivel
+    assert len(do_painel) == 3, (do_painel, linhas)
+    assert flat.count("Período:") == len(do_painel)
 
 
 def test_CA29_sem_escolha_confirmada_nao_cria_planilha(page, tmp_path):
@@ -380,4 +379,4 @@ def test_CA29_sem_escolha_confirmada_nao_cria_planilha(page, tmp_path):
     dlg(page, JANELA).get_by_role("button", name="Cancelar", exact=True).click()
     page.wait_for_timeout(300)
     wb = abrir_xlsx(gerar_excel(page), tmp_path)
-    assert "Como ler este relatório" not in wb.sheetnames
+    assert wb.sheetnames[1] == "Como ler este relatório"      # CA-260: agora sempre presente (sem linha do painel escolhido)

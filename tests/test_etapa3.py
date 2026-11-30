@@ -317,7 +317,7 @@ def test_CA28_pedido_entra_no_resumo_e_retirado_sai(page, tmp_path):
     wb = abrir_xlsx(gerar_excel(page), tmp_path)
     assert wb.sheetnames[1] == "Como ler este relatório"
     ws = wb.worksheets[1]
-    linhas = [str(ws.cell(row=i, column=1).value) for i in range(2, ws.max_row + 1) if ws.cell(row=i, column=1).value]
+    linhas = [str(ws.cell(row=i, column=1).value) for i in range(5, ws.max_row + 1) if ws.cell(row=i, column=1).value]  # CA-262
     assert any("soma do campo Valor, separada por Região" in l for l in linhas), linhas
     # retirar um bloco em "O que acompanhar": some do resumo, o pedido continua
     page.get_by_text("Painel", exact=True).first.click()

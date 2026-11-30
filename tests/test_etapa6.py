@@ -201,7 +201,7 @@ def test_regra_de_ouro_com_blocos_escolhidos_aparece_e_nao_muda_a_tela(page, tmp
     edicao(page, False)
     assert ordem(page) == PADRAO
     wb = excel(page, tmp_path)
-    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Painel", "vendas"], wb.sheetnames
+    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Resumo", "Análises", "Painel", "vendas"], wb.sheetnames
     assert titulos_planilha(wb) == PADRAO
 
 
@@ -304,10 +304,10 @@ def test_CA61_criar_aba_e_mover_dois_blocos_para_ela(page, tmp_path):
     abrir_aba(page, "Reunião")
     assert ordem(page) == [TOTAL, REG]
     wb = excel(page, tmp_path)
-    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Painel", "Reunião", "vendas"], wb.sheetnames
+    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Resumo", "Análises", "Painel", "Reunião", "vendas"], wb.sheetnames
     assert titulos_planilha(wb, "Painel") == [VALOR]
     assert titulos_planilha(wb, "Reunião") == [TOTAL, REG]
-    assert wb["Reunião"]["A1"].value == "Reunião"
+    assert wb["Reunião"]["A2"].value == "Reunião"       # CA-262: A2 = nome da planilha
 
 
 def _com_reuniao(page):
@@ -663,7 +663,7 @@ def test_CA64_voltar_ao_padrao_com_confirmacao(page, tmp_path):
     edicao(page, False)
     assert nav(page).count() == 0 or not nav(page).is_visible()
     wb = excel(page, tmp_path)
-    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Painel", "vendas"]
+    assert wb.sheetnames == ["Capa", "Como ler este relatório", "Resumo", "Análises", "Painel", "vendas"]
     assert titulos_planilha(wb) == PADRAO
     b, cj = layout_do_backup(page)
     assert cj not in b.get("layout", {}), b.get("layout")             # S6
