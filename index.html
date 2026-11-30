@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-98uJbw7HgWIpXJ2iK6pwl0wesdxdRDgxkJ9iOcyCqrM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-diW5Q3mmGVjNlcFcpVKMt0WQ2BjpBR6nQK7n9ZIn2hI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -900,7 +900,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "11d069fa43";
+const VERSAO = "69f08e406c";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2292,27 +2292,149 @@ function nomeAba(wb, n) {   // M-1 (etapa 4): o ExcelJS recusa nome repetido sem
 const agoraTxt = () => { const d = new Date(); return z2(d.getDate()) + '/' + z2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); };
 // R-87: cada ponta vem do filtro quando ele a define; senão, da menor/maior data dos registros filtrados
 function periodoCapa(datas) { const pts = periodoPts(datas); return pts ? 'Registros de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : 'sem datas'; }
-function capa(wb, nomeRel, grupos) {
-  const ws = wb.addWorksheet('Capa', { views: [{ showGridLines: false }] }); ws.columns = [{ width: 26 }, { width: 44 }, { width: 22 }];
-  const tot = grupos.reduce((s, g) => s + g.lista.length, 0), datas = [];
-  grupos.forEach(g => { const cd = campoData(g.c); if (cd) g.lista.forEach(r => { if (r.v[cd]) datas.push(r.v[cd]); }); }); datas.sort();
-  ws.getCell('B2').value = 'Raio X do Relatório'; ws.getCell('B2').font = { size: 22, bold: true, color: { argb: 'FF0F2A4A' } };
-  ws.getCell('B3').value = ORG(); ws.getCell('B3').font = { size: 13, color: { argb: 'FF555555' } };
-  if (cfg.logo) try { const id = wb.addImage({ base64: cfg.logo, extension: 'png' }); ws.addImage(id, { tl: { col: 0.2, row: 1 }, ext: { width: 90, height: 60 } }); } catch (e) { /* logo ilegível: segue sem */ }
-  ws.getRow(5).values = ['Total de registros', 'Mais antigo', 'Mais novo']; ws.getRow(6).values = [tot, datas.length ? fmtData(datas[0]) : '—', datas.length ? fmtData(datas[datas.length - 1]) : '—'];
-  ws.getRow(5).font = { bold: true, color: { argb: 'FFFFFFFF' } }; ws.getRow(5).eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2A4A' } }; }); ws.getRow(6).font = { size: 14, bold: true }; ws.getRow(6).alignment = { horizontal: 'left' };
-  const info = [['Relatório', nomeRel], ['Período', periodoCapa(datas)], ['Filtros', filtrosResumo()], ['Gerado em', agoraTxt()]];
-  info.forEach((p, i) => { ws.getCell(8 + i, 1).value = p[0]; ws.getCell(8 + i, 1).font = { bold: true }; ws.getCell(8 + i, 2).value = cortaCelula(p[1]); });
+/* ---------- E4: Excel visual (9c.8, F-76): faixa no topo, cartões, tabelas zebradas, barra de dados. Sem fórmula, macro ou gráfico nativo ---------- */
+const XC = { esc: 'FF0F2A4A', dest: 'FF1F6FEB', cart: 'FFEEF3FB', zeb: 'FFF4F6FB', bor: 'FFDFE4EF', apag: 'FF5B6683', txt: 'FF1F2937', br: 'FFFFFFFF' };
+const xFill = a => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: a } });
+const xFio = { style: 'thin', color: { argb: XC.bor } }, xBordas = { top: xFio, left: xFio, bottom: xFio, right: xFio };
+const xAlt = (txt, larg, sz) => Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45));
+// texto pt-BR da tela -> { v, f, pct } (número com formato; percentual vira número com sinal %) ou { v: texto }; "0123" e rótulos com zero na frente seguem texto
+function xValor(t) {
+  const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace('−', '-'), m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(%?)$/.exec(s);
+  if (!m || /^0\d/.test(m[2])) return { v: cortaCelula(s) };
+  const d = m[3] ? m[3].length : 0, n = parseFloat(m[1] + m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+  return { v: n, f: m[4] ? (d ? '0.' + '0'.repeat(d) : '0') + '"%"' : d ? '#,##0.' + '0'.repeat(d) : '#,##0', pct: !!m[4], txt: s };
+}
+function xFolha(wb, nome, tab, larg) {
+  const ws = wb.addWorksheet(nome, { properties: { tabColor: { argb: tab } }, views: [{ showGridLines: false }] }); ws.columns = larg.map(width => ({ width }));
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  return { ws, larg, nc: larg.length, r: 5 };
+}
+const xLarg = (S, ate) => S.larg.slice(0, ate).reduce((a, x) => a + x, 0) || 20;
+// faixa do topo de toda planilha (menos a Capa): A1 relatório · área · cliente; A2 título sobre faixa escura; A3 período, filtros e hora; linha 4 vazia
+function xTopo(S, titulo, rel, per) {
+  const ws = S.ws, n = Math.max(S.nc, 2), larg = xLarg(S, n), a3 = 'Período: ' + per + ' · Filtros: ' + filtrosResumo() + ' · Gerado em: ' + agoraTxt();
+  const c1 = ws.getCell('A1'); c1.value = cortaCelula([rel, ORG()].filter(Boolean).join(' · ')); c1.font = { size: 9, color: { argb: XC.dest } }; c1.alignment = { wrapText: true, vertical: 'middle' };
+  const c2 = ws.getCell('A2'); c2.value = cortaCelula(primitivo(titulo)); c2.font = { size: 14, bold: true, color: { argb: XC.br } }; c2.alignment = { vertical: 'middle', wrapText: true };
+  for (let k = 1; k <= n; k++) ws.getCell(2, k).fill = xFill(XC.esc);
+  const c3 = ws.getCell('A3'); c3.value = cortaCelula(a3); c3.font = { size: 9, italic: true, color: { argb: XC.apag } }; c3.alignment = { wrapText: true, vertical: 'middle' };
+  [1, 2, 3].forEach(r => ws.mergeCells(r, 1, r, n));
+  ws.getRow(1).height = xAlt(c1.value, larg, 9); ws.getRow(2).height = Math.max(26, xAlt(titulo, larg, 14)); ws.getRow(3).height = xAlt(a3, larg, 9);
+}
+// período curto das planilhas ("01/10/2026 a 31/10/2026" ou "sem datas") para os grupos dados
+function xPeriodo(grupos) {
+  const datas = []; grupos.forEach(g => { const cd = campoData(g.c); if (cd) g.lista.forEach(r => { if (r.v[cd]) datas.push(r.v[cd]); }); }); datas.sort();
+  const pts = periodoPts(datas); return { datas, curto: pts ? fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : 'sem datas' };
+}
+function xTexto(S, txt, o) {
+  o = o || {}; const ws = S.ws, r = S.r++, ate = o.ate || S.nc, c = ws.getCell(r, 1);
+  c.value = cortaCelula(primitivo(txt)); c.font = { size: o.sz || 11, bold: !!o.b, italic: !!o.i, color: { argb: o.cor || XC.txt } }; c.alignment = { wrapText: true, vertical: 'top' };
+  if (ate > 1) { ws.mergeCells(r, 1, r, ate); ws.getRow(r).height = xAlt(txt, xLarg(S, ate), o.sz || 11); }
+}
+const xTitulo = (S, txt) => xTexto(S, txt, { b: true, sz: 13, cor: XC.esc });
+function xCartoes(S, cards) {
+  const ws = S.ws, por = Math.min(S.nc, 5);
+  for (let i = 0; i < cards.length; i += por) {
+    const grp = cards.slice(i, i + por), r = S.r, comSub = grp.some(k => k.subs.length); let hs = 15;
+    grp.forEach((k, j) => {
+      const a = ws.getCell(r, 1 + j), b = ws.getCell(r + 1, 1 + j), x = k.val;
+      a.value = cortaCelula(primitivo(k.rot)); a.font = { size: 9, color: { argb: XC.apag } }; a.fill = xFill(XC.cart); a.border = { top: { style: 'medium', color: { argb: XC.dest } } }; a.alignment = { wrapText: true, vertical: 'top' };
+      b.value = x.v; if (x.f) b.numFmt = x.f; b.font = { size: 16, bold: true, color: { argb: x.pct ? XC.dest : XC.esc } }; b.fill = xFill(XC.cart); b.alignment = { horizontal: 'left', vertical: 'middle' };
+      if (comSub) { const c = ws.getCell(r + 2, 1 + j); c.value = cortaCelula(k.subs.join('\n')); c.font = { size: 8, italic: true, color: { argb: XC.apag } }; c.fill = xFill(XC.cart); c.alignment = { wrapText: true, vertical: 'top' }; hs = Math.max(hs, xAlt(k.subs.join('\n'), S.larg[j] || 20, 8)); }
+    });
+    ws.getRow(r + 1).height = 26; if (comSub) ws.getRow(r + 2).height = hs;
+    S.r += comSub ? 4 : 3;
+  }
+}
+const xBarraCF = (ws, ref) => ws.addConditionalFormatting({ ref, rules: [{ type: 'dataBar', gradient: false, border: false, minLength: 0, maxLength: 100, cfvo: [{ type: 'num', value: 0 }, { type: 'max' }], color: { argb: XC.dest } }] });
+// tabela de texto da tela (cabeçalho + linhas de texto pt-BR); com `o.barra` (índice da coluna com o número) ganha a coluna Barra (número com formato ;;; + barra de dados)
+function xTabela(S, cab, linhas, o) {
+  o = o || {}; const ws = S.ws, nb = o.barra != null && cab.length > o.barra, r0 = S.r, hdr = cab.concat(nb ? ['Barra'] : []);
+  hdr.forEach((h, j) => { const c = ws.getCell(r0, 1 + j); c.value = cortaCelula(primitivo(h)); c.font = { size: 10, bold: true, color: { argb: XC.br } }; c.fill = xFill(XC.dest); c.border = xBordas; c.alignment = { vertical: 'middle', wrapText: true }; });
+  linhas.forEach((l, i) => {
+    const r = r0 + 1 + i; let n = 0;
+    cab.forEach((_, j) => {
+      const c = ws.getCell(r, 1 + j), x = j === 0 ? { v: cortaCelula(primitivo(l[0])) } : xValor(l[j]);
+      c.value = x.v; if (x.f) c.numFmt = x.f; if (nb && j === o.barra && typeof x.v === 'number') n = x.v; c.border = xBordas; if (i % 2) c.fill = xFill(XC.zeb); c.alignment = { vertical: 'top', wrapText: typeof x.v === 'string' };
+    });
+    if (nb) { const c = ws.getCell(r, 1 + cab.length); c.value = n; c.numFmt = ';;;'; c.border = xBordas; if (i % 2) c.fill = xFill(XC.zeb); }
+  });
+  if (nb && linhas.length) { const L = ws.getColumn(1 + cab.length).letter; xBarraCF(ws, L + (r0 + 1) + ':' + L + (r0 + linhas.length)); }
+  S.r = r0 + linhas.length + 2;
+}
+// converte o que a tela desenhou numa parte (DOM, só texto) em linhas do Excel: frases, cartões, tabelas; gráfico vira tabela + barra de dados
+function xNos(S, nos, d) {
+  const lista = [].concat(nos).flat(Infinity).filter(n => n && n.nodeType === 1), temTab = lista.some(n => n.tagName === 'TABLE' || n.querySelector('table'));
+  const barra = d.id === 'entrou' || /^conc:/.test(d.id) ? 1 : null, tx = n => n.textContent.replace(/\s+/g, ' ').trim();
+  const tab = t => xTabela(S, [...t.querySelectorAll('thead th')].map(tx), [...t.querySelectorAll('tbody tr')].map(r => [...r.cells].map(tx)), { barra });
+  const walk = n => {
+    const t = n.tagName, cl = n.classList;
+    if (t === 'TABLE') return tab(n);
+    if (cl.contains('tw')) return n.querySelectorAll('table').forEach(tab);
+    if (cl.contains('achados')) return [...n.children].forEach(li => { const b = li.querySelector('b'), ps = [...li.querySelectorAll('p')]; if (b) xTexto(S, tx(b), { b: true }); ps.forEach(p => xTexto(S, tx(p), p.classList.contains('muted') ? { i: true, cor: XC.apag, sz: 10 } : {})); S.r++; });
+    if (t === 'OL' || t === 'UL') return [...n.children].forEach(li => xTexto(S, tx(li)));
+    if (cl.contains('relNums')) return xCartoes(S, [...n.children].map(k => { const v = xValor(tx(k.querySelector('b'))); return { rot: tx(k.querySelector('span')), val: v.pct ? { v: v.txt, pct: true } : v, subs: [...k.querySelectorAll('small')].map(tx).filter(Boolean) }; }));
+    if (cl.contains('bars')) { if (temTab) return; return xTabela(S, ['Categoria', 'Valor'], [...n.querySelectorAll('.bar')].map(b => [tx(b.querySelector('span')), tx(b.querySelector('b'))]), { barra: 1 }); }
+    if (t === 'P') { const txt = tx(n); return txt && xTexto(S, txt, cl.contains('muted') ? { i: true, cor: XC.apag, sz: 10 } : {}); }
+    if (t === 'H4') return xTexto(S, tx(n), { b: true, sz: 12, cor: XC.esc });
+    if (t === 'DIV' && cl.contains('card')) { if (n.hasAttribute('data-forma') && temTab) return; return [...n.children].forEach(walk); }
+    // o resto (SVG, linhas, áreas, seletores) é só desenho: o que ele mostra já está na tabela
+  };
+  lista.forEach(walk);
+}
+// Resumo e Análises de um relatório (9c.8): as mesmas partes visíveis, títulos e observações editados, na ordem da tela
+function xRelatorio(wb, g, multi) {
+  const c = g.c, L = g.lista, defs = relDefs(c, L), ordem = relOrdem(c, defs), cfg1 = d => relCfg(c, d.id), vis = ordem.filter(d => !cfg1(d).oculto), tit = d => cfg1(d).titulo || d.tit;
+  const suf = multi ? ' - ' + c : '', per = xPeriodo([g]).curto;
+  const R = xFolha(wb, nomeAba(wb, 'Resumo' + suf), XC.dest, [26, 26, 26, 26, 26]), A = xFolha(wb, nomeAba(wb, 'Análises' + suf), XC.dest, [34, 22, 22, 22, 26, 22]);
+  vis.forEach(d => {
+    if (d.id === 'painel' || d.id === 'reg') return;
+    const S = ['resumo', 'numeros', 'achados'].indexOf(d.id) >= 0 ? R : A, cf = cfg1(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
+    xTitulo(S, tit(d)); xTexto(S, cf.obs || d.frase, { i: true, cor: XC.apag, sz: 10 });
+    if (cf.obs && cf.n !== doConj(c).length) xTexto(S, 'Texto editado por você: confira se os números ainda valem.', { i: true, cor: XC.apag, sz: 10 });
+    xNos(S, d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), d); S.r++;
+  });
+  xTopo(R, R.ws.name, c, per); xTopo(A, A.ws.name, c, per);
+}
+const relComoTexto = (d, tit, per, fl) => tit(d) + ' — ' + d.frase.replace(/\.$/, '') + '. Período: ' + per + '. ' + cap(fl === 'sem filtros' ? 'Sem filtros' : 'Filtros: ' + fl) + '.';
+const relPerTela = datas => datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
+const painelVisivel = c => !(blocosEscolhidos(c).length && relCfg(c, 'painel').oculto);   // sem escolha confirmada o Painel padrão continua (CA-46/49); com a parte "Do seu painel" escondida, some (CA-268)
+const xFraseAba = (nome, paineis) => nome === 'Como ler este relatório' ? 'Como cada parte foi calculada.' : /^Resumo/.test(nome) ? 'As frases principais, os números principais e o que o Raio X encontrou.' : /^Análises/.test(nome) ? 'As partes do relatório, com tabelas e barras.' : paineis.indexOf(nome) >= 0 ? 'Os indicadores que você escolheu no painel.' : 'A lista dos registros considerados.';
+// Capa: criada primeiro (fica na frente) e preenchida no fim, quando as outras planilhas já existem
+function capaCria(wb) { return xFolha(wb, 'Capa', XC.esc, [30, 60, 14, 14, 14, 14]); }
+function capa(wb, S, grupos, paineis) {
+  const ws = S.ws, nomes = grupos.map(g => g.c), g0 = grupos.length === 1 ? relG[nomes[0]] : null, titulo = (g0 && g0.titulo) || 'Relatório ' + nomes.join(', '), { datas } = xPeriodo(grupos);
   ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }; ws.headerFooter.oddFooter = '&LRaio X do Relatório&RPágina &P de &N';
+  const c1 = ws.getCell('A1'); c1.value = ORG(); c1.font = { size: 9, color: { argb: XC.dest } };
+  const c2 = ws.getCell('A2'); c2.value = cortaCelula(titulo); c2.font = { size: 20, bold: true, color: { argb: XC.br } }; c2.alignment = { vertical: 'middle' };
+  const c3 = ws.getCell('A3'); c3.value = periodoCapa(datas); c3.font = { size: 11, color: { argb: XC.br } }; c3.alignment = { vertical: 'middle' };
+  for (let k = 1; k <= 6; k++) { ws.getCell(2, k).fill = xFill(XC.esc); ws.getCell(3, k).fill = xFill(XC.esc); }
+  ws.mergeCells('A2:F2'); ws.mergeCells('A3:F3'); ws.getRow(2).height = 36; ws.getRow(3).height = 20;
+  const fonte = grupos.map(g => g.c + ' (' + fmtI(g.lista.length) + ' registros)').join('; ');
+  [['Período', periodoCapa(datas)], ['Filtros', filtrosResumo()], ['Gerado em', agoraTxt()], ['Fonte', fonte]].forEach((p, i) => {
+    const a = ws.getCell(5 + i, 1), b = ws.getCell(5 + i, 2); a.value = p[0]; a.font = { bold: true, color: { argb: XC.esc } }; b.value = cortaCelula(p[1]); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
+    a.border = b.border = { bottom: xFio };
+  });
+  const h = ws.getCell(10, 1); h.value = 'O que tem neste arquivo'; h.font = { size: 13, bold: true, color: { argb: XC.esc } };
+  wb.worksheets.filter(w => w.name !== 'Capa').forEach((w, i) => {
+    const a = ws.getCell(11 + i, 1), b = ws.getCell(11 + i, 2);
+    a.value = { text: w.name, hyperlink: "#'" + w.name + "'!A1" }; a.font = { color: { argb: XC.dest }, underline: true }; b.value = xFraseAba(w.name, paineis); b.alignment = { wrapText: true, vertical: 'top' }; a.alignment = { vertical: 'top' };
+    a.border = b.border = { bottom: xFio };
+  });
+  if (cfg.logo) try { const id = wb.addImage({ base64: cfg.logo, extension: 'png' }); ws.addImage(id, { tl: { col: 2.2, row: 4.2 }, ext: { width: 90, height: 60 } }); } catch (e) { /* logo ilegível: segue sem */ }
 }
 const cortaCelula = v => typeof v === 'string' && v.length > 32000 ? v.slice(0, 32000) : v;   // B-3: limite do Excel é 32.767 caracteres por célula
+// "Como ler este relatório" (item 13): sempre; uma linha por parte visível (e as linhas do painel escolhido); coluna A de largura 110 com quebra de texto
 function comoLer(wb, grupos) {
-  const itens = []; grupos.forEach(g => { const bl = blocosPainel(g.c); if (bl.length) resumoBlocos(g.c, bl, g.lista).forEach(x => itens.push(grupos.length > 1 && grupos.filter(h => blocosPainel(h.c).length).length > 1 ? '[' + g.c + '] ' + x.texto : x.texto)); });
-  if (!itens.length) return;   // sem escolha confirmada a planilha não é criada
-  const ws = wb.addWorksheet('Como ler este relatório'); ws.columns = [{ width: 120 }];
-  ws.getCell('A1').value = 'Seu painel'; ws.getCell('A1').font = { size: 16, bold: true, color: { argb: 'FF0F2A4A' } };
-  itens.forEach((t, i) => { const c = ws.getCell(2 + i, 1); c.value = cortaCelula(primitivo(t)); c.alignment = { wrapText: true, vertical: 'top' }; });
-  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  const S = xFolha(wb, 'Como ler este relatório', XC.dest, [110, 3]), multi = grupos.length > 1, ws = S.ws, pn = [];
+  grupos.forEach(g => {
+    const c = g.c, defs = relDefs(c, g.lista), ordem = relOrdem(c, defs).filter(d => !relCfg(c, d.id).oculto), tit = d => relCfg(c, d.id).titulo || d.tit, cd = campoData(c);
+    const datas = cd ? g.lista.map(r => r.v[cd]).filter(Boolean).sort() : [], per = relPerTela(datas), fl = filtrosResumo();
+    ordem.forEach(d => xTexto(S, (multi ? '[' + c + '] ' : '') + relComoTexto(d, tit, per, fl), { ate: 1 }));
+    const bl = blocosPainel(c); if (bl.length) resumoBlocos(c, bl, g.lista).forEach(x => pn.push((multi ? '[' + c + '] ' : '') + x.texto));
+  });
+  if (pn.length) { S.r++; xTexto(S, 'Indicadores do painel que você escolheu', { ate: 1, b: true, sz: 13, cor: XC.esc }); pn.forEach(t => xTexto(S, t, { ate: 1 })); }
+  xTopo(S, 'Como ler este relatório', grupos.map(g => g.c).join(', '), xPeriodo(grupos).curto);
+  ws.getRow(1).height = 16; ws.getRow(3).height = 16;
 }
 const primitivoXL = x => cortaCelula(primitivo(x));
 function celulaReg(k, r) {
@@ -2378,42 +2500,63 @@ function abasPainelXl(c, L) {
   return [{ nome: 'Painel', escondida: false, blocos: bl.concat(blocosMeus(c).map(b => Object.assign(xlBloco(b, c, L), { meu: true }))) }];
 }
 window.__abasPainel = nome => { const c = achaConj(nome); return c && conjs[c] ? JSON.parse(JSON.stringify(abasPainelXl(c, filtrar(c)).filter(a => !a.escondida).map(a => ({ nome: a.nome, blocos: a.blocos.map(b => b.titulo) })))) : []; };
-function abaPainel(wb, nomeFinal, c, ab, L, campos, semReg) {
-  const ws = wb.addWorksheet(nomeFinal); ws.columns = [{ width: 38 }, { width: 22 }, { width: 26 }, { width: 22 }];
+// registros: data só com dia = dd/mm/yyyy; com hora em algum registro = dd/mm/yyyy hh:mm (nunca 00:00 inventado); número = #,##0.00
+const xHora = (k, vals) => k.t === 'data' && vals.some(v => typeof v === 'string' && v.length > 10 && v.slice(11, 16) !== '00:00');
+function xRegCel(cl, k, x, hora) {
+  cl.value = x; if (x instanceof Date) cl.numFmt = hora ? 'dd/mm/yyyy hh:mm' : 'dd/mm/yyyy'; else if (typeof x === 'number' && k.t === 'numero') cl.numFmt = '#,##0.00';
+}
+function abaPainel(wb, nomeFinal, c, ab, L, campos, semReg, per) {
+  const S = xFolha(wb, nomeFinal, XC.dest, [38, 22, 26, 22]), ws = S.ws; ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
   const put = (row, col, v) => { const cl = ws.getCell(row, col); if (v && typeof v === 'object' && !(v instanceof Date)) { cl.value = isFinite(v.n) ? v.n : '—'; cl.numFmt = v.f; } else cl.value = primitivoXL(v); return cl; };
-  const neg = cl => { cl.font = { bold: true }; return cl; };
-  ws.getCell('A1').value = primitivoXL(ab.nome); ws.getCell('A1').font = { size: 16, bold: true, color: { argb: 'FF0F2A4A' } }; ws.getCell('A2').value = primitivoXL('Relatório: ' + c);
-  let r = 4, meuFeito = false;
+  const neg = cl => { cl.font = { bold: true, size: 12, color: { argb: XC.esc } }; return cl; };
+  const cab = cl => { cl.font = { size: 10, bold: true, color: { argb: XC.br } }; cl.fill = xFill(XC.dest); cl.border = xBordas; cl.alignment = { vertical: 'middle', wrapText: true }; };
+  const corpo = (cl, i) => { cl.border = xBordas; if (i % 2) cl.fill = xFill(XC.zeb); };
+  let r = 5, meuFeito = false;
   ab.blocos.forEach(b => {
     if (b.meu && !meuFeito) { meuFeito = true; neg(put(r++, 1, 'Meus indicadores')); }
     neg(put(r++, 1, b.titulo));
     if (b.aviso != null && !b.rot && !b.linhas) { put(r++, 1, b.aviso); }
-    if (b.rot) { b.rot.forEach((x, i) => neg(put(r, 1 + i, x))); r++; b.val.forEach((x, i) => put(r, 1 + i, x)); r++; }
+    if (b.rot) {
+      b.rot.forEach((x, i) => { const a = put(r, 1 + i, x), v = put(r + 1, 1 + i, b.val[i]), pct = typeof b.val[i] === 'string' && /%$/.test(b.val[i]);
+        a.font = { size: 9, color: { argb: XC.apag } }; a.fill = xFill(XC.cart); a.border = { top: { style: 'medium', color: { argb: XC.dest } } }; a.alignment = { wrapText: true, vertical: 'top' };
+        v.font = { size: 16, bold: true, color: { argb: pct ? XC.dest : XC.esc } }; v.fill = xFill(XC.cart); v.alignment = { horizontal: 'left', vertical: 'middle' }; });
+      ws.getRow(r + 1).height = 26; r += 2;
+    }
     if (b.linhas) {
-      ['Categoria', 'Valor', 'Barra'].forEach((x, i) => neg(put(r, 1 + i, x))); r++;
-      const mx = Math.max(0, ...b.linhas.map(x => Math.abs(x[2])));
-      b.linhas.forEach(([n, v, q]) => { put(r, 1, n); put(r, 2, v); const w = q === 0 || !mx ? 0 : Math.max(1, Math.round(20 * Math.abs(q) / mx)); if (w) put(r, 3, '\u2588'.repeat(w)); r++; });
+      ['Categoria', 'Valor', 'Barra'].forEach((x, i) => cab(put(r, 1 + i, x))); const r1 = ++r;
+      b.linhas.forEach(([n, v, q], i) => { corpo(put(r, 1, n), i); corpo(put(r, 2, v), i); const cb = put(r, 3, Number.isFinite(q) ? q : 0); cb.numFmt = ';;;'; corpo(cb, i); r++; });
+      if (b.linhas.length) xBarraCF(ws, 'C' + r1 + ':C' + (r - 1));
     }
     r++;
   });
-  if (!semReg) fimReg(); function fimReg() {
-  neg(put(r++, 1, 'Registros')); const cd = campoData(c);
-  campos.forEach((k, i) => neg(put(r, 1 + i, k.n))); r++;
-  L.slice().sort((a, b2) => cd ? (b2.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b2.codigo, 'pt', { numeric: true })).forEach(x => {
-    campos.forEach((k, i) => { const v = celulaReg(k, x), cl = ws.getCell(r, 1 + i); cl.value = v; if (v instanceof Date) cl.numFmt = 'dd/mm/yyyy hh:mm'; }); r++;
-  });
+  if (!semReg) {
+    neg(put(r++, 1, 'Registros')); const cd = campoData(c);
+    campos.forEach((k, i) => { cab(put(r, 1 + i, k.n)); if (i >= 4) ws.getColumn(1 + i).width = 18; }); r++;
+    const horas = campos.map(k => xHora(k, L.map(x => x.v[k.n])));
+    L.slice().sort((a, b2) => cd ? (b2.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b2.codigo, 'pt', { numeric: true })).forEach((x, n) => {
+      campos.forEach((k, i) => { const cl = ws.getCell(r, 1 + i); xRegCel(cl, k, celulaReg(k, x), horas[i]); corpo(cl, n); }); r++;
+    });
+    S.nc = Math.max(S.nc, campos.length);
   }
-  ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  xTopo(S, nomeFinal, c, per);
 }
-function abasDoArquivo(wb, grupos) { grupos.forEach(g => abasPainelXl(g.c, g.lista).filter(a => !a.escondida).forEach((a, ix) => abaPainel(wb, nomeAba(wb, grupos.length > 1 ? a.nome + ' - ' + g.c : a.nome), g.c, a, g.lista, g.campos, ix > 0))); }
-function aba(wb, nome, campos, linhas, comRel) {
-  const ws = wb.addWorksheet(nomeAba(wb, nome)), cols = (comRel ? [{ n: 'Relatório', t: 'texto' }] : []).concat(campos);
-  ws.addRow(cols.map(c => primitivoXL(c.n))); const h = ws.getRow(1); h.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2A4A' } }; });
-  linhas.forEach(({ r, c }) => ws.addRow(cols.map((k, i) => {
-    if (comRel && i === 0) return primitivoXL(c); return celulaReg(k, r); })));
-  cols.forEach((k, i) => { const col = ws.getColumn(i + 1); let w = k.n.length; ws.eachRow({ includeEmpty: false }, (row, n) => { if (n < 400) { const x = row.getCell(i + 1).value; w = Math.max(w, x instanceof Date ? 16 : String(x == null ? '' : x).length); } }); col.width = Math.min(60, w + 3); if (k.t === 'data') col.numFmt = 'dd/mm/yyyy hh:mm'; });
-  ws.views = [{ state: 'frozen', ySplit: 1 }]; if (cols.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
-  ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' }; ws.headerFooter.oddFooter = '&L' + (ORG() || 'Raio X do Relatório').replace(/&/g, '&&') + '&CPágina &P de &N&R&D';
+// planilhas de painel (só com a parte "Do seu painel" visível); devolve os nomes criados
+function abasDoArquivo(wb, grupos) {
+  const nomes = [];
+  grupos.forEach(g => { if (!painelVisivel(g.c)) return; const per = xPeriodo([g]).curto;
+    abasPainelXl(g.c, g.lista).filter(a => !a.escondida).forEach((a, ix) => { const n = nomeAba(wb, grupos.length > 1 ? a.nome + ' - ' + g.c : a.nome); nomes.push(n); abaPainel(wb, n, g.c, a, g.lista, g.campos, ix > 0, per); }); });
+  return nomes;
+}
+function aba(wb, nome, campos, linhas, comRel, grupos) {
+  const cols = (comRel ? [{ n: 'Relatório', t: 'texto' }] : []).concat(campos), nomeF = nomeAba(wb, nome), cel = (r, c, k, i) => comRel && i === 0 ? primitivoXL(c) : celulaReg(k, r);
+  const horas = cols.map((k, i) => xHora(k, linhas.map(({ r }) => r.v[k.n]))), larg = cols.map((k, i) => { let w = k.n.length; for (let j = 0; j < Math.min(linhas.length, 400); j++) { const x = cel(linhas[j].r, linhas[j].c, k, i); w = Math.max(w, x instanceof Date ? 16 : String(x == null ? '' : x).length); } return Math.min(60, Math.max(10, w + 3)); });
+  const S = xFolha(wb, nomeF, XC.apag, larg.length ? larg : [20]), ws = S.ws; ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '5:5' };
+  cols.forEach((k, j) => { const c = ws.getCell(5, 1 + j); c.value = primitivoXL(k.n); c.font = { size: 10, bold: true, color: { argb: XC.br } }; c.fill = xFill(XC.dest); c.border = xBordas; c.alignment = { vertical: 'middle', wrapText: true }; });
+  ws.getRow(5).height = 20;
+  linhas.forEach(({ r, c }, i) => { const row = ws.getRow(6 + i); cols.forEach((k, j) => { const cl = row.getCell(1 + j); xRegCel(cl, k, cel(r, c, k, j), horas[j]); cl.border = xBordas; if (i % 2) cl.fill = xFill(XC.zeb); }); });
+  ws.views = [{ state: 'frozen', ySplit: 5, showGridLines: false }]; if (cols.length) ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + linhas.length, column: cols.length } };
+  ws.headerFooter.oddFooter = '&L' + (ORG() || 'Raio X do Relatório').replace(/&/g, '&&') + '&CPágina &P de &N&R&D';
+  xTopo(S, nomeF, grupos.map(g => g.c).join(', '), xPeriodo(grupos).curto);
 }
 async function gerarExcel() {
   const msg = $('#xMsg');
@@ -2424,12 +2567,14 @@ async function gerarExcel() {
   try {
     const novo = () => { const wb = new ExcelJS.Workbook(); wb.creator = 'Raio X do Relatório'; wb.title = 'Raio X do Relatório' + (ORG() ? ' · ' + ORG() : ''); wb.created = new Date(); return wb; };
     const grava = async (wb, nome) => baixar(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'RaioX_' + slug(nome) + '_' + data + '.xlsx');
-    if (fm === 'sep') { for (const g of grupos) { const wb = novo(); capa(wb, g.c, [g]); comoLer(wb, [g]); abasDoArquivo(wb, [g]); aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c }))); await grava(wb, g.c); await new Promise(r => setTimeout(r, 300)); } }
+    // ordem (9c.8): Capa, Como ler, Resumo/Análises de cada relatório, painéis, registros; a Capa é preenchida no fim
+    const frente = (wb, gs) => { const S = capaCria(wb); comoLer(wb, gs); gs.forEach(g => xRelatorio(wb, g, gs.length > 1)); return { S, paineis: abasDoArquivo(wb, gs) }; };
+    if (fm === 'sep') { for (const g of grupos) { const wb = novo(), f = frente(wb, [g]); aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]); capa(wb, f.S, [g], f.paineis); await grava(wb, g.c); await new Promise(r => setTimeout(r, 300)); } }
     else {
-      const nome = grupos.length === 1 ? grupos[0].c : 'Tudo', wb = novo(); capa(wb, nome, grupos); comoLer(wb, grupos); abasDoArquivo(wb, grupos);
-      if (fm === 'tudo') { const u = []; grupos.forEach(g => g.campos.forEach(k => { if (!u.some(x => x.n === k.n)) u.push({ n: k.n, t: k.t === 'codigo' ? 'texto' : k.t }); })); aba(wb, 'Tudo', u, grupos.flatMap(g => g.lista.map(r => ({ r: { codigo: r.codigo, v: Object.assign({ [camposDe(g.c, 'codigo')[0].n]: r.codigo }, r.v) }, c: g.c }))), true); }
-      else grupos.forEach(g => aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c }))));
-      await grava(wb, nome);
+      const nome = grupos.length === 1 ? grupos[0].c : 'Tudo', wb = novo(), f = frente(wb, grupos);
+      if (fm === 'tudo') { const u = []; grupos.forEach(g => g.campos.forEach(k => { if (!u.some(x => x.n === k.n)) u.push({ n: k.n, t: k.t === 'codigo' ? 'texto' : k.t }); })); aba(wb, 'Tudo', u, grupos.flatMap(g => g.lista.map(r => ({ r: { codigo: r.codigo, v: Object.assign({ [camposDe(g.c, 'codigo')[0].n]: r.codigo }, r.v) }, c: g.c }))), true, grupos); }
+      else grupos.forEach(g => aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]));
+      capa(wb, f.S, grupos, f.paineis); await grava(wb, nome);
     }
     msg.textContent = 'Excel gerado.';
   } catch (e) { msg.textContent = 'Não consegui gerar o Excel: ' + e.message; }
@@ -2678,7 +2823,7 @@ function renderRel() {
   const fl = filtrosResumo(), per = datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
   corpo.append(el('section', { class: 'relParte', id: 'rel-como', 'aria-label': 'Como ler este relatório' }, el('h3', { text: 'Como ler este relatório' }),
     botaoInfo('Como ler este relatório', { oque: 'Diz, parte por parte, de onde vem cada número deste relatório.', como: 'Leia a lista.', ex: '' }),
-    el('ul', null, naLista.map(d => el('li', { text: tit(d) + ' — ' + d.frase.replace(/\.$/, '') + '. Período: ' + per + '. ' + cap(fl === 'sem filtros' ? 'Sem filtros' : 'Filtros: ' + fl) + '.' })))));
+    el('ul', null, naLista.map(d => el('li', { text: relComoTexto(d, tit, per, fl) })))));
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
