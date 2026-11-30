@@ -63,3 +63,15 @@ Observação (não é achado): `Core.cerebro.aprender` ainda não é chamado pel
 | Senha fora da URL | Não há senha. |
 | Dublês (5.5) | Não se aplica (projeto sem dublês; dados de teste fictícios em `tests/`). Nenhuma IA paga ou serviço externo. |
 | Visão do atacante | A entrada hostil é o arquivo do cliente (ok: palavra de célula não entra) e o backup adulterado (ok contra poluição; M-5 trava a aba). Entre "usuários": o app não tem contas; a separação por cliente é só por nome (M-6, B-8). |
+
+## Correções (F-107)
+
+Feitas em 30/11/2026, testes primeiro (`tests/test_f107.py`, 28 casos; falhavam 17 antes, passam todos depois). Decisões no POP: D-119 a D-122.
+
+| Achado | Correção | Teste |
+|---|---|---|
+| M-5 | `itemLimpo`: mais de 8 pistas recusa antes de filtrar; `Set` no lugar de `indexOf`; só os últimos 200 `arquivos` são olhados; `usoLimpo` lê no máximo 1000 itens de `regras`/`candidatas`. 40 mil marcas e 100 mil candidatas validam em bem menos de 1 s | `test_M5_*` |
+| M-6 | `IDB.memClear()` (loja `memoria` inteira) em Apagar todos os dados, Apagar o que aprendeu e Restaurar > Substituir | `test_M6_*` |
+| B-8 | Nome de cliente sem memória começa vazio; a do anterior continua guardada sob o nome dele (⚖️ D-120, muda D-113) | `test_B8_*` |
+| B-9 | `CARA_REGRA` e `PISTA_*` só no formato que o cérebro gera; `Core.memoria.salvar` grava antes de trocar a memória em uso; os botões de apagar e o Substituir avisam na tela se a gravação falha | `test_B9_*` |
+| B-7 | Só registro: D-122 (risco aceito; sai com Apagar, que agora vale para todos) | n/a |

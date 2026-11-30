@@ -1952,7 +1952,8 @@ var Core = (function () {
     // regra/candidata = { parte, pistas: ['rot:x'|'raiz:y', ...], cara: 'ano:recente'|'cara:data'..., conceito, arquivos: [marcas], acertos, correcoes, estado }
     // Tudo JSON puro. Marca de arquivo = código curto do nome (o nome do arquivo não é guardado). Entrada de fora (backup) passa por usoLimpo.
     var PASSO_USO = 6, USO_MAX_PISTAS = 5000, USO_MAX_REGRAS = 200, USO_MAX_MARCAS = 200, FIRME_COM = 6, NASCE_COM = 3;
-    var PISTA_USO = /^(rot|raiz|viz|vizraiz):\S{1,60}$/, PISTA_REGRA = /^(rot|raiz):\S{1,60}$/, CARA_REGRA = /^(ano|cara):\S{1,40}$/;
+    var PISTA_USO = /^(rot|raiz|viz|vizraiz):[a-z0-9_]{1,60}$/, PISTA_REGRA = /^(rot|raiz):[a-z0-9_]{1,60}$/, CARA_REGRA = /^(ano:(recente|decadas_atras)|cara:[A-Za-z_]{1,20})$/;   // F-107 (B-9): só o formato que o cérebro gera
+    var USO_LE_ITENS = 1000;   // F-107 (M-5): quantos itens de regras/candidatas se lê de um backup (o resto é ignorado antes de qualquer custo)
     function usoVazio() { return { versao: 1, tipo: {}, data: {}, regras: [], candidatas: [], respostas: 0 }; }
     function inteiro(x, max) { return typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max ? x : 0; }
     function conhecidosDe(parte) { var lv = livro(); return parte === 'tipo' ? lv.TIPOS : lv.PAPEIS; }
@@ -1963,9 +1964,10 @@ var Core = (function () {
     }
     function itemLimpo(r, comEstado) {
       if (!ehObj(r) || (r.parte !== 'tipo' && r.parte !== 'data') || !Array.isArray(r.pistas) || typeof r.cara !== 'string' || !CARA_REGRA.test(r.cara)) return null;
-      var pistas = r.pistas.filter(function (f, i, a) { return typeof f === 'string' && PISTA_REGRA.test(f) && a.indexOf(f) === i; }).slice(0, 8).sort();
+      if (r.pistas.length > 8) return null;   // F-107 (M-5): recusa antes de qualquer filtro (era custo quadrático)
+      var vp = new Set(), pistas = r.pistas.filter(function (f) { if (typeof f !== 'string' || !PISTA_REGRA.test(f) || vp.has(f)) return false; vp.add(f); return true; }).sort();
       if (!pistas.length || pistas.length !== r.pistas.length || conhecidosDe(r.parte).indexOf(r.conceito) < 0) return null;
-      var marcas = Array.isArray(r.arquivos) ? r.arquivos.filter(function (m, i, a) { return typeof m === 'string' && /^[0-9a-f]{1,16}$/.test(m) && a.indexOf(m) === i; }).slice(-USO_MAX_MARCAS) : [];
+      var vm = new Set(), marcas = Array.isArray(r.arquivos) ? r.arquivos.slice(-USO_MAX_MARCAS).filter(function (m) { if (typeof m !== 'string' || !/^[0-9a-f]{1,16}$/.test(m) || vm.has(m)) return false; vm.add(m); return true; }) : [];
       var o = { parte: r.parte, pistas: pistas, cara: r.cara, conceito: r.conceito, arquivos: marcas };
       if (comEstado) { o.acertos = inteiro(r.acertos, 1e6); o.correcoes = Math.min(inteiro(r.correcoes, 1e6), 2); o.estado = r.estado === 'firme' ? 'firme' : 'provisória'; }
       return o;
@@ -1988,12 +1990,12 @@ var Core = (function () {
         });
       });
       var vistos = {};
-      (Array.isArray(u.regras) ? u.regras : []).forEach(function (r) {
+      (Array.isArray(u.regras) ? u.regras.slice(0, USO_LE_ITENS) : []).forEach(function (r) {
         var x = itemLimpo(r, true);
         if (!x || o.regras.length >= USO_MAX_REGRAS || vistos[idRegra(x)]) return;
         vistos[idRegra(x)] = 1; o.regras.push(x);
       });
-      (Array.isArray(u.candidatas) ? u.candidatas : []).forEach(function (r) {
+      (Array.isArray(u.candidatas) ? u.candidatas.slice(-USO_LE_ITENS) : []).forEach(function (r) {
         var x = itemLimpo(r, false);
         if (!x || vistos[idRegra(x)]) return;
         vistos[idRegra(x)] = 1; o.candidatas.push(x);
@@ -2112,7 +2114,7 @@ var Core = (function () {
       vazio: vazio,
       uso: function () { return atual; },                                   // o uso em vigor (síncrono)
       definir: function (u) { atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
-      salvar: async function (u) { atual = cerebro.usoLimpo(u); if (ponte) await ponte(atual); return atual; },
+      salvar: async function (u) { var novo = cerebro.usoLimpo(u); if (ponte) await ponte(novo); atual = novo; return atual; },   // F-107 (B-9): só troca depois de gravar; falhou = erro e a memória em uso fica como estava
       liga: function (gravar) { ponte = typeof gravar === 'function' ? gravar : null; }
     };
   })();
