@@ -67,3 +67,10 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Revisões de segurança etapas 6, 7a, 7b e 7c: 0 Crítico/Alto; Médios e Baixos corrigidos (F-63, F-66, F-67, F-68).
 - Pendente do Galindo: F-69 homologação (POP primeiro), F-49 Excel real, F-59 decisão "Somar", design final, brilho/produção.
 
+
+## Tela Relatório E3 (F-85, 30/11/2026) — publicada no `main`
+- Gráficos novos em SVG próprio: rosca, velocímetro, radar, área e bolhas (9c.10, CA-250 a CA-259), no Painel (Editar layout → Forma) e nas partes do Relatório. Cada pedaço é focável e abre os registros. Valor negativo em rosca/radar/bolhas cai em barras com aviso (⚖️ D-85); bloco Tempo entre duas datas com Número ou Velocímetro (⚖️ D-86).
+- Começado por um agente (branch `ccr-a10923cc-n2igcx-f85`) e terminado na sessão do Galindo: os 2 testes que faltavam falhavam por dado de teste pequeno (Valor só vira número com mais de 20 valores distintos), não por defeito do app.
+- Suíte: 381 verdes, 5 skip; só o teste de tempo `SEG2_B2` falhou (94 ms; oscila nesta máquina, igual sem as mudanças). 20 testes novos em `tests/test_relatorio_e3.py`.
+- Revisão `docs/04_seguranca/revisao-etapa-relatorio-e3.md`: 0 Crítico/Alto/Médio, 4 Baixos → F-89.
+- Próximo: F-86 (Excel visual), F-87 (PDF), F-89.
