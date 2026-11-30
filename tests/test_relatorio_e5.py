@@ -139,3 +139,25 @@ def test_CA284_pdf_offline_igual(ctx, pg, tmp_path):
         ctx.set_offline(False)
     assert len(on) == len(off), (len(on), len(off))
     assert on[0] == off[0]
+
+
+# ---------------- regressão M-1 da revisão da E5 ----------------
+def test_M1_pdf_no_modo_edicao_nao_leva_parte_escondida_nem_campos(pg, tmp_path):
+    """PDF tirado com o Relatório em modo edição (Exportar ou Ctrl+P) sai igual ao de fora da edição."""
+    preparar(pg)
+    editar(pg)                                   # fica em modo edição: a parte escondida existe, mais clara
+    pg.evaluate("() => window.dispatchEvent(new Event('beforeprint'))")   # o que o navegador faz no Ctrl+P
+    pg.wait_for_timeout(300)
+    tudo = " ".join(paginas_pdf(pg, tmp_path, "edicao.pdf"))
+    for proibido in [ESCONDIDA, "Título do relatório", "Texto do resumo executivo", "Concluir edição"]:
+        assert proibido not in tudo, f"{proibido!r} apareceu no PDF tirado em modo edição"
+    assert "Relatório vendas" in tudo
+    espiao_print(pg)
+    editar(pg)
+    pg.get_by_role("button", name="Exportar arquivo", exact=True).click()
+    j = dlg(pg, "Tipo de arquivo")
+    j.get_by_role("radio", name="PDF").check()
+    j.get_by_role("button", name="Exportar", exact=True).click()
+    pg.wait_for_timeout(500)
+    assert pg.get_by_role("button", name="Editar relatório", exact=True).is_visible(), "Exportar PDF deve sair do modo edição"
+    assert not pg.erros, pg.erros
