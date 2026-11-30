@@ -1697,22 +1697,62 @@ var Core = (function () {
       if (!memZero) memZero = novaMemoria(null);     // sem carga (ou carga ruim): só as regras
       return memZero;
     }
-    function usoValido(u) {   // memória do uso: {tipo: {pista: {conceito: [força, firme]}}, data: {...}}
-      if (!ehObj(u)) return { tipo: new Map(), data: new Map() };
+    // B-6 (F-106) + D-112: palavras de rótulo (rot:/viz:, e as da regra criada) que aparecem em célula do arquivo do momento
+    // são ignoradas (sem apagar nada do uso: em outro arquivo a palavra pode ser só rótulo). Sem mapa, nada é ignorado.
+    var PISTA_PALAVRA = /^(rot|viz):([\s\S]*)$/;
+    function palavrasEmCelula(mapa, candidatas) {
+      var achadas = new Set();
+      if (!candidatas.size || !ehObj(mapa)) return achadas;
+      var falta = new Set(candidatas), vistos = new Set();
+      (Array.isArray(mapa.grupos) ? mapa.grupos : []).forEach(function (g) {
+        if (!falta.size || !ehObj(g)) return;
+        var vals = Array.isArray(g.cel) ? g.cel.map(function (c) { return Array.isArray(c) ? c[3] : null; }) : (Array.isArray(g.valores) ? g.valores : []);
+        for (var i = 0; i < vals.length && falta.size; i++) {
+          var x = vals[i];
+          if (x == null) continue;
+          x = String(x);
+          if (vistos.has(x) || !TEM_LETRA.test(x)) continue;
+          if (vistos.size < 200000) vistos.add(x);
+          F.tokens(x).forEach(function (tk) { if (falta.has(tk)) { falta.delete(tk); achadas.add(tk); } });
+        }
+      });
+      return achadas;
+    }
+    var REGRA_TXT = 'regra que aprendi: ';
+    function usoValido(u, mapa) {   // memória do uso: {tipo: {pista: {conceito: [força, firme]}}, data: {...}, regras: [...]}
+      var r = { tipo: new Map(), data: new Map(), aprendi: new Map() };
+      if (!ehObj(u)) return r;
+      var regras = Array.isArray(u.regras) ? u.regras : [], cand = new Set();
+      ['tipo', 'data'].forEach(function (p) {
+        if (ehObj(u[p])) Object.keys(u[p]).forEach(function (f) { var m = PISTA_PALAVRA.exec(f); if (m) cand.add(m[2]); });
+      });
+      regras.forEach(function (rg) { if (ehObj(rg) && Array.isArray(rg.pistas)) rg.pistas.forEach(function (f) { var m = PISTA_PALAVRA.exec(f); if (m) cand.add(m[2]); }); });
+      var proibidas = palavrasEmCelula(mapa, cand);
       var conv = function (W) {
         var m = new Map();
         if (!ehObj(W)) return m;
         Object.keys(W).forEach(function (f) {
           if (!ehObj(W[f])) return;
+          var pm = PISTA_PALAVRA.exec(f);
+          if (pm && proibidas.has(pm[2])) return;
           var cs = new Map();
           Object.keys(W[f]).forEach(function (k) { var e = W[f][k]; if (Array.isArray(e) && typeof e[0] === 'number' && isFinite(e[0])) cs.set(k, [e[0], !!e[1]]); });
           m.set(f, cs);
         });
         return m;
       };
-      return { tipo: conv(u.tipo), data: conv(u.data) };
+      r.tipo = conv(u.tipo); r.data = conv(u.data);
+      regras.forEach(function (rg) {                  // regra criada pelo app (V2.3): vira uma pista nova com a força do neurônio regra
+        if (!regraOk(rg)) return;
+        if (rg.pistas.some(function (f) { var m = PISTA_PALAVRA.exec(f); return m && proibidas.has(m[2]); })) return;
+        var forca = Math.max(0, 1 - 0.5 * rg.correcoes);
+        if (forca > 0) r.aprendi.set(REGRA_TXT + fraseDaRegra(rg), { parte: rg.parte, pistas: rg.pistas, cara: rg.cara, conceito: rg.conceito, w: PESO_REGRA * forca, firme: rg.estado === 'firme' });
+      });
+      return r;
     }
     function peso(mem, uso, parte, f, c) {
+      var ap = uso.aprendi.get(f);
+      if (ap) return ap.parte === parte && ap.conceito === c ? ap.w : 0;
       var fs = mem.fora[parte].get(f), w = fs ? (fs.get(c) || 0) : 0;
       var us = uso[parte].get(f), u = us ? us.get(c) : undefined;
       if (u) w += u[0] * (u[1] ? 1.0 : PROVISORIO);
@@ -1735,7 +1775,10 @@ var Core = (function () {
     }
     function prova(mem, uso, parte, sinais, conceito) {
       return Object.keys(sinais).map(function (f) { return [sinais[f] * peso(mem, uso, parte, f, conceito), f]; })
-        .sort(function (a, b) { return b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); })
+        .sort(function (a, b) {   // regra que o app criou vem primeiro (a tela mostra "regra que aprendi: …"), depois a pista mais forte
+          var ra = uso.aprendi.has(a[1]) ? 1 : 0, rb = uso.aprendi.has(b[1]) ? 1 : 0;
+          return rb - ra || b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0);
+        })
         .filter(function (x) { return x[0] > 0; }).slice(0, 3).map(function (x) { return x[1]; });
     }
     function sensoCriticoDatas(cd, notas) {
@@ -1782,7 +1825,7 @@ var Core = (function () {
       opcoes = ehObj(opcoes) ? opcoes : {};
       var lv = livro();
       if (!lv || !ehObj(mapa) || !Array.isArray(mapa.grupos)) return [];
-      var mem = memoriaDe(opcoes), uso = usoValido(opcoes.uso);
+      var mem = memoriaDe(opcoes), uso = usoValido(opcoes.uso === undefined ? memoria.uso() : opcoes.uso, mapa);   // uso ausente = o guardado no navegador; null = sem memória
       var hoje = typeof opcoes.hoje === 'number' ? opcoes.hoje : (opcoes.hoje instanceof Date ? opcoes.hoje.getFullYear() : new Date().getFullYear());
       var total = mapa.registros || 0, notas = Array.isArray(mapa.datas) ? mapa.datas : [], out = [];
       var grupos = mapa.grupos.filter(function (g) { return ehObj(g); }).map(function (g) {
@@ -1793,7 +1836,8 @@ var Core = (function () {
       });
       grupos.forEach(function (g) {
         if (g.ctx || !g.cel.length) return;
-        var s = neuroniosTipo(g, total), d = decidir(lembrar(mem, uso, 'tipo', s)), c = d.ordem[0][0];
+        var s = neuroniosTipo(g, total); acendeRegras(s, 'tipo', uso);
+        var d = decidir(lembrar(mem, uso, 'tipo', s)), c = d.ordem[0][0];
         out.push({ parte: 'tipo', grupo: g.nome, conceito: c, certeza: d.prob[c], sinais: s, prova: prova(mem, uso, 'tipo', s, c), senso_critico: [] });
       });
       var datas = grupos.filter(function (g) { return g.tipo_maioria === 'data' && !g.ctx && g.qual_data; });
@@ -1802,6 +1846,7 @@ var Core = (function () {
       datas.forEach(function (g) {
         var s = neuroniosData(g, notas, por.get(g), hoje), t = nt.get(g);
         Object.keys(t).forEach(function (k) { s[k] = t[k]; });
+        acendeRegras(s, 'data', uso);
         var d = decidir(lembrar(mem, uso, 'data', s)), c = d.ordem[0][0];
         cd.push({ parte: 'data', grupo: g.nome, conceito: c, certeza: d.prob[c], sinais: s, placar: d.ordem, prob: d.prob, senso_critico: [] });
       });
@@ -1814,7 +1859,9 @@ var Core = (function () {
       });
       out.forEach(function (c) {                                                                     // discorda das regras? pergunta
         var fs = Object.keys(c.sinais), rf = fs.find(function (f) { return f.indexOf('regra:') === 0; }), regra = rf ? rf.slice(6) : '?';
-        var confirmado = fs.some(function (f) {                                                      // a pessoa já confirmou este rótulo
+        var confirmado = fs.some(function (f) {                                                      // a pessoa já confirmou este rótulo (ou há regra FIRME criada pelo app)
+          var ap = uso.aprendi.get(f);
+          if (ap) return ap.firme && ap.conceito === c.conceito;
           if (f.indexOf('rot:') !== 0 && f.indexOf('raiz:') !== 0) return false;
           var us = uso[c.parte].get(f), e = us ? us.get(c.conceito) : undefined;
           return !!(e && e[1] && e[0] > 0);
@@ -1835,13 +1882,13 @@ var Core = (function () {
     // apareça em valor de célula de algum grupo. Título de bloco, valor e nome de pessoa em rótulo de tabela cruzada nunca
     // entram (V2.11). Sem cache: o mapa pode ser alterado depois (B-5); o custo é só varrer as células com letra, e para
     // assim que nenhuma palavra candidata sobra. Sem mapa: vocabulário vazio.
-    var TEM_LETRA = /[A-Za-z\u00C0-\u024F]/;
-    function vocabularioGuardavel(mapa) {
+    var TEM_LETRA = /[A-Za-z\u00C0-\u024F]/, PALAVRA_PROPRIA = /^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F0-9]{1,29}$/;
+    function vocabularioGuardavel(mapa, proprios) {   // proprios (D-112): a memória do USO (só no aparelho) também aprende rótulo próprio do cliente
       var v = new Set();
       if (!ehObj(mapa)) return v;
       var ok = livro().GENERICOS;
       (Array.isArray(mapa.rotulos_de_coluna) ? mapa.rotulos_de_coluna : []).forEach(function (r) {
-        if (typeof r === 'string') tokens(r).forEach(function (tk) { if (ok.has(tk)) v.add(tk); });
+        if (typeof r === 'string') tokens(r).forEach(function (tk) { if (ok.has(tk) || (proprios && PALAVRA_PROPRIA.test(tk))) v.add(tk); });
       });
       var vistos = new Set();
       (Array.isArray(mapa.grupos) ? mapa.grupos : []).forEach(function (g) {
@@ -1859,24 +1906,35 @@ var Core = (function () {
       return v;
     }
     // pista que pode ir para a memória: rot:/viz: só com palavra do vocabulário; raiz:/vizraiz: são raízes do livro
-    function guardavel(f, vocab) {
+    function guardavel(f, vocab, proprios) {
       var m = /^(rot|raiz|viz|vizraiz):(.*)$/.exec(f);
       if (!m) return false;
-      return m[1] === 'raiz' || m[1] === 'vizraiz' ? true : vocab.has(m[2]) && livro().GENERICOS.has(m[2]);
+      return m[1] === 'raiz' || m[1] === 'vizraiz' ? true : vocab.has(m[2]) && (proprios || livro().GENERICOS.has(m[2]));
     }
     // Uso (E2): a pessoa confirmou/corrigiu (firme) ou o app concluiu sozinho (provisório). Guarda só o vocabulário de
     // rótulo de coluna do arquivo (mapa = o de Core.formula; F-104 M-3). Conceito fora do livro ou força que não é número
     // finito: nada muda (F-104 B-4). Devolve o uso novo.
-    function guardar(uso, conclusao, certo, pelaPessoa, mapa) {
+    // B-6 (F-106): o uso recebido é limpo de rot:/viz: fora da lista permitida (modo da lista) antes de guardar de novo.
+    // `proprios` (D-112, só a E2 usa, via aprender): aceita rótulo próprio do cliente, nunca palavra que aparece em célula do
+    // arquivo; `passo` multiplica a força de cada pista (a correção da pessoa precisa valer já na 1ª vez; guardar público = 1).
+    function guardarUso(uso, conclusao, certo, pelaPessoa, mapa, proprios, passo) {
       var u = ehObj(uso) ? JSON.parse(JSON.stringify(uso)) : {}, lv = livro();
-      if (!lv || !ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data')) return u;
+      if (!lv) return u;
+      if (!proprios) {
+        ['tipo', 'data'].forEach(function (p) {
+          if (!ehObj(u[p])) return;
+          Object.keys(u[p]).forEach(function (f) { var m = PISTA_PALAVRA.exec(f); if (m && !lv.GENERICOS.has(m[2])) delete u[p][f]; });
+        });
+      }
+      if (!ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data')) return u;
       var parte = conclusao.parte, conhecidos = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS;
       if (conhecidos.indexOf(certo) < 0 || conhecidos.indexOf(conclusao.conceito) < 0) return u;
-      var vocab = vocabularioGuardavel(mapa), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
+      var vocab = vocabularioGuardavel(mapa, proprios), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
       var U = ehObj(u[parte]) ? u[parte] : (u[parte] = {});
       Object.keys(sinais).forEach(function (f) {
         var sv = sinais[f];
-        if (!guardavel(f, vocab) || typeof sv !== 'number' || !isFinite(sv)) return;
+        if (!guardavel(f, vocab, proprios) || typeof sv !== 'number' || !isFinite(sv)) return;
+        sv *= passo;
         if (!ehObj(U[f]) || Object.getPrototypeOf(U[f]) !== Object.prototype) U[f] = {};
         var e = Array.isArray(U[f][certo]) ? U[f][certo] : (U[f][certo] = [0, false]);
         e[0] += sv; e[1] = !!(e[1] || pelaPessoa);
@@ -1887,6 +1945,151 @@ var Core = (function () {
       });
       return u;
     }
+    function guardar(uso, conclusao, certo, pelaPessoa, mapa) { return guardarUso(uso, conclusao, certo, pelaPessoa, mapa, false, 1); }
+
+    // ---------------- USO DA E2: formato, regras criadas, aprender ----------------
+    // uso = { versao, tipo: {pista: {conceito: [força, firme]}}, data: {...}, regras: [...], candidatas: [...], respostas }
+    // regra/candidata = { parte, pistas: ['rot:x'|'raiz:y', ...], cara: 'ano:recente'|'cara:data'..., conceito, arquivos: [marcas], acertos, correcoes, estado }
+    // Tudo JSON puro. Marca de arquivo = código curto do nome (o nome do arquivo não é guardado). Entrada de fora (backup) passa por usoLimpo.
+    var PASSO_USO = 6, USO_MAX_PISTAS = 5000, USO_MAX_REGRAS = 200, USO_MAX_MARCAS = 200, FIRME_COM = 6, NASCE_COM = 3;
+    var PISTA_USO = /^(rot|raiz|viz|vizraiz):\S{1,60}$/, PISTA_REGRA = /^(rot|raiz):\S{1,60}$/, CARA_REGRA = /^(ano|cara):\S{1,40}$/;
+    function usoVazio() { return { versao: 1, tipo: {}, data: {}, regras: [], candidatas: [], respostas: 0 }; }
+    function inteiro(x, max) { return typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max ? x : 0; }
+    function conhecidosDe(parte) { var lv = livro(); return parte === 'tipo' ? lv.TIPOS : lv.PAPEIS; }
+    function regraOk(r) {
+      return ehObj(r) && (r.parte === 'tipo' || r.parte === 'data') && Array.isArray(r.pistas) && r.pistas.length > 0 && r.pistas.length <= 8 &&
+        r.pistas.every(function (f) { return typeof f === 'string' && PISTA_REGRA.test(f); }) && typeof r.cara === 'string' && CARA_REGRA.test(r.cara) &&
+        conhecidosDe(r.parte).indexOf(r.conceito) >= 0 && typeof r.correcoes === 'number' && r.correcoes >= 0 && (r.estado === 'firme' || r.estado === 'provisória');
+    }
+    function itemLimpo(r, comEstado) {
+      if (!ehObj(r) || (r.parte !== 'tipo' && r.parte !== 'data') || !Array.isArray(r.pistas) || typeof r.cara !== 'string' || !CARA_REGRA.test(r.cara)) return null;
+      var pistas = r.pistas.filter(function (f, i, a) { return typeof f === 'string' && PISTA_REGRA.test(f) && a.indexOf(f) === i; }).slice(0, 8).sort();
+      if (!pistas.length || pistas.length !== r.pistas.length || conhecidosDe(r.parte).indexOf(r.conceito) < 0) return null;
+      var marcas = Array.isArray(r.arquivos) ? r.arquivos.filter(function (m, i, a) { return typeof m === 'string' && /^[0-9a-f]{1,16}$/.test(m) && a.indexOf(m) === i; }).slice(-USO_MAX_MARCAS) : [];
+      var o = { parte: r.parte, pistas: pistas, cara: r.cara, conceito: r.conceito, arquivos: marcas };
+      if (comEstado) { o.acertos = inteiro(r.acertos, 1e6); o.correcoes = Math.min(inteiro(r.correcoes, 1e6), 2); o.estado = r.estado === 'firme' ? 'firme' : 'provisória'; }
+      return o;
+    }
+    function usoLimpo(u) {      // valida e normaliza (idempotente); formato errado = memória vazia
+      var o = usoVazio();
+      if (!livro() || !ehObj(u)) return o;
+      ['tipo', 'data'].forEach(function (parte) {
+        var W = u[parte], conhecidos = conhecidosDe(parte), n = 0;
+        if (!ehObj(W)) return;
+        Object.keys(W).forEach(function (f) {
+          if (n >= USO_MAX_PISTAS || !PISTA_USO.test(f) || !ehObj(W[f])) return;
+          var cs = {}, tem = false;
+          Object.keys(W[f]).forEach(function (k) {
+            var e = W[f][k];
+            if (conhecidos.indexOf(k) < 0 || !Array.isArray(e) || typeof e[0] !== 'number' || !isFinite(e[0])) return;
+            cs[k] = [Math.round(Math.max(-100, Math.min(100, e[0])) * 10000) / 10000, !!e[1]]; tem = true;
+          });
+          if (tem) { o[parte][f] = cs; n++; }
+        });
+      });
+      var vistos = {};
+      (Array.isArray(u.regras) ? u.regras : []).forEach(function (r) {
+        var x = itemLimpo(r, true);
+        if (!x || o.regras.length >= USO_MAX_REGRAS || vistos[idRegra(x)]) return;
+        vistos[idRegra(x)] = 1; o.regras.push(x);
+      });
+      (Array.isArray(u.candidatas) ? u.candidatas : []).forEach(function (r) {
+        var x = itemLimpo(r, false);
+        if (!x || vistos[idRegra(x)]) return;
+        vistos[idRegra(x)] = 1; o.candidatas.push(x);
+      });
+      o.candidatas = o.candidatas.slice(-USO_MAX_REGRAS);
+      o.respostas = inteiro(u.respostas, 1e9);
+      return o;
+    }
+    function idRegra(r) { return r.parte + '|' + r.pistas.join(',') + '|' + r.cara + '|' + r.conceito; }
+    var CARAS = { 'ano:recente': 'datas recentes', 'ano:decadas_atras': 'datas de décadas atrás', 'cara:data': 'valores de data', 'cara:termo': 'valores de texto', 'cara:codigo': 'valores de código', 'cara:numero': 'valores numéricos', 'cara:moeda': 'valores em dinheiro' };
+    function fraseDaRegra(r) {
+      var pal = r.pistas.map(function (f) { var m = /^(rot|raiz):(.*)$/.exec(f); return m[1] === 'raiz' ? 'palavra começada por "' + m[2] + '"' : '"' + m[2] + '"'; });
+      return 'rótulo com ' + pal.join(' e ') + ' + ' + (CARAS[r.cara] || r.cara.replace(/^(ano|cara):/, '').replace(/_/g, ' ')) + ' → ' + r.conceito;
+    }
+    function regrasCriadas(uso) {
+      return usoLimpo(uso).regras.map(function (r) { return { frase: fraseDaRegra(r), estado: r.estado, acertos: r.acertos, correcoes: r.correcoes, id: idRegra(r) }; });
+    }
+    function apagarRegra(uso, id) {
+      var u = usoLimpo(uso); u.regras = u.regras.filter(function (r) { return idRegra(r) !== id; }); return u;
+    }
+    function resumoDoUso(uso) {
+      var u = usoLimpo(uso), p = 0;
+      ['tipo', 'data'].forEach(function (parte) { p += Object.keys(u[parte]).length; });
+      return { pistas: p, regras: u.regras.length, respostas: u.respostas };
+    }
+    function acendeRegras(sinais, parte, uso) {   // cada regra criada que bate com este grupo vira uma pista nova (peso do neurônio regra)
+      uso.aprendi.forEach(function (ap, f) {
+        if (ap.parte !== parte || !(ap.cara in sinais) || !ap.pistas.every(function (p) { return p in sinais; })) return;
+        sinais[f] = 1.0;
+      });
+    }
+    function marcaDe(arquivo) {   // FNV-1a 32 bits do nome normalizado: serve só para não contar o mesmo arquivo duas vezes
+      var t = String(arquivo == null ? '' : arquivo).toLowerCase(), h = 0x811c9dc5;
+      for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+      return h.toString(16);
+    }
+    function caraDe(parte, sinais) {
+      var ks = Object.keys(sinais);
+      for (var i = 0; i < ks.length; i++) { if (parte === 'data' ? /^ano:/.test(ks[i]) : /^cara:/.test(ks[i])) return ks[i]; }
+      return null;
+    }
+    function acharItem(lista, x) { for (var i = 0; i < lista.length; i++) { if (idRegra(lista[i]) === idRegra(x)) return lista[i]; } return null; }
+    // A pessoa confirmou (mesma conclusão) ou corrigiu (`antes` diferente de `conceito`) esta resposta, neste arquivo.
+    function aprendeRegra(u, parte, sinais, r, marca, vocab) {
+      var pistas = Object.keys(sinais).filter(function (f) {
+        var m = /^(rot|raiz):(.*)$/.exec(f); return m && (m[1] === 'raiz' || vocab.has(m[2]));
+      }).sort().slice(0, 8), cara = caraDe(parte, sinais), conhecidos = conhecidosDe(parte);
+      if (!pistas.length || !cara) return;
+      var base = { parte: parte, pistas: pistas, cara: cara };
+      var corrigiu = typeof r.antes === 'string' && r.antes !== r.conceito && conhecidos.indexOf(r.antes) >= 0;
+      if (corrigiu) {                                              // correção: a regra (ou o começo de regra) que dizia o contrário perde força
+        var velho = Object.assign({}, base, { conceito: r.antes });
+        u.candidatas = u.candidatas.filter(function (c) { return idRegra(c) !== idRegra(velho); });
+        u.regras = u.regras.filter(function (g) {
+          if (g.parte !== parte || g.cara !== cara || g.conceito !== r.antes || !g.pistas.every(function (p) { return pistas.indexOf(p) >= 0; })) return true;
+          g.correcoes += 1;
+          if (g.correcoes >= 2) return false;                      // 2 correções: sai da lista
+          if (g.estado === 'firme') { g.estado = 'provisória'; g.acertos = NASCE_COM; }
+          return true;
+        });
+        return;
+      }
+      var novo = Object.assign({}, base, { conceito: r.conceito, arquivos: [] }), g = acharItem(u.regras, novo);
+      if (g) {
+        if (g.arquivos.indexOf(marca) < 0) {
+          g.arquivos = g.arquivos.concat([marca]).slice(-USO_MAX_MARCAS); g.acertos += 1;
+          if (g.estado === 'provisória' && g.acertos >= FIRME_COM) g.estado = 'firme';
+        }
+        return;
+      }
+      var c = acharItem(u.candidatas, novo);
+      if (!c) { c = novo; u.candidatas.push(c); }
+      if (c.arquivos.indexOf(marca) < 0) c.arquivos.push(marca);
+      if (c.arquivos.length >= NASCE_COM && u.regras.length < USO_MAX_REGRAS) {   // 3 arquivos diferentes, sem correção: nasce provisória
+        u.candidatas = u.candidatas.filter(function (x) { return x !== c; });
+        u.regras.push({ parte: parte, pistas: pistas, cara: cara, conceito: r.conceito, arquivos: c.arquivos.slice(), acertos: c.arquivos.length, correcoes: 0, estado: 'provisória' });
+      }
+      if (u.candidatas.length > USO_MAX_REGRAS) u.candidatas = u.candidatas.slice(-USO_MAX_REGRAS);
+    }
+    // Core.cerebro.aprender(uso, mapa, respostas, arquivo) -> uso NOVO (o de entrada não muda).
+    // respostas = [{parte, grupo, conceito, origem: 'pessoa'|'app', antes?}]; 'pessoa' = confirmou ou corrigiu (firme), 'app' = concluiu sozinho (provisório).
+    function aprender(uso, mapa, respostas, arquivo) {
+      var u = usoLimpo(uso);
+      if (!livro() || !ehObj(mapa) || !Array.isArray(mapa.grupos) || !Array.isArray(respostas)) return u;
+      var cs = pensar(mapa, { uso: u }), vocab = vocabularioGuardavel(mapa, true), marca = marcaDe(arquivo);
+      respostas.slice(0, 500).forEach(function (r) {
+        if (!ehObj(r) || (r.parte !== 'tipo' && r.parte !== 'data') || (r.origem !== 'pessoa' && r.origem !== 'app')) return;
+        var conhecidos = conhecidosDe(r.parte), conc = cs.filter(function (c) { return c.parte === r.parte && c.grupo === r.grupo; })[0];
+        if (!conc || conhecidos.indexOf(r.conceito) < 0) return;
+        var pessoa = r.origem === 'pessoa', antes = typeof r.antes === 'string' && conhecidos.indexOf(r.antes) >= 0 ? r.antes : conc.conceito;
+        u = guardarUso(u, { parte: r.parte, conceito: antes, sinais: conc.sinais }, r.conceito, pessoa, mapa, true, PASSO_USO);
+        u.respostas = (u.respostas || 0) + 1;
+        if (pessoa) aprendeRegra(u, r.parte, conc.sinais, r, marca, vocab);
+      });
+      return usoLimpo(u);
+    }
     function neuronios(grupo, mapa, opcoes) {
       var cs = pensar({ registros: mapa && mapa.registros, datas: mapa && mapa.datas, grupos: [grupo] }, opcoes);
       var o = { tipo: null, data: null };
@@ -1894,13 +2097,29 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, vocabulario: function (m) { return Array.from(vocabularioGuardavel(m)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
+    return { pensar: pensar, guardar: guardar, aprender: aprender, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
+      vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; } };
+  })();
+
+  /* ===== V2 (F-96, E2): MEMÓRIA DO USO no aparelho. Um objeto só (o `uso` do cérebro). Quem guarda no IndexedDB, por cliente, é o app
+     (liga() recebe a função que grava); no Node e nos testes de núcleo fica só em memória. Nada sai do aparelho. ===== */
+  var memoria = (function () {
+    var atual = null, ponte = null;
+    function vazio() { return cerebro.usoVazio(); }
+    atual = vazio();
+    return {
+      vazio: vazio,
+      uso: function () { return atual; },                                   // o uso em vigor (síncrono)
+      definir: function (u) { atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
+      salvar: async function (u) { atual = cerebro.usoLimpo(u); if (ponte) await ponte(atual); return atual; },
+      liga: function (gravar) { ponte = typeof gravar === 'function' ? gravar : null; }
+    };
   })();
 
   return { entender: entender, decode: decode, parseCSV: parseCSV, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro };
+    formula: formula, cerebro: cerebro, memoria: memoria };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
