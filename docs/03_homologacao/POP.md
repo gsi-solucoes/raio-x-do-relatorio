@@ -120,7 +120,7 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 **Passo a passo**
 | Você faz | O programa faz |
 |---|---|
-| Abre **Config → Dados deste aparelho** e toca em **Baixar backup** | Baixa `historico_RaioX_<data>.json` com tudo: registros, Config, formatos lembrados, escolhas do painel, Meus indicadores, sinônimos, contas e layout |
+| Abre **Config → Dados deste aparelho** e toca em **Baixar backup** | Baixa `historico_RaioX_<data>.json` com tudo: registros, Config, formatos lembrados, escolhas do painel, Meus indicadores, sinônimos, contas, layout e a memória do que o Raio X aprendeu (P-m) |
 | Toca em **Restaurar backup** e escolhe o arquivo | Confere se é mesmo um backup do Raio X (se não for: "Esse arquivo não é um backup do Raio X… Nada foi alterado.") e pergunta: "O backup tem N registros. Somar aos dados atuais ou substituir tudo?" |
 | Toca em **Substituir** | Apaga tudo do aparelho e põe o backup no lugar, Config inclusive |
 | Toca em **Somar** | Junta os registros do backup aos atuais (mesmo código: campo a campo, como em P-c). Em "Meus indicadores", junta a lista atual com a do backup, sem repetir, até 50; o que passar fica de fora com aviso ⚖️ D-01. Contas e sinônimos também se juntam. A escolha de "O que acompanhar" e os formatos lembrados do backup valem por cima dos atuais; a Config atual fica ⚖️ D-14 |
@@ -134,7 +134,7 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | Você faz | O programa faz |
 |---|---|
 | Abre **Config → Dados deste aparelho** e toca em **Apagar todos os dados** | Pergunta: "Isso apaga os N registros deste aparelho. Baixe um backup antes se quiser guardar. Apagar mesmo?" |
-| Toca em **Apagar** | Apaga registros, escolhas do painel, Meus indicadores, contas e layouts; mostra "Dados apagados." |
+| Toca em **Apagar** | Apaga registros, escolhas do painel, Meus indicadores, contas, layouts e o que o Raio X aprendeu (P-m); mostra "Dados apagados." |
 
 **Regras e limites:** **ficam** a Config (cliente, área, logo, metas), os formatos lembrados e os sinônimos ⚖️ D-13: assim o próximo relatório do mesmo sistema entra sem perguntar de novo. Não tem volta sem backup.
 
@@ -222,6 +222,25 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 
 **Regras e limites:** a primeira vez precisa de internet **uma vez** para o aparelho guardar o leitor (cerca de 9 MB, uma só vez); depois funciona sem internet. Sem tabela na imagem: "Não encontrei uma tabela neste arquivo". Até 20 imagens por vez e 120 segundos por imagem ⚖️ D-62. Só português ⚖️ D-63. Modelo de idioma leve ⚖️ D-61: erra um pouco mais, por isso a conferência é obrigatória.
 
+### P-m. Ver, apagar e levar o que o Raio X aprendeu (V2, E2 — F-96)
+**Para que serve:** o programa lembra do seu uso (o que você confirmou ou corrigiu sobre as colunas) para perguntar menos da próxima vez. Aqui você vê o que ele guardou, apaga e leva no backup. Nada sai do aparelho (**Fica só neste navegador.**).
+
+| Você faz | O programa faz |
+|---|---|
+| Abre **Config → O que o Raio X aprendeu** | Mostra "Aprendi com N respostas suas: N palavras de rótulo e N regras criadas." (ou "Ainda não aprendi nada com o seu uso."), o texto "Fica só neste navegador." e a lista **Regras que aprendi** |
+| Lê uma regra da lista | Cada linha traz a frase (ex.: `rótulo com "zorgado" + datas recentes → Início do serviço`), **provisória** ou **firme**, quantos acertos e correções teve, e o botão **Apagar** |
+| Toca em **Apagar** numa regra | Tira só aquela regra (sem pergunta; ela pode nascer de novo se o padrão se repetir) |
+| Toca em **Apagar o que aprendeu** | Pergunta "Isso apaga o que o Raio X aprendeu com o seu uso e as regras que ele criou. Os seus registros continuam. Apagar mesmo?" |
+| Toca em **Apagar** (na janela) | Zera a memória e as regras criadas. O mesmo arquivo volta a gerar exatamente as perguntas do primeiro dia. A carga de fábrica e os seus registros ficam. **Cancelar** não muda nada |
+| **Baixar backup** → (**Apagar todos os dados**) → **Restaurar backup** | O backup leva a memória (chave `memoria`); **Apagar todos os dados** também zera a memória; **Substituir** traz de volta a memória e as regras. Backup antigo, sem memória, restaura sem erro e a memória fica vazia |
+
+**Como o programa aprende (E2, sem tela ainda: a tela de colunas e o uso desta memória ao carregar chegam na E3):**
+- **Palavra de rótulo:** quando você confirma ou corrige o papel de uma coluna, ele guarda a palavra do rótulo da coluna e a dos vizinhos ligada ao que você disse (**firme**). O que ele conclui sozinho é **provisório** (peso 0,3) e não basta para deixar de perguntar. A correção vale já na primeira vez; a conclusão errada perde força.
+- **Regra criada:** a mesma combinação (palavras do rótulo + cara do valor, ex. "datas recentes" + conclusão) confirmada por você em **3 arquivos diferentes**, sem nenhuma correção, vira uma regra **provisória**. Com mais **3 acertos** vira **firme**. Cada **correção** tira força (a firme volta a provisória); com **2 correções** a regra sai da lista. A prova mostra "regra que aprendi: …". Regra provisória sugere, mas ainda pergunta; regra firme deixa de perguntar.
+- **O que nunca é guardado:** valor de célula, nome de pessoa que está nos dados, nome do arquivo. Uma palavra que aparece em célula do arquivo do momento é ignorada.
+
+⚖️ **Decisões desta etapa (F-96, provisórias):** D-113 a D-117 no quadro do fim.
+
 ## Anotações da leitura com o Galindo (26/11/2026)
 **Meta (P-b), corrigida na F-71 (26/11):** campo da meta **vazio = sem meta** (o bloco mostra só o percentual dentro do prazo); **0** vale 0%; quem não mexe continua com 90%.
 
@@ -305,3 +324,8 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | D-110 | V2: o cérebro (F-95, motor sem tela ainda) | A prova de cada conclusão são as até 3 pistas mais fortes (a frase para a tela vem na E3); o ano de referência é o relógio do aparelho; carga com qualquer parte errada é ignorada inteira e o app segue só com as regras (nunca dá erro); arquivo sem registros devolve "sem registros" | Mesmo comportamento da prova do cérebro (F-93), conferido campo a campo contra o protótipo | Cada item: tarefa pequena | Sim | **Aguarda o Galindo** (não trava) |
 | D-111 | V2: memória sem valor de célula (F-104) | A memória e a carga só guardam palavra de rótulo de coluna que não aparece em nenhuma célula do arquivo (ex.: `setor` não é guardado num arquivo com "Setor 1"); raízes do livro continuam livres; sem mapa, nada do arquivo é guardado; o build recusa carga com número inválido e escapa `/`; carga com mais de 20 MB ou 50 mil pistas é ignorada | Nenhum dado de cliente vai para a memória nem para a carga que viaja no app | Revisão de segurança da F-104 (M-4: nome de pessoa como rótulo de coluna) → F-106 | Sim | **Aguarda o Galindo** (não trava) |
 | D-112 | V2: lista permitida de rótulos (F-106) | A carga que viaja dentro do app só pode ter pista de rótulo de uma lista fixa de 184 palavras genéricas de negócio (`rotulos_genericos` no livro: total, mês, vendas, cliente, setor…); carga com pista fora da lista é recusada inteira (app e build); a sala de aula descarta. Provisório para a E2 (F-96): a memória do uso, que fica só no aparelho, pode aprender rótulo próprio do cliente, mas nunca palavra que aparece em célula | Nome de pessoa usado como cabeçalho (tabela cruzada) nunca vai para a carga pública | Rótulos próprios do cliente não entram na carga; só se aprendem no aparelho de quem usa (F-96) | Sim | **Aguarda o Galindo** (não trava) |
+| D-113 | V2: memória do uso por cliente (F-96, P-m) | A memória fica no IndexedDB (loja `memoria`), com o nome do cliente da Config como chave. Ao mudar o nome do cliente: se já existe memória para o novo nome, vale a dela; se não, a atual passa para o novo nome (renomear não perde o que aprendeu). **Apagar todos os dados** também zera a memória. Restaurar backup: **Substituir** troca a memória pela do backup (ou deixa vazia, se o backup é antigo); **Somar** só preenche se a atual estiver vazia | A especificação diz "por cliente" mas o app só tem um cliente na Config | Mesclar memórias no Somar, ou memória única do aparelho: tarefa pequena | Sim | **Aguarda o Galindo** (não trava) |
+| D-114 | V2: peso da resposta da pessoa (F-96, CA-310) | Cada resposta da pessoa vale 6 vezes a pista guardada (para a correção valer já na 1ª vez, sem perguntar de novo): a conclusão certa sobe e a errada desce metade. Resposta da pessoa é firme; a do app é provisória (0,3). Força limitada a ±100 | Com peso 1 seriam precisas 6 respostas para virar uma conclusão (como no protótipo) | Mudar o 6: uma constante | Sim | **Aguarda o Galindo** (não trava) |
+| D-115 | V2: regras criadas pelo app (F-96, CA-313) | Combinação = palavras do rótulo (e raízes do livro) + cara do valor (ex. datas recentes) + conclusão; só conta o que a pessoa confirmou. Nasce provisória em 3 arquivos diferentes, sem correção (correção não conta para criar). Firme com 6 acertos (3 + mais 3). 1 correção: perde metade da força e a firme volta a provisória; 2 correções: some. Arquivo repetido conta uma vez (guarda só um código curto do nome, não o nome). Regra provisória sugere mas continua perguntando; a firme deixa de perguntar. Até 200 regras | A especificação define 3 arquivos, mais 3 acertos e 2 correções; o resto não estava dito | Cada item: tarefa pequena | Sim | **Aguarda o Galindo** (não trava) |
+| D-116 | V2: rótulo próprio no uso e limpeza do B-6 (F-96) | O uso aprende palavra de rótulo do cliente fora da lista permitida (D-112), nunca palavra que aparece em célula: no arquivo do momento essa pista é ignorada (sem apagar, pois em outro arquivo ela pode ser só rótulo). A função pública `guardar` continua só com a lista e descarta do uso recebido o que estiver fora dela (B-6) | Nome de pessoa que está nos dados não pode pesar nem ser guardado | Voltar a só lista no uso: uma constante | Sim | **Aguarda o Galindo** (não trava) |
+| D-117 | V2: telas da Config (F-96) | **Apagar** numa regra da lista tira só aquela regra, sem pergunta; **Apagar o que aprendeu** pergunta antes. Enquanto uma janela de pergunta está aberta, o fundo fica escondido para leitor de tela | Apagar uma regra é barato (ela renasce se o padrão voltar); apagar tudo não | Pedir confirmação também na regra: tarefa pequena | Sim | **Aguarda o Galindo** (não trava) |
