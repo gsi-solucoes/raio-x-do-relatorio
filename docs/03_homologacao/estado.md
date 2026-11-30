@@ -109,3 +109,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Suíte (com o `index.html` regerado): 486 verdes, 5 skip, 1 xfail; só o `SEG2_B2` (tempo, também falha no `main` anterior) falhou.
 - Revisão `docs/04_seguranca/revisao-f104.md`: 0 Crítico/Alto, 1 Médio (M-4: nome de pessoa como rótulo de coluna em tabela cruzada) e 1 Baixo → F-106, antes da E2 e de qualquer carga nova.
 - Próximo: F-106, F-96.
+
+## Nome em rótulo de coluna fora da carga (F-106, 30/11/2026) — publicada no `main`
+- Lista permitida `rotulos_genericos` (184 palavras) no livro de conceitos; memória e carga só guardam pista de rótulo dessa lista; `cargaValida` e `build.py` recusam carga com pista fora dela; protótipo da sala de aula descarta; vocabulário sem cache (B-5). Carga embutida limpa: saíram os nomes e lugares fictícios da sala de aula. ⚖️ D-112 no POP.
+- Testes: `tests/test_f106.py` (7 falhavam antes); paridade com o protótipo 0 diferença; xfail da carga com nomes virou verde. Suíte 496 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão `docs/04_seguranca/revisao-f106.md`: 0 Crítico/Alto/Médio, 1 Baixo (B-6: memória do uso antiga com rótulo fora da regra não é limpa) → entra na F-96.
+- Próximo: F-96 (memória do uso, E2).
