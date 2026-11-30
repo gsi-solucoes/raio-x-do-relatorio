@@ -189,3 +189,115 @@ print(json.dumps(sorted(pist & vals)))
     p = subprocess.run([sys.executable, '-c', prog], capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr[-2000:]
     assert json.loads(p.stdout) == []
+
+
+# ---------------- B-1 / B-2 build ----------------
+def build_em_copia(tmp, mexer_carga=None, mexer_livro=None):
+    """Roda o build.py numa cópia (build.py + src/) com a carga/livro alterados; devolve (returncode, saída, index.html)."""
+    dst = os.path.join(tmp, 'r')
+    shutil.copytree(os.path.join(RAIZ, 'src'), os.path.join(dst, 'src'))
+    shutil.copy(os.path.join(RAIZ, 'build.py'), dst)
+    for nome, mexer in (('memoria_carga.json', mexer_carga), ('livro_de_conceitos.json', mexer_livro)):
+        if mexer:
+            cam = os.path.join(dst, 'src', nome)
+            txt = mexer(open(cam, encoding='utf-8').read())
+            open(cam, 'w', encoding='utf-8').write(txt)
+    p = subprocess.run([sys.executable, '-I', os.path.join(dst, 'build.py')], capture_output=True, text=True, timeout=120)
+    idx = os.path.join(dst, 'index.html')
+    return p.returncode, p.stdout + p.stderr, (open(idx, encoding='utf-8').read() if p.returncode == 0 and os.path.exists(idx) else None)
+
+
+def carga_e_livro_do_index(html):
+    """Lê, do index.html, os textos embutidos CARGA_TXT e LIVRO_TXT (avaliados pelo próprio JS) e confere o hash da CSP."""
+    m = re.search(r"<script>(.*?)</script>\s*</body>", html, re.S) or re.search(r"<script>(.*)</script>", html, re.S)
+    script = m.group(1)
+    import base64, hashlib
+    h = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode()
+    linha = next(l for l in script.splitlines() if 'var CARGA_TXT = ' in l)
+    js = linha + "\nconsole.log(JSON.stringify([CARGA_TXT, LIVRO_TXT]));"
+    p = subprocess.run(['node', '-e', js], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr[-1000:]
+    carga, livro = json.loads(p.stdout)
+    return json.loads(carga), json.loads(livro), ("'sha256-%s'" % h) in html
+
+
+@pytest.mark.parametrize('troca', ['NaN', 'Infinity', '-Infinity', 'true'])
+def test_B1_build_recusa_carga_com_forca_nan_infinity_ou_bool(tmp_path, troca):
+    def mexer(txt):
+        c = json.loads(txt); f = next(iter(c['tipo'])); k = next(iter(c['tipo'][f]))
+        return json.dumps(c, ensure_ascii=False).replace('"%s": {"%s": %s' % (f, k, json.dumps(c['tipo'][f][k])), '"%s": {"%s": %s' % (f, k, troca), 1)
+    rc, saida, _ = build_em_copia(str(tmp_path), mexer_carga=mexer)
+    assert rc != 0, f'o build aceitou força {troca}: {saida[-300:]}'
+
+
+@pytest.mark.parametrize('campo,valor', [('versao', -1), ('versao', 1.5), ('aulas', True)])
+def test_B1_build_recusa_versao_ou_aulas_que_nao_sao_inteiros(tmp_path, campo, valor):
+    def mexer(txt):
+        c = json.loads(txt); c[campo] = valor; return json.dumps(c, ensure_ascii=False)
+    rc, saida, _ = build_em_copia(str(tmp_path), mexer_carga=mexer)
+    assert rc != 0, f'o build aceitou {campo}={valor!r}'
+
+
+def test_B1_build_normal_embute_a_carga_inteira_e_o_hash_bate(tmp_path):
+    rc, saida, html = build_em_copia(str(tmp_path))
+    assert rc == 0, saida
+    carga, livro, hash_ok = carga_e_livro_do_index(html)
+    assert carga == json.load(open(os.path.join(RAIZ, 'src', 'memoria_carga.json'), encoding='utf-8'))
+    assert livro == json.load(open(os.path.join(RAIZ, 'src', 'livro_de_conceitos.json'), encoding='utf-8'))
+    assert hash_ok
+
+
+def test_B2_marcadores_dentro_da_carga_e_do_livro_nao_quebram_o_literal_nem_a_csp(tmp_path):
+    def mexer_carga(txt):
+        c = json.loads(txt); c['tipo']['rot:/*LIVRO*/null'] = {'Texto': 0.5}; c['tipo']["rot:'/*CSPHASH*/"] = {'Texto': 0.5}
+        return json.dumps(c, ensure_ascii=False)
+    def mexer_livro(txt):
+        l = json.loads(txt); l['nota_de_teste'] = "/*CSPHASH*/ /*CARGA*/null */ </script> '"; return json.dumps(l, ensure_ascii=False)
+    rc, saida, html = build_em_copia(str(tmp_path), mexer_carga=mexer_carga, mexer_livro=mexer_livro)
+    assert rc == 0, saida
+    carga, livro, hash_ok = carga_e_livro_do_index(html)
+    assert carga['tipo']['rot:/*LIVRO*/null'] == {'Texto': 0.5} and "rot:'/*CSPHASH*/" in carga['tipo']
+    assert livro['nota_de_teste'].startswith('/*CSPHASH*/')
+    assert hash_ok, 'o hash da CSP não bate com o script embutido'
+
+
+# ---------------- B-3 cargaValida ----------------
+def test_B3_carga_valida_recusa_versao_aulas_ruins_conceito_fora_do_livro_e_carga_enorme():
+    r = node(r"""
+      const ok = { versao: 1, aulas: 2, tipo: { 'regra:Texto': { 'Texto': 1 } }, data: { 'regra:Outra': { 'Outra': 1 } } };
+      const com = (k, v) => Object.assign({}, ok, { [k]: v });
+      const muitas = {}; for (let i = 0; i < 50001; i++) muitas['rot:p' + i] = { 'Texto': 1 };
+      saida({
+        boa: Core.cerebro.cargaValida(ok),
+        ruins: [com('versao', NaN), com('versao', -1), com('versao', Infinity), com('aulas', 1.5), com('aulas', -2),
+                com('tipo', { 'rot:x': JSON.parse('{"__proto__": 1}') }), com('tipo', { 'rot:x': { 'Inventado': 1 } }),
+                com('data', { 'rot:x': { 'Texto': 1 } }), com('tipo', muitas), 'x'.repeat(21 * 1024 * 1024)]
+          .map(c => Core.cerebro.cargaValida(c)),
+        nanTexto: Core.cerebro.cargaValida('{"versao": NaN, "tipo": {"a": {"Texto": 1}}, "data": {"a": {"Outra": 1}}}'),
+        embutida: Core.cerebro.carga() });""", timeout=120)
+    assert r['boa'] is True
+    assert r['ruins'] == [False] * 10, r['ruins']
+    assert r['nanTexto'] is False
+    assert r['embutida']['embutida'] is True and r['embutida']['versao'] == json.load(open(os.path.join(RAIZ, 'src', 'memoria_carga.json')))['versao']
+
+
+# ---------------- B-4 guardar ----------------
+def test_B4_guardar_confere_conceito_e_forca():
+    r = node(GUARDAR_TUDO.replace('function guardaTudo', 'function _nao_usado') + r"""
+      const L = [['Pedido', 'Zorgado em', 'Cliente']];
+      for (let i = 0; i < 10; i++) L.push([String(100 + i), String(10 + i) + '/03/2026', ['Ana', 'Bia'][i % 2]]);
+      const m = Core.formula(L, 'a.csv'), c = Core.cerebro.pensar(m, { carga: null, hoje: 2026 }).find(x => x.parte === 'data');
+      const g = (con, certo) => JSON.stringify(Core.cerebro.guardar({}, con, certo, true, m));
+      const bom = JSON.parse(g(c, 'Nascimento'));
+      saida({
+        proto: g(c, '__proto__'), fora: g(c, 'Inventado'), tipoNaData: g(c, 'Texto'),
+        conceitoRuim: g(Object.assign({}, c, { conceito: '__proto__' }), 'Nascimento'),
+        forcaTexto: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:zorgado': '1' } }), 'Nascimento')),
+        forcaInf: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:zorgado': Infinity } }), 'Nascimento')),
+        bom: bom, proprio: Object.prototype.hasOwnProperty.call(bom.data['rot:zorgado'], 'Nascimento'),
+        poluiu: ({}).polluted !== undefined || Object.prototype.hasOwnProperty('0') });""")
+    for k in ('proto', 'fora', 'tipoNaData', 'conceitoRuim'):
+        assert r[k] == '{}', (k, r[k])
+    assert r['forcaTexto'].get('data', {}) == {} and r['forcaInf'].get('data', {}) == {}, r
+    assert r['proprio'] and r['bom']['data']['rot:zorgado']['Nascimento'][0] > 0, r['bom']
+    assert not r['poluiu']
