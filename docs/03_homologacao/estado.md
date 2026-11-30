@@ -101,3 +101,11 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: 8 de aceite em `tests/test_v2_e1.py` (+ `tests/gerar_dados_v2.py`); suíte 465 verdes, 5 skip, só o `SEG2_B2` de tempo falhou.
 - Revisão `docs/04_seguranca/revisao-v2-e1.md`: 0 Crítico/Alto, 3 Médios e 4 Baixos → F-104 (antes da E2 e da E3: desempenho com muitas colunas e nada de valor de célula na memória). ⚖️ D-110 no POP.
 - Próximo: F-103 (cérebro aprendendo o dia todo na VM), F-104, F-96.
+
+## Pendências da revisão do cérebro (F-104, 30/11/2026) — publicada no `main`
+- Corrigidos os 3 Médios e 4 Baixos da revisão da V2 E1 com teste primeiro (`tests/test_f104.py`): coluna `__proto__` não some mais; fórmula sem custo cúbico (300×300 de mais de 2 min para menos de 2 s; 100 mil × 10 de 21 s para 3,4–4,5 s); memória e carga só guardam palavra de rótulo de coluna, nunca valor de célula; build e `cargaValida` mais estritos. ⚖️ D-111 no POP.
+- Paridade permanente com o protótipo (`tests/test_v2_paridade.py`): 54 arquivos, 1.200 casos aleatórios e 30 tabelas largas, 0 diferença. CA-303 continua em 95,98%.
+- A sala de aula da oficina passa o vocabulário à memória (gsi-oficina b37d8bf). A carga embutida ainda traz nomes fictícios: teste marcado `xfail` até a carga nova (F-103/F-106).
+- Suíte: 501 verdes, 5 skip, 1 xfail; só o `SEG2_B2` (tempo, também falha no `main` anterior) falhou.
+- Revisão `docs/04_seguranca/revisao-f104.md`: 0 Crítico/Alto, 1 Médio (M-4: nome de pessoa como rótulo de coluna em tabela cruzada) e 1 Baixo → F-106, antes da E2 e de qualquer carga nova.
+- Próximo: F-106, F-96.
