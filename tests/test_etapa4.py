@@ -409,8 +409,7 @@ def test_CA46_painel_padrao_sem_escolha(page, tmp_path):
     dlg(page, JANELA).get_by_role("button", name="Cancelar", exact=True).click()
     page.wait_for_timeout(300)
     wb = gerar(page, tmp_path)
-    assert "Como ler este relatório" not in wb.sheetnames
-    assert wb.sheetnames[:2] == ["Capa", "Painel"], wb.sheetnames
+    assert wb.sheetnames[:5] == ["Capa", "Como ler este relatório", "Resumo", "Análises", "Painel"], wb.sheetnames  # CA-260
     p = parse_painel(wb["Painel"])
     assert p["registros"] is not None
     tit = titulos_blocos_excel(p)
