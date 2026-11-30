@@ -50,13 +50,19 @@ def test_SEG_M1_backup_com_formula_e_hyperlink_nao_vira_celula_ativa(page, tmp_p
         for row in ws.iter_rows():
             for c in row:
                 assert c.data_type != "f", f"formula em {ws.title}!{c.coordinate}"
-                assert c.hyperlink is None, f"hyperlink em {ws.title}!{c.coordinate}"
+                # CA-261/CA-269: só os links internos do índice da Capa ("#'<planilha>'!A1") são permitidos
+                if c.hyperlink is not None:
+                    alvo = (c.hyperlink.target or "") or ("#" + (c.hyperlink.location or ""))
+                    assert ws.title == "Capa" and alvo.startswith("#") and "exemplo.invalido" not in alvo, \
+                        f"hyperlink em {ws.title}!{c.coordinate}: {alvo}"
     with zipfile.ZipFile(tmp_path / dl.suggested_filename) as z:
         for n in z.namelist():
+            if n.endswith(".rels"):
+                assert "exemplo.invalido" not in z.read(n).decode("utf-8", "ignore"), f"link externo em {n}"
             if n.startswith("xl/worksheets/") and n.endswith(".xml"):
                 x = z.read(n).decode("utf-8", "ignore")
                 assert not re.search(r"<f[ >/]", x), f"<f> em {n}"
-                assert "<hyperlink" not in x, f"hyperlink em {n}"
+                assert "exemplo.invalido" not in x, f"link do arquivo em {n}"
                 assert "HYPERLINK(" not in x.upper()
 
 
