@@ -85,3 +85,32 @@ segredo no diff.
 | Logs sem conteúdo sensível | O core não registra nada; os testes imprimem só contagens e tempos. |
 | Visão do atacante | Quem tem o link não vê dado de ninguém. A entrada hostil é o arquivo do cliente e a carga gerada por processo automático: nenhuma executa código nem troca protótipo; o que sobra é o M-4 (nome de coluna na memória). |
 | Dublês (5.5) | Não há dublê neste projeto (regra do projeto); dados de teste fictícios em `tests/dados/`. Sem IA paga. |
+
+## Correções (F-106)
+
+- **M-4 fechado (nome de pessoa em rótulo de coluna).** ⚖️ Decisão: a fonte da lista permitida é o próprio **livro de
+  conceitos** (`livro_de_conceitos.json`, campo novo `rotulos_genericos`, 184 palavras já normalizadas: rótulos genéricos de
+  negócio como `total`, `mes`, `vendas`, `valor`, `cliente`, `setor`). Foi o lugar mais natural: o livro já é lido pelo core
+  e pelo protótipo, entra no `index.html` pelo build e é o vocabulário geral da língua (a pasta de sinônimos é do usuário,
+  por arquivo, e não serve de lista fixa). A lista saiu das palavras de rótulo da carga antiga, sem nomes de pessoa, de lugar
+  nem valores (`alves`, `bruno`, `verde`, `pendente`…), mais rótulos comuns. Palavra nova entra por decisão, nunca por
+  aprendizado: ⚖️ rótulo fora da lista (ex.: um rótulo próprio do cliente) deixa de ser aprendido pela memória do uso; é o
+  preço de não deixar passar nome.
+- **Mesma regra em todo lugar, JS e Python:** `vocabularioGuardavel`/`vocabulario_guardavel` = palavras do rótulo de coluna
+  que estão na lista, menos as que aparecem em célula; `guardar`/`aprender` só gravam `rot:`/`viz:` dessa lista; `cargaValida`
+  (JS) **recusa** a carga inteira com `rot:`/`viz:` fora da lista; o `build.py` **para** com a mesma carga; o protótipo
+  (`Memoria.carregar`) **descarta** a pista fora da lista (a sala de aula não quebra com carga antiga). Pistas `regra:`,
+  `raiz:`, `cara:` etc. não levam palavra do arquivo e não mudam. `pensar` e a fórmula não mudaram (paridade com 0 diferença).
+- **Carga embutida limpa:** 45 pistas `rot:`/`viz:` (nomes fictícios da sala de aula e palavras de valor) saíram de
+  `memoria_carga.json` (cópia do app e do protótipo, idênticas). Os pesos das demais não mudaram. A sala de aula deve
+  refazer a carga quando quiser; o xfail da F-103 virou teste verde.
+- **B-5 fechado:** o `WeakMap` saiu. `vocabularioGuardavel` calcula sempre do mapa atual: só varre célula com letra, pula
+  valor repetido e para quando nenhuma palavra candidata sobra. Medido em 100 mil linhas × 7 colunas: cerca de 50 ms por
+  chamada (7 chamadas em 340 ms); 100 mil × 10 com `pensar` + `guardar` de todas as conclusões fica dentro de 8 s (teste).
+- **Testes antigos ajustados (não são de aceite):** `test_f104.py` usava o rótulo inventado "Zorgado em" e pistas `rot:`
+  inventadas; passou para "Visita em" (palavra da lista) e `regra:` (a prova de escape de marcadores no build), e o teste da
+  carga embutida agora exige que nenhuma pista fora da lista exista. `teste_cerebro.py` (D) usa `visita` no lugar da palavra
+  fictícia.
+- **Efeito conhecido:** `tests/test_v2_e2.py` (aceite da E2) usa o rótulo "Zorgado em" e espera que a memória do uso o aprenda;
+  com a lista permitida isso deixa de valer por desenho. Decisão pendente do coordenador/Testador (trocar o rótulo do teste
+  por palavra da lista, ou ampliar a lista).
