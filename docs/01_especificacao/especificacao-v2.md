@@ -1,0 +1,303 @@
+# Raio X do Relatório — Especificação da versão 2.0 (o cérebro)
+
+Versão 2.0-rascunho · 30/11/2026 · F-94 · **✋ aguardando o portão 2 do Galindo**.
+Fontes: concepção V2 (`docs/00_concepcao/concepcao-v2.md`, portão 1 aprovado em 30/11/2026), requisitos da tela
+(`docs/pesquisa/descoberta-de-padroes/requisitos_tela.md`, 1 a 5 e 7 a 28; o 6 sai) e a prova do cérebro (F-93,
+`docs/pesquisa/descoberta-de-padroes/resultado-f93-cerebro.md`).
+Vale tudo que está em `especificacao.md` (v1.x), salvo onde este documento muda. A numeração nova não se mistura com a
+antiga: critérios **CA-300 em diante**, decisões **D-100 em diante**, perguntas **P-20 em diante**.
+
+## V2.0 O que entra e o que não entra
+**Entra (concepção V2, seção 4):**
+1. **O cérebro** (V2.1 a V2.3) e a **nova tela de colunas** (V2.4), que substitui a tela "Esta coluna é o quê?" (9a).
+2. **Clientes ou contratos separados** (V2.5).
+3. **Histórico de alterações** (V2.6).
+4. **Compartilhar aprendizado com a GSI** (V2.7).
+5. **OCR em outros idiomas** (V2.8).
+6. **Fotos pela câmera, várias de uma vez** (V2.9).
+7. **Regras criadas pelo próprio app** (pedido do Galindo de 30/11/2026, V2.3).
+
+**Não entra:** a macro Excel para baixar fica para a V3 (o botão que gera o arquivo Excel continua). Também ficam de
+fora: IA de fora, Gemini Nano, WebGPU, download de modelo e o requisito 6. Nada online: os arquivos da pessoa e o que o
+app aprende não saem do aparelho, exceto quando a própria pessoa manda (V2.7).
+
+## V2.1 O cérebro no app (`src/core.js`)
+O mesmo desenho provado na F-93, passado de Python para JavaScript, sem biblioteca nova.
+
+| Parte | No app |
+|---|---|
+| Olhos | O leitor atual (CSV/planilha/PDF/OCR → linhas) + a **fórmula R1–R23** (`formula.py` → `Core.formula`): mapa do arquivo, grupos, vizinhos e linha do tempo |
+| Neurônios | `Core.cerebro.neuronios(grupo, mapa)`: as pistas da F-93 (cara do valor, repetição, preenchimento, decimais, centavos, apelido de categoria, palavras do rótulo sem as vazias, vizinhos, linha do tempo, ano) + o neurônio **regra** (resposta das 23 regras) + cruzamento entre relatórios (R22/R22b) como pista |
+| Ligações | Tabela `pista → conclusão → força`, carregada da **carga de fora** (`src/memoria_carga.json`, gerada na sala de aula, embutida no `index.html` no build, como o core) somada à memória do uso (V2.2) |
+| Raciocínio | Soma sinal × força. A certeza é a fatia do 1º colocado (softmax) |
+| Senso crítico | (a) um papel de data por coluna; (b) a ordem no tempo tem que bater com a ordem natural (troca os papéis se o tempo for prova forte, senão pergunta); (c) um identificador por registro; (d) **discordou das regras, pergunta**, salvo rótulo já confirmado pela pessoa |
+| Boca | Certeza ≥ 75% → "Já identifiquei sozinho"; abaixo → "Preciso da sua ajuda", sempre com a **conclusão pronta e a prova curta** (requisitos 17 e 18) |
+
+Duas decisões por coluna: **tipo de campo** (Categoria, Código que identifica o registro, Código, Data, Tempo (duração),
+Valor (R$), Número, Texto) e, se for data, **qual data é** (Abertura / pedido, Compra de material, Início do serviço, Fim
+do serviço / executado, Encerramento / baixa, Previsão / programada, Nascimento, Competência / período, Outra).
+O **livro de conceitos** (`src/livro_de_conceitos.json`) vem do protótipo e é lido antes de pensar.
+
+## V2.2 Memória no aparelho
+- **Curta:** o arquivo de agora (papéis já usados, conclusões tiradas). Some quando a tela fecha.
+- **Longa, do uso (IndexedDB, por cliente, V2.5):**
+  - O que a pessoa **confirma ou corrige** fica **firme**.
+  - O que o app conclui sozinho fica **provisório**, com peso 0,3 ⚖️ D-100.
+  - Guarda só o vocabulário (palavras do rótulo e dos vizinhos). As pistas gerais só a escola ajusta ⚖️ D-101.
+  - Correção da pessoa: a conclusão certa sobe e a errada desce.
+- **Config → "O que o Raio X aprendeu"**:
+  - Contagem do que foi aprendido e lista das regras criadas (V2.3).
+  - Botão **"Apagar o que aprendeu"**, com confirmação. Ele zera o uso e as regras criadas, mantém a carga de fora e não
+    apaga os registros.
+  - Texto fixo: "Fica só neste navegador."
+- Backup (`Baixar backup`) leva a memória do uso. Restaurar traz de volta. Backup de outra versão sem memória continua
+  funcionando.
+
+## V2.3 Regras criadas pelo próprio app (auto-aprendizado, Galindo 30/11/2026)
+O app cria regras novas sozinho a partir do que se repete nas confirmações:
+- **Combinação** = palavras do rótulo (sem as vazias) + cara do valor + conclusão.
+  Exemplo: "admissao" + data recente → Abertura / pedido.
+- **Nasce provisória:** a mesma combinação confirmada pela pessoa em **3 arquivos diferentes**, sem nenhuma correção ⚖️ D-102.
+  A regra vira uma pista nova com força inicial igual à do neurônio regra.
+- **Vira firme** depois de mais 3 acertos sem correção.
+- **Perde força** a cada correção da pessoa. Com **2 correções**, sai da lista.
+- Na tela, conclusão tirada por regra criada mostra a prova "regra que aprendi: …".
+- Em Config → "O que o Raio X aprendeu" → **Regras que aprendi**: lista com a frase da regra, quantas vezes acertou e
+  **Apagar** em cada uma.
+- **Limite:** um tipo de pista que o app nunca teve (exemplo: código de barras) continua precisando ser escrito uma vez
+  na fábrica. As regras criadas só combinam pistas que ele já tem.
+
+## V2.4 Nova tela de colunas (substitui a 9a; requisitos 1–5 e 7–28)
+Aparece depois de carregar um formato que o app ainda não conhece, ou quando o cérebro tem dúvida.
+- **Topo:** a planilha sendo montada na hora (req. 1), com um **×** no título de cada coluna para tirá-la. Acima dela, a
+  lista "Colunas tiradas", com **Voltar** em cada uma (req. 23).
+- **"Já identifiquei sozinho"** (certeza ≥ 75%): uma linha por coluna, no formato "Nome = tipo", com a prova curta e o
+  botão **Corrigir**. Corrigir abre a mesma pergunta da outra lista (req. 17).
+- **"Preciso da sua ajuda"**: só as dúvidas (grupo sem nome, células que não encaixam, data com certeza baixa, grupo
+  raro). Cada pergunta vem com a **conclusão pronta** ("Parece X, porque …. Confere?") e os botões **Sim** /
+  **Não, é…** (req. 18, 16b).
+  - **Tipos oferecidos:** os 8 tipos da V2.1. Data tem o botão próprio **Compra de material**, separado de Abertura /
+    pedido (req. 16a).
+  - **Campo "Entra na planilha como:"** sempre visível e editável. Em data, vem preenchido pelo papel descoberto. O nome
+    original do arquivo aparece como dica (req. 22).
+  - **Explicação:** nome digitado com mais de 6 palavras vira explicação, e o app sugere um nome curto (req. 25a).
+- **Registro inteiro em miniatura** em cada pergunta (req. 8, 9, 10, 11 e 15):
+  - **O que mostra:**
+    - O registro todo, no desenho original do arquivo, com a célula perguntada destacada.
+    - O mesmo registro (pelo identificador) em todos os outros arquivos carregados. A data igual à perguntada fica em
+      verde. Se o registro não aparece num arquivo, a tela diz isso.
+  - **Como navegar:**
+    - Abre com a folha inteira cabendo na janela.
+    - A lupa (🔍+ / 🔍− / "ver o registro inteiro") aproxima e afasta a folha inteira.
+    - A pessoa arrasta com o dedo ou o mouse.
+    - O texto nunca é abreviado.
+  - **Nome do registro:** vem do arquivo (rótulo do identificador + valor, exemplo "Pedido 9100"). Sem rótulo, "Registro N".
+  - **Exemplos:** 3 por pergunta, escolhendo os que desempatam: registro em que a data bate com uma só data dos outros
+    arquivos (req. 13).
+- **Sem nenhum rótulo,** a tela escreve o raciocínio da linha do tempo ("vem ~2 dias depois de A e ~1h30 antes de B"),
+  e quem calcula é o app (req. 12 e 18).
+- **Resposta contra prova forte** (cruzamento ≥ 80% ou ordem no tempo em ≥ 90%): a tela mostra a prova e pergunta "Quer
+  manter mesmo assim?", com os botões **Manter minha resposta** / **Usar a sugestão** (req. 14).
+- **Caixas que abrem para baixo** (req. 5 e 26), com caixinhas de marcar, **Selecionar todas** e **Excluir**:
+  - "Vazias ou só sujeira": traço, asterisco, pontuação ou um caractere repetido.
+  - "Mesmo valor em todas as linhas".
+  - "Quase vazios": preenchido em menos de 5% dos registros.
+- **"Não pertence?":** células marcadas dentro de um grupo, com a pergunta "vai para o grupo X ou para um grupo novo?"
+  (req. 3).
+- **Consistência entre relatórios:** mesma informação com nome ou tipo diferente gera o aviso "No outro relatório você
+  chamou de X / tratou como Y. Usar o mesmo?". O app propõe o mesmo nome para a mesma informação, para juntar tudo numa
+  planilha só (req. 19, 24 e 25b).
+- **Data sem nome com papel definido:** recebe o nome sugerido (exemplo "Início do serviço"), não "Grupo 2" (req. 25c).
+- **Grupo de um trecho interno** (exemplo "Ordem de Serviço Relacionadas"): recebe o nome do título do trecho, exemplo
+  "Tipo (OS relacionada)", em vez de "(2)" (req. 20b).
+- **Vários arquivos de uma vez** fazem parte do fluxo normal: `Carregar relatório` aceita vários. O cruzamento roda antes
+  das perguntas, e um grupo resolvido pelo cruzamento deixa de ser pergunta (req. 15 e 19).
+- **Olhos:** melhorar a leitura de fichas com 4 células por linha (30 colunas não achadas na prova da F-93).
+- **Ao confirmar:**
+  - O formato fica lembrado, como hoje (CA-91).
+  - As respostas viram memória do uso (V2.2).
+
+## V2.5 Clientes ou contratos separados
+- **No topo, o seletor "Cliente ▾"**:
+  - Traz a lista dos clientes, **+ Novo cliente** e **Renomear**.
+  - Cada cliente tem uma **aba de cor própria**, dentro da paleta do app (8 cores, a próxima livre) ⚖️ D-103.
+  - Cliente apagado pede confirmação digitando o nome.
+- **Cada cliente tem os seus:** relatórios, nome, logo, metas, indicadores, layout do painel, contas, formatos lembrados,
+  memória do uso, regras criadas e backup. Nada vaza de um cliente para outro.
+- **Na primeira abertura da V2**, tudo o que já existe vira o cliente da Config atual. Se não houver nome, ele se chama
+  "Meu cliente". Nada se perde.
+- **O backup sai por cliente.** "Baixar backup de todos" faz um arquivo com todos os clientes.
+
+## V2.6 Histórico de alterações
+- **O que guarda:** a cada carga que muda um registro já existente, uma linha com data e hora da carga, nome do
+  arquivo, identificador do registro, campo, valor antigo e valor novo. Registro novo entra como "novo" (sem uma linha
+  por campo).
+- **Onde se vê:** na janela de um registro, o botão **Exibir histórico** mostra o histórico dele. No Painel,
+  **Histórico de alterações** mostra tudo, com filtro de período e de campo.
+- **Excel:** a aba "Histórico" leva as mesmas colunas, quando a pessoa marcar "Incluir histórico" em `Exportar arquivo`.
+- **Limite:** 200 mil linhas por cliente. Passou disso, as mais antigas saem, com aviso ⚖️ D-104. O backup leva o
+  histórico.
+
+## V2.7 Compartilhar aprendizado com a GSI
+- **O botão:** Config → "O que o Raio X aprendeu" → **Compartilhar aprendizado com a GSI**. Ele gera o arquivo
+  `aprendizado_RaioX_AAAA-MM-DD.json` e abre o e-mail da pessoa (`mailto:solucaogsi@gmail.com`) com assunto e texto
+  prontos, pedindo para anexar o arquivo baixado ⚖️ D-105. O app não tem servidor, então o envio é sempre feito pela pessoa.
+- **O que vai no arquivo:**
+  - A memória do uso **sem os valores**: só pistas, conclusões e forças, com as palavras dos rótulos.
+  - As regras criadas.
+  - Os formatos lembrados (nomes de colunas e tipos).
+  - A versão do app.
+- **O que nunca vai:** registros, valores de célula, nomes de pessoas que estejam nos dados, nome ou logo do cliente.
+- **Antes de mandar,** a tela mostra o conteúdo do arquivo em texto e pergunta "É isso que vai?".
+- **Na GSI,** o arquivo entra na sala de aula como matéria nova, depois de conferido (fábrica).
+
+## V2.8 OCR em outros idiomas
+- **Na leitura de imagem ou PDF escaneado,** aparece o campo "Idioma do documento": Português (padrão), Inglês,
+  Espanhol ou Português + Inglês.
+- Os arquivos de idioma do OCR vêm no próprio app e ficam guardados para uso offline. Nada é baixado de outra origem ⚖️ D-106.
+- O idioma escolhido fica lembrado por cliente.
+
+## V2.9 Fotos pela câmera, várias de uma vez
+- **Botão "Tirar fotos"** (câmera traseira no celular) abre a fila de fotos:
+  - Miniaturas com **X** para retirar cada uma.
+  - **+ Adicionar foto** e **Fechar** (X).
+  - **Ler as fotos** manda todas pelo OCR, na ordem, como páginas de um mesmo documento.
+- Sem câmera ou sem permissão, aparece o aviso "Não consegui abrir a câmera" e o caminho normal de escolher arquivo
+  continua funcionando.
+- As fotos não ficam guardadas: depois de lidas, saem da memória.
+
+## V2.10 Sala de aula e carga de fora (fábrica, fora do app)
+- **A escola é a 3ª bancada da oficina** (`gsi-oficina/sala-de-aula/`):
+  - `gerador.py` cria planilhas fictícias com gabarito.
+  - `aula.py` treina o cérebro e grava a carga.
+- **Matéria nova** (ramo, rótulo, formato, ou aprendizado compartilhado pela V2.7 e conferido) entra no gerador, e a
+  carga é refeita.
+- **A carga só substitui a do app se passar no oráculo** (CA-301 a CA-304) **e** não piorar a prova fixa da sala de aula
+  (nota, perguntas e erros calados).
+- **A carga tem versão** (`versao`, `aulas`). O app mostra em Config "Conhecimento de fábrica: versão N".
+
+## V2.11 Segurança (soma à seção 10)
+- **Memória, regras criadas e histórico:** são dados do aparelho, separados por cliente, e nada disso vai para fora (CSP
+  `connect-src 'self'`, como hoje).
+- **Rótulos e valores vindos do arquivo:** sempre entram como texto, na tela de colunas, na miniatura, no histórico e na
+  lista de regras.
+- **Arquivo de aprendizado (V2.7):** um teste garante que nenhum valor de célula dos dados de teste aparece nele.
+- **Carga de fora e livro de conceitos:** são JSON lidos com `JSON.parse`, sem `eval`. Carga com formato errado é
+  rejeitada e o app segue só com as regras.
+- **Câmera:** só abre quando a pessoa toca no botão. A permissão é do navegador.
+
+## V2.12 Critérios de aceite
+**Dados:** `tests/dados/v2/`, gerados por uma **cópia** do gerador da sala de aula com semente fixa
+(`tests/gerar_dados_v2.py`; regra da oficina: copiar, nunca compartilhar): `prova_*.csv` (ramos de prova) com
+`gabarito.json`, os arquivos fictícios do protótipo (`lote1`, `lote-serio`, `familia`) e `cruzar_a.csv` + `cruzar_b.csv`
+(mesmos registros, nomes diferentes). Relógio fixo em 30/11/2026 12:00.
+"Oráculo" = gabarito do gerador ou conta feita no próprio teste.
+
+**E1 — cérebro no core (Node, sem tela)**
+- CA-300: `Core.formula` dá os mesmos grupos, registros e papéis de data que `formula.py` nos 14 arquivos fictícios
+  (gabarito tirado do Python e guardado em `tests/dados/v2/formula_esperada.json`).
+- CA-301: **dia zero** (sem carga e sem uso): o cérebro concorda com as regras em todos os arquivos fictícios (oráculo A
+  da F-93).
+- CA-302: com a carga: nenhuma data que as regras acertam no `gabarito_datas` fictício vira erro calado (oráculo B).
+- CA-303: nos 40 arquivos `prova_*`, com a carga do app: nota ≥ 95%, erros sem perguntar ≤ 1%, perguntas ≤ 12% das
+  conclusões.
+- CA-304: a carga com formato errado (ou ausente) faz o app seguir com as regras (resultado do CA-301), sem erro na tela.
+- CA-305: arquivo com duas colunas de código que não se repetem → só a primeira é "Código que identifica o registro".
+- CA-306: duas datas cuja ordem no tempo contradiz os papéis (≥ 90% dos registros) → os papéis são trocados e a prova
+  diz "a ordem no tempo não batia".
+- CA-307: 2.000 linhas × 10 colunas → o cérebro decide em ≤ 1 s em notebook comum (medido no CI).
+
+**E2 — memória do uso e regras criadas**
+- CA-310: a pessoa corrige o papel de uma data. No próximo arquivo com o mesmo rótulo, o app usa a correção sem
+  perguntar.
+- CA-311: "Apagar o que aprendeu" + confirmar → o mesmo arquivo volta a ter exatamente as perguntas do dia zero. Os
+  registros continuam.
+- CA-312: lote de 15 arquivos de prova respondido → num lote novo dos mesmos ramos, há menos perguntas que antes (como
+  na F-93: 14 → 10).
+- CA-313: a mesma combinação confirmada em 3 arquivos diferentes → aparece em "Regras que aprendi" como provisória. Com
+  mais 3 acertos, vira firme. Com 2 correções, some.
+- CA-314: `Baixar backup` → `Apagar todos os dados` → `Restaurar backup` traz de volta a memória do uso e as regras
+  criadas. Backup antigo (v1, sem memória) restaura sem erro.
+
+**E3 — tela de colunas, parte 1**
+- CA-320: arquivo de prova carregado → "Já identifiquei sozinho" lista as colunas com certeza ≥ 75%, cada uma com prova
+  e **Corrigir**. "Preciso da sua ajuda" lista só as outras. A soma das duas é igual ao número de colunas.
+- CA-321: cada pergunta traz "Parece X" com X = conclusão do cérebro e os botões **Sim** / **Não, é…**. Com **Sim**, a
+  coluna entra na planilha montada com esse tipo.
+- CA-322: o campo "Entra na planilha como:" muda o título na planilha montada. Passando o mouse, aparece o nome original.
+- CA-323: o **×** tira a coluna da planilha montada e ela aparece em "Colunas tiradas". **Voltar** a devolve.
+- CA-324: colunas só com "-", "*" ou vazias vão juntas para a caixa "Vazias ou só sujeira". **Selecionar todas** +
+  **Excluir** tira todas num clique.
+- CA-325: data com o papel **Compra de material** disponível e separado de Abertura / pedido.
+- CA-326: resposta que contradiz prova forte → aparece "Quer manter mesmo assim?". **Manter minha resposta** guarda a
+  resposta e **Usar a sugestão** guarda a sugestão.
+- CA-327: nome com mais de 6 palavras digitado em "Entra na planilha como:" → vira explicação, e o campo mostra o nome
+  curto sugerido.
+
+**E4 — tela de colunas, parte 2 (registro inteiro e vários arquivos)**
+- CA-330: a pergunta mostra o registro inteiro em miniatura, com a célula perguntada destacada. Abre com a folha inteira
+  visível, e 🔍+ aproxima.
+- CA-331: `cruzar_a.csv` + `cruzar_b.csv` carregados juntos → a miniatura mostra o mesmo registro nos dois, com a data
+  igual em verde. Registro ausente num deles → aparece "não aparece em cruzar_b.csv".
+- CA-332: o grupo de `cruzar_b` com conteúdo igual (≥ 80%) a um grupo com nome de `cruzar_a` fica resolvido sem
+  pergunta, com a prova "igual a X em N de M".
+- CA-333: mesma informação com nome diferente nos dois arquivos → aviso "No outro relatório você chamou de X. Usar o
+  mesmo?".
+- CA-334: em 390 px de largura, a miniatura não cria rolagem horizontal na página (a folha arrasta dentro da janela).
+
+**E5 — clientes separados**
+- CA-340: **+ Novo cliente** "Cliente B" → painel vazio. Voltar para o "Meu cliente" → tudo como antes. Cada aba tem cor
+  diferente.
+- CA-341: correção da memória feita no Cliente B não muda as perguntas no "Meu cliente".
+- CA-342: dados v1 existentes → ao abrir a V2, viram um cliente só, com a mesma contagem de registros.
+
+**E6 — histórico**
+- CA-350: carregar `vendas.csv` e depois uma versão com 3 valores mudados → o histórico tem 3 linhas, com campo, valor
+  antigo e valor novo iguais ao oráculo. **Exibir histórico** no registro mostra a linha dele.
+- CA-351: `Exportar arquivo` com "Incluir histórico" → o Excel tem a aba "Histórico" com as mesmas linhas.
+
+**E7 — compartilhar aprendizado**
+- CA-360: o arquivo gerado não contém nenhum valor de célula dos arquivos carregados (busca de cada valor no JSON = 0).
+  Contém pistas, conclusões e regras.
+- CA-361: o link de e-mail é `mailto:solucaogsi@gmail.com`, com assunto e corpo prontos.
+
+**E8 — OCR em outros idiomas e câmera**
+- CA-370: imagem de teste em inglês com "Idioma do documento" = Inglês → texto lido = oráculo (≥ 95% das palavras).
+  Nenhuma requisição a outra origem.
+- CA-371: com câmera falsa do navegador, 3 fotos na fila → **X** em uma → **Ler as fotos** lê 2 páginas, na ordem.
+- CA-372: sem permissão de câmera → aparece "Não consegui abrir a câmera" e escolher arquivo continua funcionando.
+
+**Todas as etapas:** CA-02 (nada de outra origem), CA-100 (texto do arquivo nunca vira HTML), suíte v1 inteira verde.
+
+## V2.13 Etapas de construção (uma tarefa por etapa, nesta ordem)
+| Etapa | O que faz | Critérios | Modelo |
+|---|---|---|---|
+| E1 | Fórmula e cérebro no `core.js`, carga e livro embutidos no build, dados v2 | CA-300 a 307 | forte (arquitetura) |
+| E2 | Memória do uso, "Apagar o que aprendeu", regras criadas, backup | CA-310 a 314 | forte |
+| E3 | Tela de colunas, parte 1 | CA-320 a 327 | normal |
+| E4 | Registro inteiro, lupa, vários arquivos, consistência, olhos nas fichas | CA-330 a 334 | normal |
+| E5 | Clientes separados (com a migração da v1) | CA-340 a 342 | forte (migração de dados) |
+| E6 | Histórico de alterações | CA-350 a 351 | normal |
+| E7 | Compartilhar aprendizado | CA-360 a 361 | normal |
+| E8 | OCR em outros idiomas e câmera | CA-370 a 372 | normal |
+Cada uma segue a ordem: Testador → Construtor → suíte → Revisor → main → POP. A V2 entra na linha depois das F-85 a
+F-89 (combinado na concepção), salvo ordem do Galindo.
+
+## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
+- ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
+- ⚖️ D-101: memória do uso guarda só o vocabulário; pistas gerais só a escola ajusta.
+- ⚖️ D-102: regra criada nasce com 3 confirmações em arquivos diferentes, fica firme com mais 3 e sai com 2 correções.
+- ⚖️ D-103: 8 cores de aba de cliente, a próxima livre.
+- ⚖️ D-104: histórico até 200 mil linhas por cliente; acima disso saem as mais antigas, com aviso.
+- ⚖️ D-105: compartilhar = arquivo baixado + e-mail pronto (o app não envia sozinho, porque não tem servidor).
+- ⚖️ D-106: OCR em Português, Inglês e Espanhol, com os idiomas dentro do app (deixa o app maior, mas funciona offline).
+- ⚖️ D-107: limiar de 75% para "Já identifiquei sozinho" (o mesmo da F-93).
+- ⚖️ D-108: "discordou das regras, pergunta" (a não ser com rótulo já confirmado), para quase nunca errar calado.
+
+## V2.15 Perguntas abertas (PERGUNTAR AO GALINDO; nenhuma trava a linha)
+- **P-20** Idiomas do OCR: só Português, Inglês e Espanhol bastam? (Cada idioma aumenta o app; provisório: esses 3.)
+- **P-21** Regra criada pelo app: 3 confirmações para nascer está bom, ou prefere que nasça mais rápido? (Provisório: 3.)
+- **P-22** Compartilhar aprendizado: manda só quando a pessoa clica, ou o app lembra de tempos em tempos ("Quer
+  compartilhar o que aprendi?")? (Provisório: só quando clica.)
+- **P-23** Clientes separados: precisa de senha por cliente no mesmo aparelho? (Provisório: não; é um aparelho de uma
+  pessoa só.)
