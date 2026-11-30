@@ -52,8 +52,9 @@ def test_SEG_M1_backup_com_formula_e_hyperlink_nao_vira_celula_ativa(page, tmp_p
                 assert c.data_type != "f", f"formula em {ws.title}!{c.coordinate}"
                 # CA-261/CA-269: só os links internos do índice da Capa ("#'<planilha>'!A1") são permitidos
                 if c.hyperlink is not None:
-                    alvo = (c.hyperlink.target or "") or ("#" + (c.hyperlink.location or ""))
-                    assert ws.title == "Capa" and alvo.startswith("#") and "exemplo.invalido" not in alvo, \
+                    alvo = (c.hyperlink.target or "") or (c.hyperlink.location or "")
+                    m = re.fullmatch(r"#?'(.+)'!A1", alvo)
+                    assert ws.title == "Capa" and m and m.group(1).replace("''", "'") in wb.sheetnames, \
                         f"hyperlink em {ws.title}!{c.coordinate}: {alvo}"
     with zipfile.ZipFile(tmp_path / dl.suggested_filename) as z:
         for n in z.namelist():
