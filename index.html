@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DCer8DXvzGqTTQQ2pnMT1r1p1HuaueAY4aG4W/39vkQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1Fe3munQUZtf81kcchoKr9GkRkYSkm2mnhTTSgYKJTo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -93,7 +93,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 @media print{
 @page{size:A4 portrait;margin:12mm}
 html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button{display:none!important}
+header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
 main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relCapa{break-after:page;break-inside:avoid;min-height:40vh}
 .relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
@@ -912,7 +912,7 @@ var Core = (function () {
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
 })();
-const VERSAO = "41c70e11bb";
+const VERSAO = "6645bf236a";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2860,13 +2860,17 @@ function abrirRel() {
   abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
 }
 // PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
+// PDF tirado em modo edição sai igual ao de fora: sai da edição antes de imprimir (M-1 da revisão da E5)
+function relSaiEdicao() { if (relAberto && relEd) { relEd = false; renderRel(); } }
 function exportarPdf() {
   const c = F.conjunto, antes = document.title; if (!c || !conjs[c]) return;
+  relSaiEdicao();
   document.title = 'RaioX_' + slug(c) + '_' + hojeISO();
   try { window.print(); } finally { document.title = antes; }
   $('#xMsg').textContent = 'Na janela que abrir, escolha “Salvar como PDF”.';
 }
 function iniciaRel() {
+  window.addEventListener('beforeprint', relSaiEdicao);   // Ctrl+P no modo edição
   $('#gerarXlsx').onclick = abrirRel;
   $('#relVoltar').onclick = () => abas('painel');
   $('#relEditar').onclick = () => { relEd = !relEd; renderRel(); };

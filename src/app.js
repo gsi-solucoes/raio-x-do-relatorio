@@ -1945,13 +1945,17 @@ function abrirRel() {
   abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
 }
 // PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
+// PDF tirado em modo edição sai igual ao de fora: sai da edição antes de imprimir (M-1 da revisão da E5)
+function relSaiEdicao() { if (relAberto && relEd) { relEd = false; renderRel(); } }
 function exportarPdf() {
   const c = F.conjunto, antes = document.title; if (!c || !conjs[c]) return;
+  relSaiEdicao();
   document.title = 'RaioX_' + slug(c) + '_' + hojeISO();
   try { window.print(); } finally { document.title = antes; }
   $('#xMsg').textContent = 'Na janela que abrir, escolha “Salvar como PDF”.';
 }
 function iniciaRel() {
+  window.addEventListener('beforeprint', relSaiEdicao);   // Ctrl+P no modo edição
   $('#gerarXlsx').onclick = abrirRel;
   $('#relVoltar').onclick = () => abas('painel');
   $('#relEditar').onclick = () => { relEd = !relEd; renderRel(); };
