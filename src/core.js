@@ -1565,7 +1565,8 @@ var Core = (function () {
       var raizes = [];
       Object.keys(lv.tipos_de_data).forEach(function (p) { (lv.tipos_de_data[p] || []).forEach(function (r) { raizes.push([r, p]); }); });
       L = { TIPOS: Object.keys(lv.tipos_de_campo), PAPEIS: Object.keys(lv.tipos_de_data), ORDEM: ordem, RAIZES: raizes,
-        LIMIAR: typeof lv.limiar_de_certeza === 'number' ? lv.limiar_de_certeza : 0.75, VAZIAS: new Set(lv.palavras_vazias || []), bruto: lv };
+        LIMIAR: typeof lv.limiar_de_certeza === 'number' ? lv.limiar_de_certeza : 0.75, VAZIAS: new Set(lv.palavras_vazias || []),
+        GENERICOS: new Set(Array.isArray(lv.rotulos_genericos) ? lv.rotulos_genericos.filter(function (x) { return typeof x === 'string'; }) : []), bruto: lv };
       return L;
     }
     function tokens(t) { var lv = livro(); return F.tokens(t || '').filter(function (tk) { return !lv.VAZIAS.has(tk); }); }
@@ -1658,7 +1659,8 @@ var Core = (function () {
         pistas += fs.length;
         if (pistas > CARGA_MAX_PISTAS) return false;
         return fs.every(function (f) {
-          var cs = W[f];
+          var cs = W[f], pm = /^(rot|viz):([\s\S]*)$/.exec(f);
+          if (pm && !lv.GENERICOS.has(pm[2])) return false;     // F-106 (M-4): rot:/viz: só com palavra da lista permitida
           return ehObj(cs) && Object.keys(cs).every(function (k) {
             return conhecidos.indexOf(k) >= 0 && typeof cs[k] === 'number' && isFinite(cs[k]);
           });
@@ -1828,30 +1830,39 @@ var Core = (function () {
       });
     }
 
-    // F-104 (M-3): vocabulário que a memória pode guardar = palavras dos RÓTULOS DE COLUNA do arquivo (mapa.rotulos_de_coluna,
-    // da fórmula), menos qualquer palavra que apareça em valor de célula de algum grupo. Título de bloco (que pode ser o
-    // nome de um cliente) e valores nunca entram (V2.11). Sem mapa: vocabulário vazio.
-    var vocabCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+    // F-104 (M-3) + F-106 (M-4, B-5): vocabulário que a memória pode guardar = palavras dos RÓTULOS DE COLUNA do arquivo
+    // (mapa.rotulos_de_coluna, da fórmula) que estão na LISTA PERMITIDA (livro: rotulos_genericos), menos qualquer palavra que
+    // apareça em valor de célula de algum grupo. Título de bloco, valor e nome de pessoa em rótulo de tabela cruzada nunca
+    // entram (V2.11). Sem cache: o mapa pode ser alterado depois (B-5); o custo é só varrer as células com letra, e para
+    // assim que nenhuma palavra candidata sobra. Sem mapa: vocabulário vazio.
+    var TEM_LETRA = /[A-Za-z\u00C0-\u024F]/;
     function vocabularioGuardavel(mapa) {
-      if (!ehObj(mapa)) return new Set();
-      if (vocabCache && vocabCache.has(mapa)) return vocabCache.get(mapa);
       var v = new Set();
+      if (!ehObj(mapa)) return v;
+      var ok = livro().GENERICOS;
       (Array.isArray(mapa.rotulos_de_coluna) ? mapa.rotulos_de_coluna : []).forEach(function (r) {
-        if (typeof r === 'string') tokens(r).forEach(function (tk) { v.add(tk); });
+        if (typeof r === 'string') tokens(r).forEach(function (tk) { if (ok.has(tk)) v.add(tk); });
       });
+      var vistos = new Set();
       (Array.isArray(mapa.grupos) ? mapa.grupos : []).forEach(function (g) {
-        if (!ehObj(g)) return;
+        if (!v.size || !ehObj(g)) return;
         var vals = Array.isArray(g.cel) ? g.cel.map(function (c) { return Array.isArray(c) ? c[3] : null; }) : (Array.isArray(g.valores) ? g.valores : []);
-        vals.forEach(function (x) { if (x != null) F.tokens(String(x)).forEach(function (tk) { v.delete(tk); }); });
+        for (var i = 0; i < vals.length && v.size; i++) {
+          var x = vals[i];
+          if (x == null) continue;
+          x = String(x);
+          if (vistos.has(x) || !TEM_LETRA.test(x)) continue;
+          if (vistos.size < 200000) vistos.add(x);
+          F.tokens(x).forEach(function (tk) { v.delete(tk); });
+        }
       });
-      if (vocabCache) vocabCache.set(mapa, v);
       return v;
     }
     // pista que pode ir para a memória: rot:/viz: só com palavra do vocabulário; raiz:/vizraiz: são raízes do livro
     function guardavel(f, vocab) {
       var m = /^(rot|raiz|viz|vizraiz):(.*)$/.exec(f);
       if (!m) return false;
-      return m[1] === 'raiz' || m[1] === 'vizraiz' ? true : vocab.has(m[2]);
+      return m[1] === 'raiz' || m[1] === 'vizraiz' ? true : vocab.has(m[2]) && livro().GENERICOS.has(m[2]);
     }
     // Uso (E2): a pessoa confirmou/corrigiu (firme) ou o app concluiu sozinho (provisório). Guarda só o vocabulário de
     // rótulo de coluna do arquivo (mapa = o de Core.formula; F-104 M-3). Conceito fora do livro ou força que não é número

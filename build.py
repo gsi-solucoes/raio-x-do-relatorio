@@ -26,11 +26,15 @@ def json_embutido(nome, checar):
 eh = lambda o: isinstance(o, dict)
 forca = lambda w: type(w) in (int, float) and math.isfinite(w)          # F-104 (B-1): bool não é força
 inteiro = lambda c, k: k not in c or (type(c[k]) is int and c[k] >= 0)  # versao e aulas: inteiros >= 0
-carga = json_embutido('memoria_carga.json', lambda c: eh(c) and inteiro(c, 'versao') and inteiro(c, 'aulas') and all(
-    eh(c.get(p)) and c[p] and all(eh(cs) and all(forca(w) for w in cs.values()) for cs in c[p].values())
-    for p in ('tipo', 'data')))
 livro = json_embutido('livro_de_conceitos.json', lambda l: eh(l) and eh(l.get('tipos_de_campo')) and eh(l.get('tipos_de_data'))
-                      and isinstance(l.get('ordem_natural_das_datas'), list))
+                      and isinstance(l.get('ordem_natural_das_datas'), list)
+                      and isinstance(l.get('rotulos_genericos'), list) and all(type(x) is str for x in l['rotulos_genericos']))
+# F-106 (M-4): lista permitida das palavras que a carga pode levar como pista rot:/viz: (nunca nome de pessoa)
+GENERICOS = set(json.loads((raiz / 'src' / 'livro_de_conceitos.json').read_text(encoding='utf-8'))['rotulos_genericos'])
+pista_ok = lambda f: not f.startswith(('rot:', 'viz:')) or f.split(':', 1)[1] in GENERICOS
+carga = json_embutido('memoria_carga.json', lambda c: eh(c) and inteiro(c, 'versao') and inteiro(c, 'aulas') and all(
+    eh(c.get(p)) and c[p] and all(pista_ok(f) and eh(cs) and all(forca(w) for w in cs.values()) for f, cs in c[p].items())
+    for p in ('tipo', 'data')))
 app = (raiz / 'src/app.html').read_text(encoding='utf-8')
 core = '\n'.join(l for l in (raiz / 'src/core.js').read_text(encoding='utf-8').splitlines() if 'module.exports' not in l)
 assert core.count('/*CARGA*/null') == 1 and core.count('/*LIVRO*/null') == 1, 'marcadores /*CARGA*/ e /*LIVRO*/ precisam aparecer uma vez'

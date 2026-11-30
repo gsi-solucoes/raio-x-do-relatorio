@@ -100,7 +100,7 @@ def linhas_titulo_repetido():
 
 
 def linhas_com_cabecalho():
-    L = [['Pedido', 'Zorgado em', 'Cliente']]
+    L = [['Pedido', 'Visita em', 'Cliente']]
     for i in range(10):
         L.append([str(100 + i), '%02d/03/2026' % (10 + i), ['Ana', 'Bia'][i % 2]])
     return L
@@ -134,9 +134,9 @@ def test_M3_sem_mapa_guardar_nao_leva_palavra_do_arquivo():
 
 def test_M3_rotulo_de_coluna_continua_sendo_aprendido():
     r = node(GUARDAR_TUDO + "saida(guardaTudo(%s, true));" % json.dumps(linhas_com_cabecalho()))
-    assert r['rot'] == ['Pedido', 'Zorgado em', 'Cliente'], r
+    assert r['rot'] == ['Pedido', 'Visita em', 'Cliente'], r
     uso = json.loads(r['uso'])
-    assert 'rot:zorgado' in uso['data'] and 'rot:pedido' in uso['tipo'], r['uso']
+    assert 'rot:visita' in uso['data'] and 'rot:pedido' in uso['tipo'], r['uso']
     assert 'ana' not in r['uso'].lower() and 'bia' not in r['uso'].lower()
 
 
@@ -167,8 +167,6 @@ for vocab_do_arquivo in (True, False):
             assert n not in uso.lower() and n not in carga.lower(), (n, uso[:300], carga[:300])
 
 
-@pytest.mark.xfail(strict=True, reason='a carga atual (F-95) foi treinada antes do M-3 e tem nomes fictícios da sala de aula '
-                   '(ana, bruno, alves...): refazer na F-103 com aula.py passando vocab=vocabulario_guardavel(mapa)')
 def test_M3_carga_embutida_sem_palavra_de_valor_de_celula_dos_dados_de_teste():
     """V2.11 estendido à carga: nenhuma pista rot:/viz: da carga é palavra de valor de célula dos dados de teste v2."""
     prog = r"""
@@ -183,8 +181,10 @@ for arq in glob.glob(%r):
     m = F.montar(F.preparar(linhas_de(arq)), arq)
     for g in m['grupos']:
         for cc in g['cel']: vals.update(F._tokens(str(cc[3])))
-print(json.dumps(sorted(pist & vals)))
-""" % (PROTO, os.path.join(RAIZ, 'tests'), os.path.join(RAIZ, 'src', 'memoria_carga.json'), os.path.join(RAIZ, 'tests', 'dados', 'v2', '*.csv'))
+# F-106: palavra de rótulo genérico (lista permitida) pode coincidir com valor de célula ('Cliente 7'); o que não pode é nome
+lista = set(json.load(open(%r, encoding='utf-8'))['rotulos_genericos'])
+print(json.dumps(sorted((pist & vals) - lista)))
+""" % (PROTO, os.path.join(RAIZ, 'tests'), os.path.join(RAIZ, 'src', 'memoria_carga.json'), os.path.join(RAIZ, 'tests', 'dados', 'v2', '*.csv'), os.path.join(RAIZ, 'src', 'livro_de_conceitos.json'))
     subprocess.run([sys.executable, '-I', os.path.join(RAIZ, 'tests', 'gerar_dados_v2.py')], check=True, capture_output=True)
     p = subprocess.run([sys.executable, '-c', prog], capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr[-2000:]
@@ -249,14 +249,14 @@ def test_B1_build_normal_embute_a_carga_inteira_e_o_hash_bate(tmp_path):
 
 def test_B2_marcadores_dentro_da_carga_e_do_livro_nao_quebram_o_literal_nem_a_csp(tmp_path):
     def mexer_carga(txt):
-        c = json.loads(txt); c['tipo']['rot:/*LIVRO*/null'] = {'Texto': 0.5}; c['tipo']["rot:'/*CSPHASH*/"] = {'Texto': 0.5}
+        c = json.loads(txt); c['tipo']['regra:/*LIVRO*/null'] = {'Texto': 0.5}; c['tipo']["regra:'/*CSPHASH*/"] = {'Texto': 0.5}
         return json.dumps(c, ensure_ascii=False)
     def mexer_livro(txt):
         l = json.loads(txt); l['nota_de_teste'] = "/*CSPHASH*/ /*CARGA*/null */ </script> '"; return json.dumps(l, ensure_ascii=False)
     rc, saida, html = build_em_copia(str(tmp_path), mexer_carga=mexer_carga, mexer_livro=mexer_livro)
     assert rc == 0, saida
     carga, livro, hash_ok = carga_e_livro_do_index(html)
-    assert carga['tipo']['rot:/*LIVRO*/null'] == {'Texto': 0.5} and "rot:'/*CSPHASH*/" in carga['tipo']
+    assert carga['tipo']['regra:/*LIVRO*/null'] == {'Texto': 0.5} and "regra:'/*CSPHASH*/" in carga['tipo']
     assert livro['nota_de_teste'].startswith('/*CSPHASH*/')
     assert hash_ok, 'o hash da CSP não bate com o script embutido'
 
@@ -284,7 +284,7 @@ def test_B3_carga_valida_recusa_versao_aulas_ruins_conceito_fora_do_livro_e_carg
 # ---------------- B-4 guardar ----------------
 def test_B4_guardar_confere_conceito_e_forca():
     r = node(GUARDAR_TUDO.replace('function guardaTudo', 'function _nao_usado') + r"""
-      const L = [['Pedido', 'Zorgado em', 'Cliente']];
+      const L = [['Pedido', 'Visita em', 'Cliente']];
       for (let i = 0; i < 10; i++) L.push([String(100 + i), String(10 + i) + '/03/2026', ['Ana', 'Bia'][i % 2]]);
       const m = Core.formula(L, 'a.csv'), c = Core.cerebro.pensar(m, { carga: null, hoje: 2026 }).find(x => x.parte === 'data');
       const g = (con, certo) => JSON.stringify(Core.cerebro.guardar({}, con, certo, true, m));
@@ -292,12 +292,12 @@ def test_B4_guardar_confere_conceito_e_forca():
       saida({
         proto: g(c, '__proto__'), fora: g(c, 'Inventado'), tipoNaData: g(c, 'Texto'),
         conceitoRuim: g(Object.assign({}, c, { conceito: '__proto__' }), 'Nascimento'),
-        forcaTexto: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:zorgado': '1' } }), 'Nascimento')),
-        forcaInf: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:zorgado': Infinity } }), 'Nascimento')),
-        bom: bom, proprio: Object.prototype.hasOwnProperty.call(bom.data['rot:zorgado'], 'Nascimento'),
+        forcaTexto: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:visita': '1' } }), 'Nascimento')),
+        forcaInf: JSON.parse(g(Object.assign({}, c, { sinais: { 'rot:visita': Infinity } }), 'Nascimento')),
+        bom: bom, proprio: Object.prototype.hasOwnProperty.call(bom.data['rot:visita'], 'Nascimento'),
         poluiu: ({}).polluted !== undefined || Object.prototype.hasOwnProperty('0') });""")
     for k in ('proto', 'fora', 'tipoNaData', 'conceitoRuim'):
         assert r[k] == '{}', (k, r[k])
     assert r['forcaTexto'].get('data', {}) == {} and r['forcaInf'].get('data', {}) == {}, r
-    assert r['proprio'] and r['bom']['data']['rot:zorgado']['Nascimento'][0] > 0, r['bom']
+    assert r['proprio'] and r['bom']['data']['rot:visita']['Nascimento'][0] > 0, r['bom']
     assert not r['poluiu']
