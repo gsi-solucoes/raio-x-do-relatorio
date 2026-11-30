@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Lf7vlWwwy6ulldszDdjPXIqtbXmgw5wKAAxHRqRarHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H6+gxNZjAOFVDl6x10YCBu9HxPKJzEBhJNOEoDZKOUo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -909,11 +909,806 @@ var Core = (function () {
     return /^\d{4}-\d{2}$/.test(ultimoMes || '') ? { atual: mm(ultimoMes), ant: mm(mesMenos1(ultimoMes)) } : null;
   }
 
+  /* ===== V2 (F-95): FÓRMULA R1–R23 (os olhos), passada do protótipo da F-93 (formula.py).
+     Pura e determinística: só funções, sem rede, sem eval; entra e sai JSON puro. ===== */
+
+  // Contador com a ordem de chegada (como o Counter do Python: empate fica na ordem em que apareceu)
+  function Cont() { this.m = new Map(); }
+  Cont.prototype.add = function (k, n) { this.m.set(k, (this.m.get(k) || 0) + (n === undefined ? 1 : n)); };
+  Cont.prototype.get = function (k) { return this.m.get(k) || 0; };
+  Cont.prototype.has = function (k) { return this.m.has(k); };
+  Cont.prototype.mais = function (n) {
+    var a = Array.from(this.m.entries());
+    a.sort(function (x, y) { return y[1] - x[1]; });
+    return n == null ? a : a.slice(0, n);
+  };
+  function maxDe(xs) { var m = -Infinity; for (var i = 0; i < xs.length; i++) if (xs[i] > m) m = xs[i]; return m; }   // sem apply/spread (F-89)
+  function minDe(xs) { var m = Infinity; for (var i = 0; i < xs.length; i++) if (xs[i] < m) m = xs[i]; return m; }
+  function palavras(t) { return String(t).split(/\s+/).filter(function (x) { return x; }); }
+  function tiraDoisPontos(t) { return t.replace(/:+$/, ''); }
+  function lenCP(t) { return t.length <= 40 ? t.length : Array.from(t).length; }
+  // %.Nf do Python (empate exato vai para o par)
+  function fmtN(x, casas) {
+    var q = x * Math.pow(2, casas + 1);                         // empate exato só quando x·2^(casas+1) é inteiro ímpar
+    if (Number.isInteger(q) && q % 2 !== 0) { var f = Math.pow(10, casas), fl = Math.floor(x * f); return ((fl % 2 === 0 ? fl : fl + 1) / f).toFixed(casas); }
+    return x.toFixed(casas);
+  }
+  // float() do Python para o que interessa aqui (sinal, sublinhado entre dígitos, expoente, inf/nan)
+  var R_FLOAT = /^[+-]?(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*)?)?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?$/;
+  function pyFloat(t) {
+    t = t.trim();
+    if (/^[+-]?(inf|infinity)$/i.test(t)) return t[0] === '-' ? -Infinity : Infinity;
+    if (/^[+-]?nan$/i.test(t)) return NaN;
+    return R_FLOAT.test(t) ? parseFloat(t.replace(/_/g, '')) : null;
+  }
+
+  var formula = (function () {
+    var R_W = /[\p{L}\p{N}_]/u;
+    var R_SEM_CENT = /^R\$ ?-?\d[\d.]*$/, R_ROT_CEL = /^([^:\d]{1,30}?)\s*:\s+(\S.*)$/;
+    var R_DATA = /^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})( \d{1,2}:(\d{2}(:\d{2})?)?)?$/;
+    var R_TEMPO = /^\d{1,4}:\d{2}(:\d{2})?$/;
+    var R_VALOR = /^(?:R\$ ?-?\d{1,3}(\.\d{3})*,\d{2}$|-?\d{1,3}(\.\d{3})+,\d{2}$|R\$ ?-?\d+([.,]\d+)?$)/;
+    var R_NUM = /^-?\d+([.,]\d+)?$/, R_LETRA = /[A-Za-zÀ-ú]/, R_DEC = /\d[.,]\d/;
+    var cacheTipo = new Map(), cacheData = new Map();
+
+    // ---------- R2 centavos partidos, R3 rótulo dentro da célula ----------
+    function preparar(linhas) {
+      var out = linhas.map(function (l) {
+        var n = [];
+        l.forEach(function (c) {
+          if (n.length && /^\d{2}$/.test(c) && R_SEM_CENT.test(n[n.length - 1])) { n[n.length - 1] = n[n.length - 1] + ',' + c; return; }
+          n.push(c);
+        });
+        return n;
+      });
+      var pref = new Cont();
+      out.forEach(function (l) { l.forEach(function (c) { var m = R_ROT_CEL.exec(c); if (m) pref.add(m[1].trim()); }); });
+      var bons = new Set();
+      pref.m.forEach(function (q, p) { if (q >= 3 && palavras(p).length <= 4) bons.add(p); });
+      if (bons.size) {
+        out = out.map(function (l) {
+          var cheias = l.filter(function (c) { return c && R_W.test(c); });
+          var todas = cheias.length && cheias.every(function (c) { var m = R_ROT_CEL.exec(c); return m && bons.has(m[1].trim()); });
+          var n = [];
+          l.forEach(function (c) {
+            var m = R_ROT_CEL.exec(c);
+            if (todas && m && bons.has(m[1].trim())) n.push(m[1].trim() + ':', m[2].trim());   // só se a LINHA toda é "RÓTULO: valor"
+            else n.push(c);
+          });
+          return n;
+        });
+      }
+      return out;
+    }
+
+    // ---------- R4 cara da célula ----------
+    function tipo0(t) {
+      if (!R_W.test(t)) return null;
+      if (R_DATA.test(t)) return 'data';
+      if (R_TEMPO.test(t)) return 'tempo';
+      if (R_VALOR.test(t)) return 'valor';
+      if (R_NUM.test(t)) return 'numero';
+      if (t.indexOf(' ') < 0 && /\d/.test(t) && R_LETRA.test(t)) return 'codigo';
+      return palavras(t).length >= 6 ? 'frase' : 'termo';
+    }
+    function tipo(t) {
+      if (t == null) return null;
+      var r = cacheTipo.get(t);
+      if (r === undefined) { r = tipo0(t); cacheTipo.set(t, r); }
+      return r;
+    }
+    function familia(t) { return t === 'frase' || t === 'termo' ? 'texto' : t; }
+    function mascara(t) { return t.replace(/[A-Za-zÀ-ú]/g, 'A').replace(/\d/g, '9'); }
+    function caraRot(t) {
+      var tp = tipo(t);
+      return (tp === 'termo' || tp === 'frase') && lenCP(t) <= 40 && palavras(t).length <= 6 && (t.slice(-1) === ':' || /[a-zà-ú]/.test(t));
+    }
+    // datetime.strptime nos formatos do protótipo; devolve ms (UTC, sem fuso) ou null
+    var P_D = '(3[01]|[12]\\d|0[1-9]|[1-9]| [1-9])', P_M = '(1[0-2]|0[1-9]|[1-9])', P_Y = '(\\d\\d\\d\\d)', P_y = '(\\d\\d)',
+      P_H = '(2[0-3]|[0-1]\\d|\\d)', P_MI = '([0-5]\\d|\\d)', P_S = '(6[0-1]|[0-5]\\d|\\d)';
+    var FORMATOS = [
+      ['dmY HM', '^' + P_D + '/' + P_M + '/' + P_Y + '\\s+' + P_H + ':' + P_MI + '$'],
+      ['dmy HM', '^' + P_D + '/' + P_M + '/' + P_y + '\\s+' + P_H + ':' + P_MI + '$'],
+      ['dmY', '^' + P_D + '/' + P_M + '/' + P_Y + '$'],
+      ['dmy', '^' + P_D + '/' + P_M + '/' + P_y + '$'],
+      ['dmY HMS', '^' + P_D + '/' + P_M + '/' + P_Y + '\\s+' + P_H + ':' + P_MI + ':' + P_S + '$'],
+      ['Ymd HMS', '^' + P_Y + '-' + P_M + '-' + P_D + '\\s+' + P_H + ':' + P_MI + ':' + P_S + '$'],
+      ['Ymd', '^' + P_Y + '-' + P_M + '-' + P_D + '$']
+    ].map(function (f) { return [f[0], new RegExp(f[1], 'i')]; });
+    function diasNoMes(a, m) { return [31, (a % 4 === 0 && (a % 100 !== 0 || a % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]; }
+    function paraData0(t) {
+      t = t.replace(/ (\d{1,2}):$/, ' $1:00');                  // hora cortada vira hora cheia
+      for (var i = 0; i < FORMATOS.length; i++) {
+        var f = FORMATOS[i][0], m = FORMATOS[i][1].exec(t);
+        if (!m) continue;
+        var a, me, d, H = 0, MI = 0, S = 0;
+        if (f[0] === 'Y') { a = +m[1]; me = +m[2]; d = +m[3].trim(); if (m[4] !== undefined) { H = +m[4]; MI = +m[5]; S = +m[6]; } }
+        else {
+          d = +m[1].trim(); me = +m[2]; a = +m[3];
+          if (f.slice(0, 3) === 'dmy') a += a < 69 ? 2000 : 1900;
+          if (m[4] !== undefined) { H = +m[4]; MI = +m[5]; if (m[6] !== undefined) S = +m[6]; }
+        }
+        if (a < 1 || S > 59 || d > diasNoMes(a, me)) continue;          // como o datetime: dia, ano e segundo válidos
+        var dt = new Date(0); dt.setUTCFullYear(a, me - 1, d); dt.setUTCHours(H, MI, S, 0);
+        return dt.getTime();
+      }
+      return null;
+    }
+    function paraData(t) {
+      var r = cacheData.get(t);
+      if (r === undefined) { r = paraData0(t); cacheData.set(t, r); }
+      return r;
+    }
+
+    // chaves de desenho de linha: guardadas como lista (ch) e como texto (ck), para comparar e contar
+    function poeChave(d, ch) { d.ch = ch; d.ck = ch ? JSON.stringify(ch) : null; }
+
+    // ---------- R5 a R8: o desenho de cada linha ----------
+    function analisar(linhas) {
+      var cont = new Cont();
+      linhas.forEach(function (l) { l.forEach(function (c) { if (c) cont.add(c); }); });
+      var candidatos = [];
+      cont.m.forEach(function (q, t) { if (caraRot(t)) candidatos.push(t); });
+      var repetem = candidatos.some(function (t) { return cont.get(t) >= 2; });
+      var rot = new Set(candidatos.filter(function (t) { return cont.get(t) >= 2; }));                 // R5
+      var cheias = linhas.map(function (l) { var o = []; l.forEach(function (c, j) { if (c && tipo(c) !== null) o.push([j, c]); }); return o; });
+      var cabecalho = new Set(), i, k;
+      for (i = 0; i < Math.min(30, cheias.length); i++) {                                               // R5 cabeçalho único
+        var cel = cheias[i], prox = [];
+        for (k = i + 1; k < Math.min(i + 4, cheias.length); k++) if (cheias[k].length) { prox = cheias[k]; break; }
+        if (cel.length >= 3 && cel.every(function (x) { return caraRot(x[1]); }) &&
+            prox.some(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'data' || tp === 'codigo' || tp === 'valor'; }))
+          cel.forEach(function (x) { cabecalho.add(x[1]); });
+      }
+      cabecalho.forEach(function (c) { rot.add(c); });
+      if (cabecalho.size) {                                                                            // R5b: em linha de DADOS, texto repetido é valor
+        var l30 = linhas.slice(0, 30).filter(function (l) { return l.some(function (c) { return cabecalho.has(c); }); });
+        var ncab = maxDe(l30.map(function (l) { return l.filter(function (c) { return c; }).length; }));
+        var colsCab = new Set();
+        l30.forEach(function (l) { l.forEach(function (c, j) { if (cabecalho.has(c)) colsCab.add(j); }); });
+        var comoValor = new Cont(), totalVez = new Cont();
+        cheias.forEach(function (cel) {
+          if (!cel.length || cel.every(function (x) { return cabecalho.has(x[1]); })) return;
+          var alinhadas = cel.filter(function (x) { var j = x[0]; return colsCab.has(j) || colsCab.has(j - 1) || colsCab.has(j + 1); }).length / cel.length;
+          var dados = alinhadas >= 0.7 && cel.length >= Math.max(2, 0.5 * ncab) &&
+            cel.some(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'data' || tp === 'valor' || tp === 'codigo' || tp === 'tempo'; });
+          cel.forEach(function (x) {
+            var c = x[1];
+            if (rot.has(c) && !cabecalho.has(c) && c.slice(-1) !== ':') { totalVez.add(c); comoValor.add(c, dados ? 1 : 0); }
+          });
+        });
+        totalVez.m.forEach(function (q, t) { if (comoValor.get(t) >= 0.5 * q) rot.delete(t); });
+      }
+      if (!repetem && !cabecalho.size) rot = new Set(candidatos);                                       // formulário sem repetição e sem cabeçalho: vale a cara
+      // R6 título de bloco
+      var sozinho = new Cont(), acompanhado = new Cont(), tituloOk = new Cont(), ant = [];
+      cheias.forEach(function (cel) {
+        if (!cel.length) return;
+        if (cel.length === 1) {
+          var t = cel[0][1]; sozinho.add(t);
+          if (!(ant.length && ant.every(function (x) { return rot.has(x[1]); }))) tituloOk.add(t);
+        } else cel.forEach(function (x) { acompanhado.add(x[1]); });
+        ant = cel;
+      });
+      sozinho.m.forEach(function (q, t) {
+        var tp = tipo(t);
+        if (q >= 3 && !acompanhado.get(t) && tituloOk.get(t) === q && !rot.has(t) && (tp === 'termo' || tp === 'frase')) rot.add(t);
+      });
+      var info = cheias.map(function (cel, i) {
+        var linhaRot = cel.length > 0 && rot.has(cel[0][1]);                                           // R7
+        var r = [], v = [];
+        cel.forEach(function (x) { (linhaRot && rot.has(x[1]) ? r : v).push(x); });
+        var nums = v.filter(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'valor'; });
+        var outros = v.filter(function (x) { var tp = tipo(x[1]); return tp !== 'numero' && tp !== 'valor'; });
+        var total = nums.length === 1 && outros.length <= 2 && outros.every(function (x) { return caraRot(x[1]) || rot.has(x[1]); });   // R8 candidato
+        return { i: i, rot: r, val: v, cand_total: total, ch: null, ck: null };
+      });
+      var comValor = new Set();
+      info.forEach(function (d) {
+        if (d.rot.length) { poeChave(d, ['R'].concat(d.rot.map(function (x) { return x[1]; }))); if (d.val.length) comValor.add(d.ck); }
+      });
+      var gov = null;
+      info.forEach(function (d) {
+        if (d.rot.length) { if (!d.val.length && !comValor.has(d.ck)) gov = d; }
+        else if (d.val.length) { d.gov = gov; poeChave(d, ['V', gov ? gov.ch : ['-'], d.val.length > 1]); }
+      });
+      return { info: info, rot: rot };
+    }
+
+    // ---------- R9 identificador ----------
+    function acharAncora(info) {
+      var cand = new Map();
+      info.forEach(function (d) {
+        if (!d.ck || !d.val.length || d.cand_total) return;
+        d.val.slice(0, 3).forEach(function (x, k) {
+          var t = x[1], tp = tipo(t);
+          if ((tp === 'numero' || tp === 'codigo') && !R_DEC.test(t)) {                                // decimal = medida, não identifica
+            var key = d.ck + '\u0001' + k;
+            if (!cand.has(key)) cand.set(key, { ck: d.ck, k: k, vals: [] });
+            cand.get(key).vals.push(t);
+          }
+        });
+      });
+      var melhor = null, nota = 0;
+      cand.forEach(function (c) {
+        var dist = new Set(c.vals).size;
+        if (c.vals.length >= 3 && dist / c.vals.length >= 0.85 && dist > nota) { melhor = c; nota = dist; }
+      });
+      if (melhor) return { ancora: melhor.ck, k: melhor.k, como: 'identificador único (' + nota + ' valores diferentes)' };
+      var cont = new Cont();
+      info.forEach(function (d) { if (d.ck && !d.cand_total) cont.add(d.ck); });
+      var top = cont.mais(1);
+      return top.length ? { ancora: top[0][0], k: null, como: 'desenho de linha que mais se repete' } : null;
+    }
+
+    // ---------- R12 registro sem número / detalhe ----------
+    function alinharTipos(seq, ref) {
+      var n = seq.length, m = ref.length, D = [], i, j;
+      for (i = 0; i <= n; i++) { D.push(new Array(m + 1).fill(0)); D[i][0] = i * 2; }
+      for (j = 0; j <= m; j++) D[0][j] = j;
+      var cs = function (a, b) { return familia(seq[a]) === familia(ref[b]) ? 0 : 1.5; };
+      for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) D[i][j] = Math.min(D[i - 1][j - 1] + cs(i - 1, j - 1), D[i - 1][j] + 2, D[i][j - 1] + 1);
+      var res = new Array(n).fill(null); i = n; j = m;
+      while (i > 0 && j > 0) {
+        if (D[i][j] === D[i - 1][j - 1] + cs(i - 1, j - 1)) { res[i - 1] = j - 1; i--; j--; }
+        else if (D[i][j] === D[i - 1][j] + 2) i--;
+        else j--;
+      }
+      return [res, D[n][m]];
+    }
+    function maisComumLista(listas) {                 // a lista (tupla) que mais se repete
+      var c = new Cont(), guard = new Map();
+      listas.forEach(function (l) { var k = JSON.stringify(l); c.add(k); if (!guard.has(k)) guard.set(k, l); });
+      return guard.get(c.mais(1)[0][0]);
+    }
+    function reancorar(info, ancora, kId) {
+      var linhasId = info.filter(function (d) {
+        if (d.ck !== ancora || d.cand_total || d.val.length <= kId) return false;
+        var tp = tipo(d.val[kId][1]); return tp === 'numero' || tp === 'codigo';
+      });
+      var ids = linhasId.map(function (d) { return d.val[kId][1]; });
+      var mascs = new Cont(), tc = new Cont();
+      ids.forEach(function (v) { mascs.add(mascara(v)); tc.add(tipo(v)); });
+      var tid = tc.mais(1)[0][0];
+      function temId(d, forte) {
+        if (d.val.length <= kId) return false;
+        var v = d.val[kId][1];
+        if (tid === 'numero' && !forte) return tipo(v) === 'numero';                                   // R9b: número de identificação cresce com o tempo
+        return tipo(v) === tid && mascs.get(mascara(v)) >= Math.max(1, 0.05 * ids.length);
+      }
+      var modelo = linhasId[0], chAncora = modelo.ch;
+      var ref = maisComumLista(linhasId.map(function (d) { return d.val.filter(function (x, k) { return k !== kId; }).map(function (x) { return tipo(x[1]); }); }));
+      info.forEach(function (d) {                                                                    // mesmo identificador sob outro cabeçalho = registro
+        if (d.ch && d.ch[0] === 'V' && d.ck !== ancora && !d.cand_total && d.val.length > 1 && temId(d, true)) { d.gov = modelo.gov || null; poeChave(d, chAncora); }
+      });
+      info.forEach(function (d) {
+        if (d.ck !== ancora) return;
+        if (d.cand_total) { poeChave(d, ['TOT'].concat(d.ch)); return; }
+        if (temId(d)) { d.sem_id = false; return; }
+        var seq = d.val.map(function (x) { return tipo(x[1]); });
+        var custo = alinharTipos(seq, ref)[1];
+        if (custo <= 2.0 && seq.length >= 0.6 * ref.length) d.sem_id = true;                         // registro sem número
+        else { poeChave(d, ['DET'].concat(d.ch)); d.papel = 'det'; }                                  // detalhe do anterior
+      });
+    }
+
+    function registros(info, ancora) {
+      var cont = new Cont(), chDe = new Map();
+      info.forEach(function (d) { if (d.ck) { cont.add(d.ck); chDe.set(d.ck, d.ch); } });
+      var n = cont.get(ancora);
+      var idx = [];
+      info.forEach(function (d, k) { if (d.ck === ancora && !d.cand_total) idx.push(k); });
+      if (!idx.length) return null;
+      var recuo = 0;                                                                                 // R10
+      for (;;) {
+        var ant = idx.filter(function (k) { return k - recuo - 1 >= 0; }).map(function (k) { return info[k - recuo - 1]; });
+        if (!ant.length) break;
+        var ca = new Cont(); ant.forEach(function (d) { ca.add(d.ck); });
+        var top = ca.mais(1)[0], ch = top[0], q = top[1];
+        if (ch && q >= 0.95 * n && cont.get(ch) <= n * 1.05 && chDe.get(ch)[0] === 'R' &&
+            !ant.some(function (d) { return d.ck === ch && d.val.length; })) recuo++;
+        else break;
+      }
+      var inicios = idx.map(function (k) { return k - recuo; });
+      var antes = new Set();
+      info.slice(0, inicios[0]).forEach(function (d) { if (d.ck) antes.add(d.ck); });
+      var contexto = new Set();
+      antes.forEach(function (c) { if (cont.get(c) < n) contexto.add(c); });                         // R11
+      var blocos = inicios.map(function (a, i) { var b = i + 1 < inicios.length ? inicios[i + 1] : info.length, r = []; for (var k = a; k < b; k++) r.push(k); return r; });
+      var notas = [];                                                                                // R15 rodapé
+      if (blocos.length > 1) {
+        var vistos = new Set();
+        blocos.slice(0, -1).forEach(function (b) { b.forEach(function (k) { vistos.add(info[k].ck); }); });
+        var ult = [];
+        blocos[blocos.length - 1].forEach(function (k) {
+          var ch = info[k].ck;
+          if (ch === null || vistos.has(ch) || ch === ancora || contexto.has(ch)) ult.push(k); else notas.push(k);
+        });
+        blocos[blocos.length - 1] = ult;
+      }
+      return { blocos: blocos, contexto: contexto, recuo: recuo, notas: notas };
+    }
+
+    // ---------- R13 / R14 endereço de cada valor ----------
+    function custoDp(n, m, custo, falta) {
+      if (falta === undefined) falta = 4.0;
+      var INF = 1e18, D = [], P = [], i, j;
+      for (i = 0; i <= n; i++) { D.push(new Array(m + 1).fill(i === 0 ? 0 : INF)); P.push(new Array(m + 1).fill(null)); }
+      for (i = 1; i <= n; i++) {
+        D[i][0] = D[i - 1][0] + falta; P[i][0] = 'v';
+        for (j = 1; j <= m; j++) {
+          var best = D[i - 1][j - 1] + custo(i - 1, j - 1), bp = 'd', h = D[i][j - 1], v = D[i - 1][j] + falta;
+          if (h < best) { best = h; bp = 'h'; }                                                       // empate: d < h < v (como o min de tuplas)
+          if (v < best) { best = v; bp = 'v'; }
+          D[i][j] = best; P[i][j] = bp;
+        }
+      }
+      var res = new Array(n).fill(null); i = n; j = m;
+      while (i > 0) {
+        var p = P[i][j];
+        if (p === 'd') { res[i - 1] = j - 1; i--; j--; }
+        else if (p === 'v') i--;
+        else j--;
+      }
+      return res;
+    }
+    function enderecar(info) {
+      var comCab = function (d) { return d.gov && d.gov.rot.length >= 2; };
+      var ehVal = function (d) { return d.ch && (d.ch[0] === 'V' || d.ch[0] === 'DET' || d.ch[0] === 'TOT'); };
+      var sobCab = info.filter(function (d) { return ehVal(d) && comCab(d); });
+      // 1ª passada: só posição, para aprender o tipo e o vocabulário de cada rótulo do cabeçalho
+      var stats = new Map();
+      function st(gk, b) {
+        var key = gk + '\u0001' + b;
+        if (!stats.has(key)) stats.set(key, { gk: gk, ob: b, fam: new Cont(), voc: new Cont(), n: 0 });
+        return stats.get(key);
+      }
+      var larg = new Map();                                                                          // R13b: aprender só com linhas completas
+      sobCab.forEach(function (d) { if (!larg.has(d.gov.ck)) larg.set(d.gov.ck, new Cont()); larg.get(d.gov.ck).add(d.val.length); });
+      var moda = new Map();
+      larg.forEach(function (c, ch) { moda.set(ch, c.mais(1)[0][0]); });
+      sobCab.forEach(function (d) {
+        if (d.val.length !== moda.get(d.gov.ck)) return;
+        var hc = d.gov.rot.map(function (x) { return x[0]; });
+        var al = custoDp(d.val.length, hc.length, function (a, b) { return Math.abs(d.val[a][0] - hc[b]); });
+        d.val.forEach(function (x, i) {
+          var k = al[i]; if (k === null) return;
+          var s = st(d.gov.ck, k); s.fam.add(familia(tipo(x[1]))); s.voc.add(x[1]); s.n++;
+        });
+      });
+      var donos = new Map();                                                                         // texto -> colunas (do mesmo cabeçalho) onde foi visto
+      stats.forEach(function (s) {
+        s.voc.m.forEach(function (q, t) {
+          var key = s.gk + '\u0001' + t;
+          if (!donos.has(key)) donos.set(key, new Set());
+          donos.get(key).add(s.ob);
+        });
+      });
+      function custoConteudo(d, hc, a, b) {
+        var j = d.val[a][0], t = d.val[a][1], s = st(d.gov.ck, b);
+        var c = 0.5 * Math.abs(j - hc[b]);
+        if (s.n >= 5) {
+          var top = s.fam.mais(1)[0];
+          if (top[1] >= 0.7 * s.n && familia(tipo(t)) !== top[0]) c += 3;
+          if (!s.voc.has(t)) {
+            var ds = donos.get(d.gov.ck + '\u0001' + t), outra = false;
+            if (ds) ds.forEach(function (ob) { if (ob !== b) outra = true; });
+            if (outra) c += 2;                                                                       // visto em OUTRA coluna
+          }
+        }
+        return c;
+      }
+      var seqs = new Map();
+      info.forEach(function (d) {
+        if (ehVal(d) && !comCab(d)) {
+          if (!seqs.has(d.ck)) seqs.set(d.ck, { c: new Cont(), l: new Map() });
+          var tp = d.val.map(function (x) { return tipo(x[1]); }), k = JSON.stringify(tp), e = seqs.get(d.ck);
+          e.c.add(k); if (!e.l.has(k)) e.l.set(k, tp);
+        }
+      });
+      var ref = new Map();
+      seqs.forEach(function (e, ch) {
+        var maxL = 0; e.l.forEach(function (tp) { if (tp.length > maxL) maxL = tp.length; });
+        var melhor = null, mq = -1;
+        e.c.m.forEach(function (q, k) { if (e.l.get(k).length === maxL && q > mq) { melhor = k; mq = q; } });
+        ref.set(ch, e.l.get(melhor));
+      });
+      info.forEach(function (d) {
+        d.end = [];
+        if (!d.ch) return;
+        var papel = d.papel || 'reg';
+        if (d.ch[0] === 'R') {                                                                       // rótulo à esquerda
+          d.val.forEach(function (x) {
+            var j = x[0], t = x[1], esq = d.rot.filter(function (r) { return r[0] < j; });
+            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([['rot', u], tiraDoisPontos(u).trim(), j, t]); }
+            else d.end.push([['ini', d.ch], 'Antes de "' + tiraDoisPontos(d.rot[0][1]) + '"', j, t]);
+          });
+        } else if (comCab(d)) {                                                                      // cabeçalho em cima
+          var g = d.gov, hc = g.rot.map(function (x) { return x[0]; });
+          var al = custoDp(d.val.length, hc.length, function (a, b) { return custoConteudo(d, hc, a, b); });
+          var ultimo = null;
+          d.val.forEach(function (x, i) {
+            var k = al[i], j = x[0], t = x[1];
+            if (k === null) {
+              var nome = ultimo ? 'Sem nome (depois de "' + ultimo + '")' : 'Sem nome (antes de "' + tiraDoisPontos(g.rot[0][1]) + '")';
+              d.end.push([['cab-sem', g.ch, ultimo, papel], nome, j, t]);
+            } else {
+              var nm = tiraDoisPontos(g.rot[k][1]).trim(); ultimo = nm;
+              d.end.push([['cab', g.ch, nm, papel], nm + (papel === 'det' ? ' (detalhe)' : ''), j, t]);
+            }
+          });
+        } else {                                                                                     // título em cima ou nada
+          var gv = d.gov, titulo = gv ? tiraDoisPontos(gv.rot[0][1]).trim() : null, rf = ref.get(d.ck);
+          var al2 = alinharTipos(d.val.map(function (x) { return tipo(x[1]); }), rf)[0];
+          d.val.forEach(function (x, i) {
+            var k = al2[i];
+            var nome = titulo ? (rf.length === 1 ? titulo : titulo + ' · ' + ((k || 0) + 1)) : null;   // um valor só: o nome é o título
+            d.end.push([['ord', d.ch, k, papel], nome, x[0], x[1]]);
+          });
+        }
+      });
+    }
+
+    function tempoTxt(s) {
+      if (s < 3600) return Math.floor(s / 60) + ' min';
+      if (s < 86400 * 2) return fmtN(s / 3600, 1) + ' h';
+      return fmtN(s / 86400, 0) + ' dias';
+    }
+    var NOMES_TIPO = { data: 'data', tempo: 'tempo', valor: 'valor (R$)', numero: 'número', codigo: 'código', frase: 'texto longo', termo: 'texto curto' };
+    function nomeTipo(t) { return t == null ? 'vazio' : (NOMES_TIPO[t] || t); }
+    function mediana(xs) {
+      var a = xs.slice().sort(function (x, y) { return x - y; }), n = a.length;
+      return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+    }
+
+    // ---------- R21 qual data é: rótulo > vizinhos > linha do tempo ----------
+    var SIGNIFICADOS = [   // (significado, raízes de palavras) — vocabulário geral da língua, não de um relatório
+      ['Previsão / programada', ['prev', 'program', 'agend', 'prazo', 'venc', 'estimad']],
+      ['Nascimento', ['nasc']],
+      ['Competência / período', ['compet', 'referen', 'period']],
+      ['Encerramento / baixa', ['baixa', 'encerr', 'fech', 'finaliz', 'saida']],
+      ['Início do serviço', ['inici', 'comec', 'partida']],
+      ['Fim do serviço / executado', ['exec', 'realiz', 'atendid']],
+      ['Fim', ['final', 'fim', 'termin', 'conclu']],
+      ['Abertura / pedido', ['abert', 'pedid', 'solicit', 'emiss', 'emitid', 'criad', 'criac', 'cadastr', 'registr', 'entrada', 'chamad']],
+      ['Compra / nota', ['compra', 'nota', 'fatur', 'venda']]
+    ];
+    var SERVICO = ['funcion', 'tecnic', 'colabor', 'servic', 'executor', 'operador', 'mao'];
+    function tokens(t) {
+      t = String(t).normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase();
+      return t.split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 3; });
+    }
+    function bate(tks, raizes) {
+      return tks.some(function (tk) { return raizes.some(function (r) { return tk.indexOf(r) === 0 || (tk.length <= 4 && r.indexOf(tk) === 0); }); });   // só abreviação curta
+    }
+    function significado(texto) {
+      var tk = tokens(texto);
+      for (var i = 0; i < SIGNIFICADOS.length; i++) if (bate(tk, SIGNIFICADOS[i][1])) return SIGNIFICADOS[i][0];
+      return null;
+    }
+    var ORDEM_NAT = { 'Abertura / pedido': 0, 'Compra / nota': 1, 'Início do serviço': 2, 'Fim do serviço / executado': 3, 'Encerramento / baixa': 4 };
+    function inferirDatas(gs, notas) {
+      gs.forEach(function (g) {
+        var nome = g.nome || '', sig = significado(nome), conf = 'alta', mot = 'o rótulo diz "' + nome + '"';
+        if (!sig) {
+          var vp = g.vizPerto.mais();
+          for (var i = 0; i < vp.length; i++) {
+            sig = significado(vp[i][0]);
+            if (sig) { conf = 'média'; mot = 'não tem rótulo próprio; o vizinho mais perto é "' + vp[i][0] + '"'; break; }
+          }
+        }
+        if (sig === 'Fim') {
+          var serv = false;
+          g.vizTodos.m.forEach(function (q, v) { if (bate(tokens(v), SERVICO)) serv = true; });
+          sig = serv ? 'Fim do serviço / executado' : 'Encerramento / baixa';
+          mot += serv ? ' (perto de quem fez o serviço)' : ' (sem ninguém do serviço por perto: é o fim do registro)';
+        }
+        if (!sig) {
+          var viz = g.vizPerto.mais(1).map(function (x) { return tiraDoisPontos(x[0]).trim(); });
+          if (viz.length) { sig = 'Outra'; conf = 'média'; mot = 'nenhuma palavra de data conhecida; está junto de "' + viz[0] + '" → data de ' + viz[0]; }
+        }
+        g.qual_data = { sig: sig || '?', conf: sig ? conf : 'baixa', mot: sig ? mot : 'sem rótulo e sem vizinho: preciso que você diga' };
+      });
+      var porNome = new Map(); gs.forEach(function (g) { porNome.set(g.nome, g); });
+      notas.forEach(function (n) {                                                                   // confere rótulo contra o tempo
+        var a = porNome.get(n.antes), b = porNome.get(n.depois);
+        if (!a || !b) return;
+        var sa = a.qual_data.sig, sb = b.qual_data.sig;
+        if (sa in ORDEM_NAT && sb in ORDEM_NAT && ORDEM_NAT[sa] > ORDEM_NAT[sb])
+          [a, b].forEach(function (g) { g.qual_data.conf = 'baixa'; g.qual_data.mot += '; mas a ordem no tempo não bate (' + n.antes + ' vem antes de ' + n.depois + ')'; });
+      });
+      var sem = gs.filter(function (g) { return g.qual_data.sig === '?'; });
+      if (gs.length < 2 || !sem.length) return;
+      var ordenaveis = gs.filter(function (g) { var s = g.qual_data.sig; return s !== 'Previsão / programada' && s !== 'Nascimento' && s !== 'Competência / período'; });
+      var depoisDe = new Cont();
+      notas.forEach(function (n) { if (porNome.has(n.antes) && porNome.has(n.depois)) depoisDe.add(n.depois); });
+      var usados = new Set(gs.map(function (g) { return g.qual_data.sig; }));
+      function marca(g, sig, conf, mot) { g.qual_data.sig = sig; g.qual_data.conf = conf; g.qual_data.mot = mot; usados.add(sig); }
+      // R21c par por proximidade: duas sem rótulo quase sempre a minutos/horas uma da outra = início e fim do serviço
+      var pares = notas.filter(function (n) { return sem.indexOf(porNome.get(n.antes)) >= 0 && sem.indexOf(porNome.get(n.depois)) >= 0 && n.seg <= 86400; })
+        .map(function (n, i) { return [n, i]; }).sort(function (x, y) { return x[0].seg - y[0].seg || x[1] - y[1]; }).map(function (x) { return x[0]; });
+      pares.forEach(function (n) {
+        var a = porNome.get(n.antes), b = porNome.get(n.depois);
+        if (a.qual_data.sig !== '?' || b.qual_data.sig !== '?' || usados.has('Início do serviço')) return;
+        marca(a, 'Início do serviço', 'média', 'sem rótulo; anda junto com "' + b.nome + '" (diferença típica ' + n.tipico + '): é o começo do par');
+        marca(b, 'Fim do serviço / executado', 'média', 'sem rótulo; anda junto com "' + a.nome + '" (diferença típica ' + n.tipico + '): é o fim do par');
+      });
+      // pontas: a mais antiga é a abertura, a mais recente o encerramento
+      if (ordenaveis.length) {
+        var pos = new Map(); ordenaveis.forEach(function (g) { pos.set(g.nome, depoisDe.get(g.nome)); });
+        var vs = Array.from(pos.values()), mn = minDe(vs), mx = maxDe(vs);
+        ordenaveis.filter(function (g) { return g.qual_data.sig === '?'; }).forEach(function (g) {
+          if (pos.get(g.nome) === mn && !usados.has('Abertura / pedido')) marca(g, 'Abertura / pedido', 'média', 'sem rótulo; é a mais antiga de todas as datas do registro');
+          else if (pos.get(g.nome) === mx && !usados.has('Encerramento / baixa')) marca(g, 'Encerramento / baixa', 'média', 'sem rótulo; é a mais recente de todas as datas do registro');
+        });
+      }
+      // meio: entre a abertura e o início do serviço = compra/material; senão, perguntar
+      var ini = gs.find(function (g) { return g.qual_data.sig === 'Início do serviço'; }) || null;
+      var abe = gs.find(function (g) { return g.qual_data.sig === 'Abertura / pedido'; }) || null;
+      ordenaveis.filter(function (g) { return g.qual_data.sig === '?'; }).forEach(function (g) {
+        var depAbe = notas.some(function (n) { return abe && n.antes === abe.nome && n.depois === g.nome; });
+        var antIni = notas.some(function (n) { return ini && n.antes === g.nome && n.depois === ini.nome; });
+        if (depAbe && antIni) marca(g, 'Compra / nota', 'baixa', 'sem rótulo; fica entre a abertura e o início do serviço (compra de material?) — confira');
+        else g.qual_data.mot = 'sem rótulo; fica no meio do processo e não deu para saber qual é: preciso que você diga';
+      });
+    }
+
+    // tipo de campo pelas regras (R4, R9, R23)
+    function sugerirTipo(g, total) {
+      var t = g.tipo_maioria, vals = g.valores, dist = new Set(vals).size;
+      if (g.codigo_de) return 'Categoria';                                                           // R23: código de outra coluna
+      if (t === 'numero' && /valor|pre[cç]o|total|custo|r\$/.test((g.nome || '').toLowerCase()) && vals.every(function (v) { return /,\d{2}$/.test(v); })) return 'Valor (R$)';   // rótulo de dinheiro
+      if (t === 'numero' && vals.some(function (v) { return R_DEC.test(v); })) return 'Número';         // tem casas decimais: é medida
+      if (t === 'termo' && dist === vals.length && vals.length >= 0.9 * total && total >= 3) return 'Categoria';   // um nome por registro: serve para filtrar/agrupar
+      if ((t === 'numero' || t === 'codigo') && dist >= 0.95 * vals.length && vals.length >= 0.9 * total) return 'Código (identifica o registro)';
+      if (t === 'data') return 'Data';
+      if (t === 'tempo') return 'Tempo (duração)';
+      if (t === 'valor') return 'Valor (R$)';
+      if ((t === 'numero' || t === 'codigo') && vals.length >= 3 && dist >= 0.9 * vals.length) return 'Código';   // ⚖️ cada valor diferente (plaqueta, série): identifica, não se soma
+      if (t === 'numero') return 'Número';
+      if (t === 'frase') return 'Texto';
+      if ((t === 'termo' || t === 'codigo') && dist <= 0.5 * vals.length) return 'Categoria';         // curto e repete
+      return 'Texto';
+    }
+
+    // ---------- montagem ----------
+    function montar(linhas, nomeArq) {
+      cacheTipo = new Map(); cacheData = new Map();
+      var base = { arquivo: String(nomeArq == null ? '' : nomeArq).split(/[\\/]/).pop(), linhas: linhas.length, recuo: 0, registros: 0, grupos: [], tabela: [],
+        datas: [], sem_id: 0, totais: [], notas: 0, colunas_sujeira: [] };
+      var an = analisar(linhas), info = an.info;
+      base.rotulos = an.rot.size;
+      if (!info.some(function (d) { return d.val.length; })) { base.como = 'só modelo, nenhum valor preenchido'; return base; }
+      var aa = acharAncora(info);
+      if (!aa) { base.como = 'sem registros'; return base; }
+      if (aa.k !== null) reancorar(info, aa.ancora, aa.k);
+      var rg = registros(info, aa.ancora);
+      if (!rg) { base.como = 'sem registros'; return base; }
+      var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
+      enderecar(info);
+
+      var grupos = new Map(), ordem = [];
+      function grupo(end, nome, ctx) {
+        var key = JSON.stringify(end);
+        if (!grupos.has(key)) {
+          grupos.set(key, { nome: nome, ctx: ctx, cel: [], porReg: new Cont(), vizTodos: new Cont(), vizPerto: new Cont() }); ordem.push(key);
+        }
+        return grupos.get(key);
+      }
+      // R8: confirmar linhas de total (número = registros do trecho ou do arquivo, ou soma da coluna)
+      var posReg = blocos.map(function (b) { return b[0]; }), totalReg = blocos.length, totais = [];
+      var marcos = [], atual = new Map();                 // R11b: contexto repetido com o mesmo valor é continuação (quebra de página)
+      info.forEach(function (d, k) {
+        if (d.cand_total) marcos.push(k);
+        else if (contexto.has(d.ck) && d.val.length) {
+          var vals = JSON.stringify(d.val.map(function (x) { return x[1]; }));
+          if (atual.get(d.ck) !== vals) { marcos.push(k); atual.set(d.ck, vals); }
+        }
+      });
+      function valorNum(t) {
+        t = t.replace(/[R$\s]/g, '');
+        if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(/,/g, '.');
+        return pyFloat(t);
+      }
+      info.forEach(function (d, k) {
+        if (!d.cand_total) return;
+        var num = d.val.find(function (x) { var tp = tipo(x[1]); return tp === 'numero' || tp === 'valor'; })[1];
+        var ant = -1; marcos.forEach(function (m) { if (m < k && m > ant) ant = m; });
+        var trecho = posReg.filter(function (p) { return ant < p && p < k; }).length;
+        var vn = valorNum(num);
+        if (vn !== null && (vn === trecho || vn === totalReg)) {
+          d.eh_total = true; totais.push({ linha: k + 1, valor: num, conferido: 'igual a ' + (vn === trecho ? trecho : totalReg) + ' registros' });
+        } else if (vn !== null) {                                                                    // R8b: igual à SOMA da coluna nos registros do trecho
+          var col = d.val.find(function (x) { return x[1] === num; })[0], soma = 0, parcelas = 0;
+          posReg.forEach(function (p, ib) {
+            if (!(ant < p && p < k)) return;
+            blocos[ib].forEach(function (kk) {
+              if (kk === k) return;                                                                  // a própria linha não entra na soma
+              info[kk].val.forEach(function (x) { var vv; if (x[0] === col && (vv = valorNum(x[1])) !== null) { soma += vv; parcelas++; } });
+            });
+          });
+          if (parcelas >= 2 && Math.abs(soma - vn) < 0.01) { d.eh_total = true; totais.push({ linha: k + 1, valor: num, conferido: 'igual à soma da coluna (' + num + ')' }); }
+        }
+      });
+
+      var tabela = [], ctxAtual = new Map(), semId = 0;
+      info.slice(0, blocos[0][0]).forEach(function (d) {
+        if (contexto.has(d.ck) && !d.eh_total) d.end.forEach(function (e) { var key = JSON.stringify(e[0]); ctxAtual.set(key, e[3]); grupo(e[0], e[1], true); });
+      });
+      blocos.forEach(function (bloco, r) {
+        var lin = new Map(), ctxReg = null;
+        var i0 = bloco[0] + recuo < info.length ? bloco[0] + recuo : bloco[0];
+        if (info[i0].sem_id) { lin.set('__sem_id__', ['sim']); semId++; }
+        bloco.forEach(function (k) {
+          var d = info[k];
+          if (!d.ck || d.eh_total) return;
+          if (contexto.has(d.ck)) {
+            if (ctxReg === null && k > bloco[0] + recuo) ctxReg = new Map(ctxAtual);
+            d.end.forEach(function (e) { ctxAtual.set(JSON.stringify(e[0]), e[3]); grupo(e[0], e[1], true); });
+            return;
+          }
+          var viz = d.rot.concat(d.gov ? d.gov.rot : []);
+          d.end.forEach(function (e) {
+            var nome = e[1], j = e[2], t = e[3], key = JSON.stringify(e[0]);
+            var g = grupo(e[0], nome, false); g.cel.push([r, d.i + 1, j + 1, t]); g.porReg.add(r);
+            if (g.cel.length <= 50) {
+              viz.forEach(function (x) { g.vizTodos.add(x[1]); });
+              var perto = viz.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return Math.abs(a[0][0] - j) - Math.abs(b[0][0] - j) || a[1] - b[1]; });
+              perto.slice(0, 3).forEach(function (p) { var x = p[0][1]; if (tiraDoisPontos(x).trim() !== (nome || '')) g.vizPerto.add(x); });
+            }
+            if (!lin.has(key)) lin.set(key, []);
+            lin.get(key).push(t);
+          });
+        });
+        (ctxReg !== null ? ctxReg : ctxAtual).forEach(function (t, key) { lin.set(key, [t]); grupos.get(key).cel.push([r, null, null, t]); });
+        tabela.push(lin);
+      });
+
+      var total = tabela.length, semNome = 0;
+      ordem.forEach(function (key) {
+        var g = grupos.get(key);
+        g.valores = g.cel.map(function (c) { return c[3]; });
+        var tipos = new Cont(); g.valores.forEach(function (v) { tipos.add(tipo(v)); });
+        var tm = tipos.mais(1); g.tipo_maioria = tm.length ? tm[0][0] : null;
+        g.mascaras = new Cont(); g.valores.forEach(function (v) { if (tipo(v) === g.tipo_maioria) g.mascaras.add(mascara(v)); });
+        g.vocab = new Cont(); g.valores.forEach(function (v) { g.vocab.add(v); });
+        g.preenchido = total ? new Set(g.cel.map(function (c) { return c[0]; })).size / total : 0;
+        g.lista = g.porReg.m.size ? maxDe(Array.from(g.porReg.m.values())) : 1;
+        if (!g.nome) { semNome++; g.nome = 'Grupo ' + semNome + ' (sem nome)'; }
+      });
+      var vistosNome = new Cont();                                                                   // nomes repetidos ganham número
+      ordem.forEach(function (key) {
+        var g = grupos.get(key); vistosNome.add(g.nome);
+        if (vistosNome.get(g.nome) > 1) g.nome = g.nome + ' (' + vistosNome.get(g.nome) + ')';
+      });
+      var gl = ordem.map(function (key) { return grupos.get(key); });
+
+      // R17 não pertence; R18 grupo raro
+      gl.forEach(function (g) {
+        var fm = familia(g.tipo_maioria);
+        g.qFam = g.cel.filter(function (c) { return familia(tipo(c[3])) === fm; }).length;
+        g.mascTop = g.mascaras.mais(1)[0] || null;
+        g.mascTot = 0; g.mascaras.m.forEach(function (q) { g.mascTot += q; });
+      });
+      function estranha(g, v) {
+        var tp = tipo(v), fm = familia(g.tipo_maioria);
+        if (g.tipo_maioria && familia(tp) !== fm && g.vocab.get(v) <= 2 && g.qFam >= 0.6 * g.cel.length)
+          return 'tipo diferente (' + nomeTipo(tp) + ' no meio de ' + nomeTipo(g.tipo_maioria) + ')';
+        if ((tp === 'numero' || tp === 'codigo') && tp === g.tipo_maioria && g.mascaras.m.size) {
+          var mc = g.mascTop[0], qm = g.mascTop[1];
+          if (qm >= 0.8 * g.mascTot && Math.abs(mascara(v).length - mc.length) >= 2) return 'formato diferente (' + mascara(v) + '; a maioria é ' + mc + ')';
+        }
+        return null;
+      }
+      function notaEm(g, v) {
+        var p = 0;
+        if (familia(tipo(v)) === familia(g.tipo_maioria)) p += 3;
+        if (g.mascaras.has(mascara(v))) p += 2;
+        if (g.vocab.get(v)) p += 3;
+        return p;
+      }
+      gl.forEach(function (g) {
+        g.marcadas = [];
+        g.cel.forEach(function (c) {
+          if (c[1] === null) return;
+          var motivo = estranha(g, c[3]);
+          if (motivo) {
+            var outros = gl.filter(function (h) { return h !== g; }).map(function (h) { return [notaEm(h, c[3]), h.nome]; })
+              .sort(function (a, b) { return b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); });
+            g.marcadas.push({ reg: c[0] + 1, linha: c[1], valor: c[3], motivo: motivo, sugestao: outros.length && outros[0][0] >= 5 ? outros[0][1] : 'grupo novo' });
+          }
+        });
+        if (g.preenchido > 0 && g.preenchido < 0.05 && !g.ctx && total > 20) g.aviso = 'aparece só em ' + g.porReg.m.size + ' de ' + total + ' registros: é mesmo um grupo?';
+      });
+
+      // R23 número que é "apelido" de uma categoria (cada número anda sempre com o mesmo texto, e vice-versa)
+      var porRegVal = new Map();
+      gl.forEach(function (g) { var m = new Map(); g.cel.forEach(function (c) { if (!m.has(c[0])) m.set(c[0], c[3]); }); porRegVal.set(g, m); });
+      gl.forEach(function (g) {
+        var A = porRegVal.get(g);
+        if (g.tipo_maioria !== 'numero' || g.ctx || g.preenchido < 0.5 || Array.from(A.values()).some(function (v) { return R_DEC.test(v); })) return;
+        var nd = new Set(A.values()).size;
+        if (nd < 3 || nd > 0.5 * A.size) return;
+        for (var i = 0; i < gl.length; i++) {
+          var h = gl[i];
+          if (h === g || familia(h.tipo_maioria) !== 'texto') continue;
+          var B = porRegVal.get(h), com = Array.from(A.keys()).filter(function (r) { return B.has(r); });
+          if (com.length < 10) continue;
+          var ida = new Map(), volta = new Map();
+          com.forEach(function (r) {
+            var a = A.get(r), b = B.get(r);
+            if (!ida.has(a)) ida.set(a, new Cont()); ida.get(a).add(b);
+            if (!volta.has(b)) volta.set(b, new Cont()); volta.get(b).add(a);
+          });
+          var soma = function (M) { var s = 0; M.forEach(function (c) { s += c.mais(1)[0][1]; }); return s; };
+          if (soma(ida) / com.length >= 0.95 && soma(volta) / com.length >= 0.95) { g.codigo_de = h.nome; break; }
+        }
+      });
+
+      // R19 datas: quem vem antes de quem, distância típica, quem fura a ordem
+      var datas = gl.filter(function (g) { return g.tipo_maioria === 'data' && !g.ctx; });
+      var por = new Map();
+      datas.forEach(function (g) {
+        g.cel.forEach(function (c) {
+          var dt = paraData(c[3]);
+          if (dt !== null) { if (!por.has(g.nome)) por.set(g.nome, new Map()); var m = por.get(g.nome); if (!m.has(c[0])) m.set(c[0], dt); }
+        });
+      });
+      var notasDatas = [], vazio = new Map();
+      for (var a = 0; a < datas.length; a++) for (var b = a + 1; b < datas.length; b++) {
+        var A = por.get(datas[a].nome) || vazio, B = por.get(datas[b].nome) || vazio;
+        var com = Array.from(A.keys()).filter(function (r) { return B.has(r); });
+        if (com.length < 5) continue;
+        var fr = com.filter(function (r) { return A.get(r) <= B.get(r); }).length / com.length;
+        if (fr >= 0.9 || fr <= 0.1) {
+          var pri = fr >= 0.9 ? datas[a] : datas[b], seg = fr >= 0.9 ? datas[b] : datas[a], X = fr >= 0.9 ? A : B, Y = fr >= 0.9 ? B : A;
+          var ok = com.filter(function (r) { return X.get(r) <= Y.get(r); });
+          var dif = ok.length ? mediana(ok.map(function (r) { return (Y.get(r) - X.get(r)) / 1000; })) : 0;
+          var furam = com.filter(function (r) { return X.get(r) > Y.get(r); }).map(function (r) { return r + 1; });
+          notasDatas.push({ antes: pri.nome, depois: seg.nome, tipico: tempoTxt(dif), seg: dif, casos: com.length, furam: furam.slice(0, 8), n_furam: furam.length });
+        }
+      }
+      inferirDatas(gl.filter(function (g) { return g.tipo_maioria === 'data'; }), notasDatas);         // R21
+
+      var sujeira = new Cont(), cheio = new Cont();                                                   // R20 colunas só com vazio/sujeira
+      linhas.forEach(function (l) { l.forEach(function (c, j) { if (c) (tipo(c) ? cheio : sujeira).add(j); }); });
+      var colSuj = []; sujeira.m.forEach(function (q, j) { if (!cheio.get(j)) colSuj.push(j + 1); });
+      colSuj.sort(function (x, y) { return x - y; });
+
+      // saída em JSON puro (tabela por nome de grupo)
+      var nomeDe = new Map(); ordem.forEach(function (key) { nomeDe.set(key, grupos.get(key).nome); });
+      base.como = aa.como; base.recuo = recuo; base.registros = total; base.datas = notasDatas; base.sem_id = semId; base.totais = totais;
+      base.notas = rg.notas.length; base.colunas_sujeira = colSuj;
+      base.tabela = tabela.map(function (lin) { var o = {}; lin.forEach(function (v, key) { o[key === '__sem_id__' ? key : nomeDe.get(key)] = v; }); return o; });
+      base.grupos = gl.map(function (g) {
+        var o = { nome: g.nome, tipo_maioria: g.tipo_maioria, ctx: !!g.ctx, valores: g.valores, cel: g.cel, preenchido: g.preenchido, lista: g.lista,
+          marcadas: g.marcadas, viz_perto: g.vizPerto.mais(), viz_todos: Array.from(g.vizTodos.m.keys()) };
+        if (g.aviso) o.aviso = g.aviso;
+        if (g.codigo_de) o.codigo_de = g.codigo_de;
+        if (g.qual_data) o.qual_data = { sig: g.qual_data.sig, conf: g.qual_data.conf, mot: g.qual_data.mot };
+        return o;
+      });
+      cacheTipo = new Map(); cacheData = new Map();
+      return base;
+    }
+
+    // Core.formula(linhas, nome): linhas = células como saem do leitor (antes do R2/R3)
+    function formula(linhas, nome) {
+      var ls = (Array.isArray(linhas) ? linhas : []).map(function (l) {
+        return (Array.isArray(l) ? l : []).map(function (c) { return (c == null ? '' : String(c)).trim(); });
+      });
+      return montar(preparar(ls), nome);
+    }
+    formula.tipo = tipo; formula.paraData = paraData; formula.sugerirTipo = sugerirTipo; formula.tokens = tokens; formula.bate = bate; formula.SERVICO = SERVICO;
+    return formula;
+  })();
+
   return { entender: entender, decode: decode, parseCSV: parseCSV, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
-    compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t };
+    compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
+    formula: formula };
 })();
-const VERSAO = "37408fb1a4";
+const VERSAO = "e8855bde82";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
