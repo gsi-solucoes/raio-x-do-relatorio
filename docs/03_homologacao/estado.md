@@ -115,3 +115,10 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_f106.py` (7 falhavam antes); paridade com o protótipo 0 diferença; xfail da carga com nomes virou verde. Suíte 496 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
 - Revisão `docs/04_seguranca/revisao-f106.md`: 0 Crítico/Alto/Médio, 1 Baixo (B-6: memória do uso antiga com rótulo fora da regra não é limpa) → entra na F-96.
 - Próximo: F-96 (memória do uso, E2).
+
+## V2 etapa E2: memória do uso (F-96, 30/11/2026) — publicada no `main`
+- `Core.memoria` (IndexedDB, por cliente) e `Core.cerebro.aprender`/`regrasCriadas`/`apagarRegra`: o app aprende com as respostas da pessoa e cria regras (provisória em 3 arquivos, firme com 6 acertos; 2 correções apagam). Config "O que o Raio X aprendeu" com "Apagar o que aprendeu" e "Regras que aprendi"; memória no backup. B-6 da F-106 feito. ⚖️ D-113 a D-117 no POP.
+- Ainda nenhum fluxo do app chama `aprender`: a tela de colunas nova (E3, F-97) liga a memória.
+- Testes: `tests/test_v2_e2.py` 13/13 (CA-310 a 314) e `tests/test_f96_regressao.py` 4/4; paridade com o protótipo 0 diferença. Suíte 513 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão `docs/04_seguranca/revisao-f96.md`: 0 Crítico/Alto, 2 Médios (M-5 backup adulterado trava a aba; M-6 apagar não limpa outros clientes) e 3 Baixos → F-107, antes de a E3 ligar a memória.
+- Próximo: F-105 (carga da sala de aula no app sozinha), F-107, F-97.
