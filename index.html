@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7NU9ntecxSj90Yw5KlGQX6gFU1iUECDlDIr+10225Sc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0uQ9W/41ZIxtbqbGzAnLoX+6ugFqcnA03Q/ydI79mBo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -58,6 +58,9 @@ th{position:sticky;top:0;background:var(--panel);font-size:12px;text-transform:u
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;background:var(--band);color:#fff;padding:12px 18px;border-radius:10px;z-index:50;display:none;max-width:92vw}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(760px,96vw);width:100%}
 dialog::backdrop{background:#0008}
+/* F-97: tela de colunas (E3) */
+#dlgCol{max-width:min(1000px,96vw)}#dlgCol h4{margin:14px 0 6px}#colPlan th{white-space:nowrap;text-transform:none}.tirar{min-width:26px;min-height:26px;width:26px;height:26px;padding:0;margin-left:6px;border-radius:50%;line-height:1;vertical-align:middle}.tirar::after{content:'\00d7'}
+.colLista ul,.colTir ul{list-style:none;padding:0;margin:0}.colItem{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}.colItem.tirada{opacity:.6}.colItem p{margin:4px 0}.perg .opc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.perg button[aria-pressed=true]{outline:2px solid var(--accent)}.pend{border-left:4px solid #d97706;padding:4px 10px;margin:6px 0}.colVaz label.chk{display:block;margin:4px 14px}
 #cfTab input{width:100%;min-width:70px;box-sizing:border-box;font:inherit;padding:3px 5px}
 #cfTab input[data-baixa="true"]{background:#fde68a;border-color:#d97706;color:#111}
 footer{padding:16px max(4vw,14px);color:var(--muted);font-size:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -2376,7 +2379,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "bc6345267a";
+const VERSAO = "6678fee884";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2415,7 +2418,7 @@ function validarBackup(b) {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
     if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => ({ n: y.n, t: y.t })) }; } }
-    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => ({ n: y.n, t: y.t })) }; if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
+    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }) }; if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
       if (!(typeof x.codigo === 'string' || typeof x.codigo === 'number') || String(x.codigo).trim() === '') return null;
@@ -2523,6 +2526,7 @@ function perguntar(tit, txt, botoes) {
     d.oncancel = () => { volta(); ok(null); }; fundo.forEach(f => f.setAttribute('aria-hidden', 'true')); d.showModal();
   });
 }
+// F-97: desde a E3 esta grade só serve a Config → Formatos lembrados → Editar (⚖️ D-125); arquivo novo abre telaColunas (abaixo).
 // tela "Esta coluna é o quê?" em prévia (F-80): colunas lado a lado, primeiras linhas reais; Aparece? / Nome / Tipo no topo de cada coluna; duas perguntas embaixo.
 // rows = linhas do arquivo (com ou sem cabeçalho); hi = linha de títulos escolhida (-1 = o arquivo não tem títulos). Devolve { conjunto, cols, hi } ou null.
 const TIPOS4 = [['numero', 'Número'], ['data', 'Data'], ['categoria', 'Grupo'], ['texto', 'Texto']];
@@ -2579,6 +2583,271 @@ function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
           el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
     };
     monta(); d.oncancel = () => ok(null); d.showModal();
+  });
+}
+/* ---------- V2 E3 (F-97): nova tela de colunas, parte 1 (substitui a 9a; especificação V2.4, CA-320 a CA-327) ----------
+   A planilha é montada a partir do cérebro: Core.formula (olhos) + Core.cerebro.pensar (conclusões e boca).
+   Dois jeitos de montar (⚖️ D-123): "col" = tabela simples (os grupos da fórmula são as colunas do cabeçalho), o formato
+   lembrado continua por posição de coluna como antes; "formula" = ficha, relatório agrupado ou sem cabeçalho: as linhas da
+   planilha são os registros da fórmula (mapa.tabela) e o formato lembra o grupo de cada coluna (g).
+   Ao confirmar: o formato fica lembrado (raiox_fmt) e as respostas viram memória do uso (Core.cerebro.aprender, E2). */
+const SOZ = 'Já identifiquei sozinho', AJU = 'Preciso da sua ajuda', ID_TIPO = 'Código (identifica o registro)';
+const TIPO_INT = { [ID_TIPO]: 'codigo', 'Código': 'texto', 'Categoria': 'categoria', 'Data': 'data', 'Tempo (duração)': 'texto', 'Valor (R$)': 'numero', 'Número': 'numero', 'Texto': 'texto' };
+const papelTxt = p => p === 'Compra / nota' ? 'Compra de material' : p;   // CA-325: botão próprio, separado de Abertura / pedido
+const SEM_NOME = /^Grupo \d+ \(sem nome\)$/;
+const sujeira = v => !v || /^[^\p{L}\p{N}]+$/u.test(v) || /^(.)\1+$/u.test(v);   // vazio, traço, asterisco, pontuação ou um caractere repetido
+const PALAVRA_VAZIA = new Set('a o as os de da do das dos e em no na nos nas que um uma uns umas para pra por com se sua seu suas seus ao aos à às pelo pela'.split(' '));
+const nomeCurto = s => { const ps = s.split(/\s+/).filter(Boolean); return ps.filter((p, i) => i === 0 || !PALAVRA_VAZIA.has(p.toLowerCase())).slice(0, 4).join(' '); };   // ⚖️ D-126
+const PROVA_TXT = { 'cara:data': 'os valores têm cara de data', 'cara:numero': 'são números', 'cara:termo': 'são palavras curtas', 'cara:frase': 'são frases', 'cara:codigo': 'têm cara de código',
+  'cara:hora': 'têm cara de hora', 'cara:moeda': 'têm cara de dinheiro', 'repete:nunca': 'não se repete', 'repete:muito': 'repete muito', 'repete:pouco': 'repete pouco', 'preenche:sempre': 'está sempre preenchida',
+  'preenche:pouco': 'quase sempre vazia', 'centavos': 'tem centavos', 'tem_decimal': 'tem casas decimais', 'tempo:a_mais_antiga': 'é a data mais antiga do registro',
+  'tempo:a_mais_recente': 'é a data mais recente do registro', 'tempo:no_meio': 'fica entre as outras datas do registro', 'tempo:comeco_de_par_curto': 'abre um par de datas próximas',
+  'tempo:fim_de_par_curto': 'fecha um par de datas próximas', 'tempo:sem_par': 'não anda junto com outra data', 'ano:recente': 'as datas são recentes', 'ano:decadas_atras': 'as datas são de décadas atrás' };
+function provaCurta(c) {
+  if (!c) return 'pelo jeito dos valores';
+  const ps = [];
+  (Array.isArray(c.prova) ? c.prova : []).forEach(f => {
+    f = String(f); let t = PROVA_TXT[f];
+    if (!t && f.indexOf('regra:') === 0) t = f.slice(6) === c.conceito ? 'as regras concordam' : '';
+    if (!t && /^(rot|raiz):/.test(f)) t = 'o nome fala de “' + f.split(':')[1] + '”';
+    if (!t && /^(viz|vizraiz):/.test(f)) t = 'ao lado de “' + f.split(':')[1] + '”';
+    if (t && ps.indexOf(t) < 0) ps.push(t);
+  });
+  const sc = (Array.isArray(c.senso_critico) ? c.senso_critico : []).map(String);
+  return (ps.slice(0, 3).join(', ') || 'pelo jeito dos valores') + (sc.length ? ' (' + sc.slice(0, 2).join('; ').replace(/[.]/g, '') + ')' : '');
+}
+// grupo montado à mão para uma coluna que a fórmula não separou (ex.: tabela simples em que a fórmula não achou os rótulos)
+function grupoDaColuna(nome, corpo, j, hi) {
+  const cel = [], conta = new Map();
+  corpo.forEach((r, i) => { const v = Core.t(r[j]); if (!v) return; cel.push([i, hi + 2 + i, j + 1, v]); let tp = null; try { tp = Core.formula.tipo(v); } catch (e) { tp = null; } if (tp) conta.set(tp, (conta.get(tp) || 0) + 1); });
+  let tm = null, mx = 0; conta.forEach((q, k) => { if (q > mx) { mx = q; tm = k; } });
+  return { nome, tipo_maioria: tm, ctx: false, cel, valores: cel.map(c => c[3]), viz_perto: [], viz_todos: [], qual_data: null };
+}
+const pensarSeguro = mp => { try { return Core.cerebro.pensar(mp); } catch (e) { return []; } };
+const casaCom = (m, nomes) => { const gs = m ? m.grupos.filter(g => g.cel && g.cel.length) : []; return gs.length > 0 && gs.every(g => !g.ctx && nomes.indexOf(g.nome) >= 0); };
+// decide o jeito de montar: tabela simples (col) ou pelos registros da fórmula (formula)
+function jeitoDeMontar(rows, hi, m) {
+  if (hi < 0) return 'formula';
+  if (!m || !m.registros) return 'col';
+  const hdr = rows[hi].map(Core.t), gs = m.grupos.filter(g => g.cel && g.cel.length);
+  if (gs.some(g => g.ctx)) return 'formula';
+  return gs.filter(g => !SEM_NOME.test(g.nome)).every(g => hdr.indexOf(g.nome) >= 0) ? 'col' : 'formula';   // só grupos "sem nome" = a fórmula não achou os rótulos: fica a tabela
+}
+const semNomeDe = n => SEM_NOME.test(n) || /^(Sem nome|Campo \d+$|Coluna \d+$)/.test(n);   // V2.4 (req. 25c): data sem nome recebe o papel como nome
+function colunaNova(o) {
+  const ct = o.ct || null, cd = ct && ct.conceito === 'Data' ? (o.cd || null) : null;
+  const boca = o.vazia ? null : ct && ct.boca === SOZ && (!cd || cd.boca === SOZ) ? SOZ : AJU;
+  const semNome = semNomeDe(o.orig);
+  return Object.assign({ expl: '', nomeAuto: false, tirada: false, oculta: false, vazia: false, aberta: false, opcoes: false, pend: null, marcada: false, digitado: false, resp: { tipo: false, data: false } }, o,
+    { ct, cd, boca, nome: cd && semNome ? papelTxt(cd.conceito) : o.orig, nomeAuto: !!(cd && semNome), tipo: ct ? ct.conceito : 'Texto', papel: cd ? cd.conceito : null });
+}
+// colunas no jeito "col": uma por coluna do arquivo (cabeçalho na linha hi; -1 = sem cabeçalho)
+function colunasDaTabela(rows, hi, m, arquivo) {
+  const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
+  const nomes = hdr.map((h, j) => h || 'Campo ' + (j + 1)), corpo = rows.slice(hi + 1).filter(r => r.some(x => Core.t(x)));
+  let mp = casaCom(m, nomes) ? m : null;
+  if (!mp && corpo.length) { try { const m2 = Core.formula([nomes].concat(corpo.slice(0, AMOSTRA)), arquivo); if (casaCom(m2, nomes)) mp = m2; } catch (e) { mp = null; } }
+  const cs = mp ? pensarSeguro(mp) : [], faltam = [];
+  const cols = nomes.map((n, j) => {
+    const vs = corpo.map(r => Core.t(r[j])), val = i => Core.t((corpo[i] || [])[j]);
+    if (!hdr[j] && vs.every(v => !v)) return colunaNova({ j, orig: n, oculta: true, vazia: true, val });
+    if (vs.every(sujeira)) return colunaNova({ j, orig: n, vazia: true, val });
+    const ct = cs.find(c => c.parte === 'tipo' && c.grupo === n);
+    if (!ct) faltam.push(j);
+    return colunaNova({ j, orig: n, grupo: n, mapa: mp, ct, cd: cs.find(c => c.parte === 'data' && c.grupo === n), val });
+  });
+  if (faltam.length) {   // colunas sem grupo da fórmula: o cérebro pensa sobre a coluna inteira
+    const am = corpo.slice(0, AMOSTRA), ms = { registros: am.length, datas: [], grupos: faltam.map(j => grupoDaColuna(nomes[j], am, j, hi)), rotulos_de_coluna: faltam.map(j => nomes[j]) }, cs2 = pensarSeguro(ms);
+    faltam.forEach(j => { const n = nomes[j]; cols[j] = colunaNova({ j, orig: n, grupo: n, mapa: ms, ct: cs2.find(c => c.parte === 'tipo' && c.grupo === n), cd: cs2.find(c => c.parte === 'data' && c.grupo === n), val: cols[j].val }); });
+  }
+  return { cols, total: corpo.length, branco: rows.slice(hi + 1).length - corpo.length };
+}
+// colunas no jeito "formula": uma por grupo da fórmula; as linhas são os registros (mapa.tabela)
+function colunasDaFormula(rows, hi, m) {
+  const cs = pensarSeguro(m), tab = m.tabela || [], hdr = hi >= 0 ? (rows[hi] || []).map(Core.t) : [];
+  const cols = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length).map(g => colunaNova({ g: g.nome, orig: g.nome, grupo: g.nome, mapa: m,
+    ct: cs.find(c => c.parte === 'tipo' && c.grupo === g.nome), cd: cs.find(c => c.parte === 'data' && c.grupo === g.nome),
+    val: i => { const x = tab[i] && tab[i][g.nome]; return Array.isArray(x) ? x.join('; ') : ''; } }));
+  (m.colunas_sujeira || []).forEach(j => cols.push(colunaNova({ orig: hdr[j - 1] || 'Coluna ' + j, vazia: true, val: () => '' })));
+  return { cols, total: tab.length, branco: 0 };
+}
+// CA-326: resposta de data contra a ordem no tempo (≥ 90% dos registros, nota da fórmula R19) -> texto da prova; null = não contradiz
+function contraProva(cols, col, P) {
+  if (!col.cd || !col.mapa || P === col.cd.conceito) return null;
+  const lv = Core.cerebro.livro(), ORD = (lv && lv.ordem_natural_das_datas) || [], ip = ORD.indexOf(P);
+  if (ip < 0) return null;
+  for (const n of (Array.isArray(col.mapa.datas) ? col.mapa.datas : [])) {
+    const antes = n.antes === col.grupo, outro = antes ? n.depois : n.depois === col.grupo ? n.antes : null;
+    if (!outro) continue;
+    const oc = cols.find(c => c !== col && c.mapa === col.mapa && c.grupo === outro && !c.tirada && c.tipo === 'Data'), io = oc ? ORD.indexOf(oc.papel) : -1;
+    if (io < 0 || (antes ? ip < io : ip > io)) continue;
+    return col.orig + ' vem ' + (antes ? 'antes' : 'depois') + ' de ' + oc.orig + ' em ' + (n.casos - (n.n_furam || 0)) + ' de ' + n.casos + ' registros (em geral ' + n.tipico + '), mas ' +
+      papelTxt(P) + ' costuma vir ' + (antes ? 'depois' : 'antes') + ' de ' + papelTxt(oc.papel) + '.';
+  }
+  return null;
+}
+// as respostas da tela para a memória do uso: pessoa = confirmou ou corrigiu (firme); app = concluiu sozinho e ninguém mexeu (provisório)
+function respostasDaTela(cols) {
+  const por = new Map();
+  cols.forEach(c => {
+    if (!c.mapa || c.vazia || c.tirada) return;
+    [['tipo', c.ct, c.tipo], ['data', c.cd, c.tipo === 'Data' ? c.papel : null]].forEach(([parte, conc, final]) => {
+      if (!conc || !final) return;
+      let r = null;
+      if (c.resp[parte]) r = { parte, grupo: c.grupo, conceito: final, origem: 'pessoa', antes: conc.conceito };
+      else if (c.boca === SOZ && final === conc.conceito) r = { parte, grupo: c.grupo, conceito: final, origem: 'app' };
+      if (r) { if (!por.has(c.mapa)) por.set(c.mapa, []); por.get(c.mapa).push(r); }
+    });
+  });
+  return por;
+}
+async function aprenderDaTela(cols, arquivo) {
+  const por = respostasDaTela(cols); if (!por.size) return;
+  try { let u = Core.memoria.uso(); por.forEach((rs, mp) => { u = Core.cerebro.aprender(u, mp, rs, arquivo); }); await Core.memoria.salvar(u); }
+  catch (e) { toast('Não consegui guardar o que aprendi com as suas respostas.'); }
+}
+function telaColunas(arquivo, rows, hi0, nome, m0) {
+  return new Promise(ok => {
+    const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
+    const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
+    const S = { hi: hi0, modo: jeitoDeMontar(rows, hi0, m0), escolhendo: false, vazAberta: false, idSel: -1, sitSel: -1 };
+    const nomeRel = el('input', { type: 'text', id: 'colRel', value: nome || arquivo.replace(/\.[^.]+$/, '') });
+    nomeRel.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Enter não fecha a janela sem resposta
+    let M;
+    const reinicia = () => {
+      M = S.modo === 'col' ? colunasDaTabela(rows, S.hi, S.hi === hi0 ? m0 : null, arquivo) : colunasDaFormula(rows, S.hi, m0);
+      const vis = M.cols.map((c, i) => [c, i]).filter(([c]) => !c.vazia);
+      const id = vis.find(([c]) => c.tipo === ID_TIPO) || vis.find(([c]) => /^(COD|CODIGO|ID|NUMERO|NUM|NR|N|PROTOCOLO|PEDIDO|CHAMADO|REGISTRO)\b/.test(Core.norm(c.orig))) || vis[0] || M.cols.map((c, i) => [c, i]).find(([c]) => !c.oculta);
+      S.idSel = id ? id[1] : 0;
+      const sit = vis.find(([c, i]) => i !== S.idSel && c.tipo === 'Categoria' && /(SITUA|STATUS|ESTADO)/.test(Core.norm(c.orig)));
+      S.sitSel = sit ? sit[1] : -1;
+    };
+    reinicia();
+    const aplicaNome = (c, v) => {
+      v = Core.t(v);
+      c.nomeAuto = false;
+      if (!v) { c.nome = c.orig; c.expl = ''; c.digitado = false; return; }
+      if (v.split(/\s+/).length > 6) { c.expl = v; c.nome = nomeCurto(v); } else { c.nome = v; c.expl = ''; }   // CA-327
+      c.digitado = true;
+    };
+    const escolheTipo = (c, t) => {
+      c.tipo = t; c.resp.tipo = true;
+      if (t === 'Data') { if (!c.papel) c.papel = c.cd ? c.cd.conceito : 'Outra'; } else { c.papel = null; c.pend = null; if (c.nomeAuto) { c.nome = c.orig; c.nomeAuto = false; } }
+      if (t === ID_TIPO) S.idSel = M.cols.indexOf(c);
+    };
+    const escolhePapel = (c, p) => {
+      c.tipo = 'Data'; c.papel = p; c.resp.tipo = c.resp.data = true;
+      if (!c.digitado) { c.nome = papelTxt(p); c.nomeAuto = true; }
+      c.pend = contraProva(M.cols, c, p);
+    };
+    const conceitoTxt = c => c.tipo === 'Data' && c.papel ? 'Data (' + papelTxt(c.papel) + ')' : c.tipo;
+    const pergunta = (c, redesenha) => {
+      const sug = c.cd && (c.cd.boca === AJU || !c.ct || c.ct.boca === SOZ) ? c.cd : c.ct;
+      const X = sug ? (sug.parte === 'data' ? papelTxt(sug.conceito) : sug.conceito) : 'Texto';
+      const kids = [el('p', { text: 'Parece ' + X + ', porque ' + provaCurta(sug) + '. Confere?' }),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', text: 'Sim', 'aria-pressed': String(!c.opcoes && (c.resp.tipo || c.resp.data)), onclick: () => {
+            if (c.ct) { c.tipo = c.ct.conceito; c.resp.tipo = true; }
+            if (c.cd && c.tipo === 'Data') { c.papel = c.cd.conceito; c.resp.data = true; }
+            if (c.nomeAuto) { c.nome = c.tipo === 'Data' && c.papel && semNomeDe(c.orig) ? papelTxt(c.papel) : c.orig; c.nomeAuto = c.nome !== c.orig; }
+            if (c.tipo === ID_TIPO) S.idSel = M.cols.indexOf(c);
+            c.pend = null; c.opcoes = false; redesenha();
+          } }),
+          el('button', { type: 'button', text: 'Não, é…', 'aria-expanded': String(c.opcoes), onclick: () => { c.opcoes = !c.opcoes; redesenha(); } }))];
+      if (c.opcoes) {
+        kids.push(el('div', { class: 'opc', role: 'group', 'aria-label': 'Tipo de campo' }, el('span', { class: 'muted', text: 'Tipo: ' }),
+          TIPOS_C.map(t => el('button', { type: 'button', text: t, 'aria-pressed': String(c.tipo === t), onclick: () => { escolheTipo(c, t); redesenha(); } }))));
+        if (c.tipo === 'Data') kids.push(el('div', { class: 'opc', role: 'group', 'aria-label': 'Qual data é' }, el('span', { class: 'muted', text: 'Qual data é: ' }),
+          PAPEIS.map(p => el('button', { type: 'button', text: papelTxt(p), 'aria-pressed': String(c.papel === p), onclick: () => { escolhePapel(c, p); redesenha(); } }))));
+      }
+      if (c.pend) kids.push(el('div', { class: 'pend', role: 'alert' }, el('p', null, el('b', { text: 'Quer manter mesmo assim?' })), el('p', { class: 'muted', text: c.pend }),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', text: 'Manter minha resposta', onclick: () => { c.pend = null; redesenha(); } }),
+          el('button', { type: 'button', text: 'Usar a sugestão', onclick: () => { c.papel = c.cd.conceito; if (c.nomeAuto) c.nome = papelTxt(c.papel); c.pend = null; redesenha(); } }))));
+      const campo = el('input', { type: 'text', value: c.nome, maxlength: '200', 'data-f': 'nome' + M.cols.indexOf(c) });
+      campo.onchange = () => { aplicaNome(c, campo.value); redesenha(); };
+      campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); campo.onchange(); } };
+      kids.push(el('label', { class: 'f' }, 'Entra na planilha como:', campo));
+      if (c.expl) kids.push(el('p', { class: 'muted', text: 'Explicação: ' + c.expl }));
+      return el('div', { class: 'perg' }, kids);
+    };
+    const monta = () => {
+      const topo = d.scrollTop, foco = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-f');
+      const redesenha = monta;
+      f.textContent = '';
+      const C = M.cols, idx = c => C.indexOf(c), naPlanilha = C.filter(c => !c.oculta && !c.tirada), tiradas = C.filter(c => c.tirada && !c.oculta);
+      f.append(el('h3', { text: 'Esta coluna é o quê?' }), botaoInfo('Esta coluna é o quê?', { oque: 'Antes de guardar, o programa mostra a planilha que vai montar com o seu arquivo e o que entendeu de cada coluna.', como: '1. Olhe a planilha montada no alto. 2. Confira “Já identifiquei sozinho” (Corrigir, se precisar). 3. Responda “Preciso da sua ajuda” com Sim ou Não, é…. 4. O × tira uma coluna. 5. Toque em Confirmar.', ex: 'Uma coluna de datas: “Parece Abertura / pedido”. Se for a data da compra, toque em Não, é… e escolha Compra de material.' }),
+        el('p', { class: 'muted', text: 'Arquivo: ' + arquivo + '. Confira o que o programa entendeu. A planilha abaixo é como os dados vão entrar; embaixo dela, o que eu identifiquei sozinho e onde preciso da sua ajuda. Você só faz isso uma vez por formato.' }),
+        el('label', { class: 'f' }, 'Nome do relatório', nomeRel));
+      if (M.branco > 0) f.append(el('p', { class: 'muted', id: 'colBranco', text: M.branco + (M.branco === 1 ? ' linha em branco será deixada de fora.' : ' linhas em branco serão deixadas de fora.') }));
+      f.append(el('section', { 'aria-label': 'Colunas tiradas', class: 'colTir' }, el('h4', { text: 'Colunas tiradas' }),
+        tiradas.length ? el('ul', null, tiradas.map(c => el('li', null, el('span', { text: c.nome + (c.nome !== c.orig ? ' (' + c.orig + ')' : '') + ' ' }),
+          el('button', { type: 'button', text: 'Voltar', onclick: () => { c.tirada = false; redesenha(); } })))) : el('p', { class: 'muted', text: 'Nenhuma.' })));
+      const linhas = Math.min(M.total, 10);
+      f.append(el('section', { 'aria-label': 'Planilha montada' }, el('h4', { text: 'Planilha montada' }),
+        el('p', { class: 'muted', text: M.total ? 'As ' + linhas + ' primeiras de ' + M.total + (M.total === 1 ? ' linha' : ' linhas') + ', como vão entrar. Passe o mouse no título para ver o nome no arquivo.' : 'Nenhuma linha com dados.' }),
+        el('div', { class: 'tw', style: 'max-height:40vh;overflow:auto;margin:6px 0' }, el('table', { id: 'colPlan' },
+          el('thead', null, el('tr', null, naPlanilha.map(c => el('th', { scope: 'col', title: 'No arquivo: ' + c.orig + (c.expl ? '\n' + c.expl : '') }, c.nome,
+            el('button', { type: 'button', class: 'tirar', 'aria-label': 'Tirar ' + c.nome, title: 'Tirar da planilha', onclick: () => { c.tirada = true; redesenha(); } }))))),
+          el('tbody', null, Array.from({ length: linhas }, (_, i) => el('tr', null, naPlanilha.map(c => el('td', { text: c.val(i) })))))))));
+      const item = c => {
+        const li = el('li', { class: 'colItem' + (c.tirada ? ' tirada' : '') });
+        if (c.boca === SOZ) {
+          li.append(el('p', null, el('b', { text: c.orig }), ' = ' + conceitoTxt(c) + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '')),
+            el('p', { class: 'muted', text: 'Porque ' + provaCurta(c.cd && c.tipo === 'Data' ? c.cd : c.ct) + '.' }));
+          if (!c.aberta) li.append(el('button', { type: 'button', text: 'Corrigir', onclick: () => { c.aberta = true; redesenha(); } }));
+          else li.append(pergunta(c, redesenha));
+        } else {
+          li.append(el('p', null, el('b', { text: c.orig }), (c.resp.tipo || c.resp.data ? ' = ' + conceitoTxt(c) : '') + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '')), pergunta(c, redesenha));
+        }
+        return li;
+      };
+      const lista = (rot, boca) => { const cs = C.filter(c => c.boca === boca); return el('section', { 'aria-label': rot, class: 'colLista' }, el('h4', { text: rot + ' (' + cs.length + ')' }), cs.length ? el('ul', null, cs.map(item)) : el('p', { class: 'muted', text: 'Nenhuma coluna.' })); };
+      f.append(lista(SOZ, SOZ), lista(AJU, AJU));
+      const vaz = C.filter(c => c.vazia && !c.oculta);
+      if (vaz.length) {
+        const det = el('details', { 'aria-label': 'Vazias ou só sujeira', class: 'fbox colVaz' }, el('summary', { text: 'Vazias ou só sujeira (' + vaz.length + ')' }),
+          el('p', { class: 'muted', text: 'Colunas só com traço, asterisco, pontuação, um caractere repetido ou nada. Marque e toque em Excluir para tirá-las da planilha.' }),
+          vaz.map(c => { const cb = el('input', { type: 'checkbox' }); cb.checked = c.marcada; cb.onchange = () => { c.marcada = cb.checked; }; return el('label', { class: 'chk' }, cb, ' ' + c.nome + (c.tirada ? ' (tirada)' : '')); }),
+          el('div', { class: 'row' }, el('button', { type: 'button', text: 'Selecionar todas', onclick: () => { vaz.forEach(c => { c.marcada = true; }); redesenha(); } }),
+            el('button', { type: 'button', text: 'Excluir', onclick: () => { vaz.forEach(c => { if (c.marcada) { c.tirada = true; c.marcada = false; } }); redesenha(); } })));
+        det.open = S.vazAberta; det.ontoggle = () => { S.vazAberta = det.open; };
+        f.append(det);
+      }
+      f.append(el('div', { class: 'row' }, el('button', { type: 'button', id: 'colCab', text: 'O cabeçalho está em outra linha', onclick: () => { S.escolhendo = !S.escolhendo; redesenha(); } }),
+        el('button', { type: 'button', id: 'colSemCab', text: 'O arquivo não tem cabeçalho', onclick: () => { S.hi = -1; S.modo = 'col'; S.escolhendo = false; reinicia(); redesenha(); } })));
+      if (S.escolhendo) {
+        const nc = maxPor(rows.slice(0, 60), r => r.length, 1);
+        f.append(el('p', { class: 'muted', text: 'Toque na linha que tem os títulos das colunas.' }), el('div', { class: 'tw', style: 'max-height:30vh;overflow:auto' }, el('table', { id: 'colLinhas' }, el('tbody', null,
+          rows.slice(0, 15).map((r, i) => el('tr', { class: i === S.hi ? 'sel' : '', tabindex: 0, onclick: () => { S.hi = i; S.modo = 'col'; S.escolhendo = false; reinicia(); redesenha(); } },
+            el('td', { text: 'linha ' + (i + 1) }), Array.from({ length: nc }, (_, j) => el('td', { text: Core.t(r[j]).slice(0, 30) }))))))));
+      }
+      const visiveis = C.map((c, i) => [c, i]).filter(([c]) => !c.oculta);
+      const ops = () => visiveis.map(([c, i]) => el('option', { value: String(i), text: c.nome }));
+      const selCod = el('select', { id: 'colId', 'aria-label': 'Qual coluna identifica cada linha?' }, ops()); selCod.value = String(S.idSel); selCod.onchange = () => { S.idSel = +selCod.value; };
+      const selSit = el('select', { id: 'colSit', 'aria-label': 'Qual coluna mostra o andamento?' }, el('option', { value: '-1', text: '(nenhuma)' }), ops()); selSit.value = String(S.sitSel); selSit.onchange = () => { S.sitSel = +selSit.value; };
+      const erro = el('p', { class: 'muted', role: 'alert' });
+      f.append(el('div', { class: 'grid2' }, el('label', { class: 'f' }, 'Qual coluna identifica cada linha? (obrigatório; o número do pedido, por exemplo)', selCod), el('label', { class: 'f' }, 'Qual coluna mostra o andamento? (se houver: aberto, entregue, cancelado)', selSit)), erro,
+        el('div', { class: 'row' },
+          el('button', { class: 'prim', type: 'button', id: 'colOk', text: 'Confirmar', onclick: async () => {
+            const ic = S.idSel, is = S.sitSel;
+            if (!C[ic] || C[ic].tirada || (S.modo === 'formula' && !C[ic].g)) { erro.textContent = 'A coluna que identifica cada linha precisa aparecer. Toque em Voltar nela (em Colunas tiradas) ou escolha outra.'; return; }
+            if (is === ic) { erro.textContent = 'A coluna do andamento precisa ser diferente da que identifica cada linha.'; return; }
+            if (C.some(c => c.pend)) { erro.textContent = 'Responda “Quer manter mesmo assim?” antes de confirmar.'; return; }
+            const usados = {}, cols = C.map((c, i) => {
+              let n = Core.t(c.nome) || c.orig; const b = n; let k = 2; while (usados[n.toLowerCase()]) n = b + ' ' + k++; usados[n.toLowerCase()] = 1;
+              const t = c.tirada || c.oculta ? 'ignorar' : i === ic ? 'codigo' : i === is ? 'situacao' : c.tipo === ID_TIPO ? 'texto' : (TIPO_INT[c.tipo] || 'texto');
+              return S.modo === 'formula' ? { n, t, g: c.g || '' } : { n, t };
+            });
+            d.close();
+            await aprenderDaTela(C, arquivo);
+            ok(S.modo === 'formula' ? { conjunto: Core.t(nomeRel.value) || 'Relatório', cols: cols.filter(x => x.g), modo: 'formula' } : { conjunto: Core.t(nomeRel.value) || 'Relatório', cols, hi: S.hi, branco: M.branco });
+          } }),
+          el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
+      d.scrollTop = topo;
+      if (foco) { const x = f.querySelector('[data-f="' + foco + '"]'); if (x) x.focus(); }
+    };
+    monta(); d.oncancel = () => ok(null); if (!d.open) d.showModal();
   });
 }
 /* ---- leitores por tipo (etapa 7a): cada um devolve [{nome, rows}] ---- */
@@ -2855,12 +3124,23 @@ async function lerImagens(fila) {   // R-133: mesmo cabeçalho = uma janela; dev
   for (const g of gr.values()) { const rows = await conferir(g.nomes.join(', '), g.rows, g.baixas, g.imgs); if (!rows) continue; const r = await processar(g.nomes.join(', '), semExt(g.nomes[0]), rows); if (r) res.push(r); }
   return res;
 }
+const AMOSTRA = 5001;   // F-97: linhas que a tela de colunas manda à fórmula (100 mil linhas levam ~2 s); a importação no jeito "formula" lê tudo
 async function processar(arq, nome, rows) {
-  const hi = Core.acharCabecalho(rows);
-  if (hi < 0) { toast('Não achei o cabeçalho em ' + arq + '.'); return null; }
-  const sig = Core.assinatura(rows[hi].map(Core.t));
-  let fm = fmts[sig];
-  if (!fm) { const r = await perguntarColunas(arq, rows, hi, nome); if (!r) return null; fm = { conjunto: r.conjunto, cols: r.cols, hi: r.hi }; fmts[sig] = fm; store.set('raiox_fmt', fmts); }
+  const hi = Core.acharCabecalho(rows), sig = hi >= 0 ? Core.assinatura(rows[hi].map(Core.t)) : '';
+  let fm = sig ? fmts[sig] : null, m = null;
+  if (!fm) {   // F-97 (E3): formato novo -> o cérebro olha o arquivo antes da tela de colunas
+    try { m = Core.formula(rows.length > AMOSTRA ? rows.slice(0, AMOSTRA) : rows, arq); } catch (e) { m = null; }   // arquivo grande: a tela olha as primeiras linhas
+    const gs = m && m.registros ? m.grupos.filter(g => !g.ctx && g.cel && g.cel.length) : [];
+    if (hi < 0 && !gs.length) { toast('Não achei o cabeçalho em ' + arq + '.'); return null; }
+    const sigF = gs.length ? 'formula|' + Core.assinatura(gs.map(g => g.nome)) : '';   // ficha / sem cabeçalho: o formato é lembrado pelos grupos da fórmula
+    fm = sigF ? fmts[sigF] : null;
+    if (!fm) {
+      const r = await telaColunas(arq, rows, hi, nome, m); if (!r) return null;
+      fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
+      fmts[r.modo === 'formula' || hi < 0 ? sigF : sig] = fm; store.set('raiox_fmt', fmts);
+    }
+  }
+  if (fm.modo === 'formula') { if (!m || rows.length > AMOSTRA) { try { m = Core.formula(rows, arq); } catch (e) { m = null; } } return m ? await importar(fm, null, m) : null; }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
   return await importar(fm, corpo);
@@ -2891,7 +3171,9 @@ async function lerArquivo(f, fila) {
   }
   return res;
 }
-async function importar(fm, corpo) {
+async function importar(fm, corpo, mf) {
+  // F-97: formato "formula" -> as linhas são os registros da fórmula, cada coluna pelo seu grupo (g); o resto é o caminho de sempre
+  if (mf) corpo = (mf.tabela || []).map(rec => fm.cols.map(x => x.g && Array.isArray(rec[x.g]) ? rec[x.g].join('; ') : ''));
   let c = fm.conjunto; const icod = fm.cols.findIndex(x => x.t === 'codigo'), campos = fm.cols.filter(x => x.t !== 'ignorar' && x.t !== 'codigo');
   const cod = fm.cols[icod].n;
   const noArq = new Map();
@@ -4402,7 +4684,7 @@ async function editarFormato(k) {
   const rows = [fm.cols.map(x => x.n)].concat(amostra);
   const r = await perguntarColunas(fm.conjunto, rows, 0, fm.conjunto, { pal: fm.cols.map(x => x.t === 'data' || x.t === 'numero' || x.t === 'categoria' || x.t === 'texto' ? x.t : x.t), nomes: fm.cols.map(x => x.n), base: fm.cols.map(() => 'texto') });
   if (!r) return;
-  fm.cols = fm.cols.map((x, j) => ({ n: x.n, t: r.cols[j].t })); store.set('raiox_fmt', fmts);
+  fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
   if (conjs[fm.conjunto]) { conjs[fm.conjunto].campos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })); salvaConjs(); }
   renderConfig(); render(); toast('Formato atualizado.');
 }
