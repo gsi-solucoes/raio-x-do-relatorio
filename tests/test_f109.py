@@ -143,3 +143,60 @@ def test_nota_grupo_que_so_aparece_depois_da_linha_5001_gera_aviso(page, tmp_pat
     abrir(page, csv_tmp(tmp_path, "fichas_tardias.csv", [["TITULO", "", "", "", "", "", "", ""]] + l))
     page.get_by_role("button", **CONF).first.click()
     page.locator("#toast").filter(has_text=re.compile("depois da linha")).wait_for(state="visible", timeout=6000)
+
+
+# ---------------- 2ª rodada (revisao-f109.md): M-8, B-17, B-18 e a ficha que não ensinava ----------------
+def test_M8_aprender_varre_o_arquivo_inteiro_uma_vez_so_nao_uma_por_resposta():
+    """Conta as leituras das linhas (Proxy), sem relógio: antes, cada resposta varria o arquivo de novo."""
+    js = ("const rows = [['Codigo', 'Abertura', 'Encerramento', 'Valor', 'Situacao', 'Setor']];"
+          "for (let i = 0; i < 2000; i++) rows.push(['OS' + i, '01/03/2025', '05/03/2025', String(10 + i) + ',50', ['Aberto', 'Fechado'][i % 2], 'texto livre ' + i]);"
+          "const m = Core.formula(rows, 'x.csv'), cs = Core.cerebro.pensar(m);"
+          "const resp = cs.map(c => ({ parte: c.parte, grupo: c.grupo, conceito: c.conceito, origem: 'pessoa', antes: c.conceito }));"
+          "let lidas = 0; const P = new Proxy(rows.slice(1), { get(t, k, r) { if (typeof k === 'string' && /^\\d+$/.test(k)) lidas++; return Reflect.get(t, k, r); } });"
+          "const u = Core.cerebro.aprender(Core.cerebro.usoVazio(), m, resp, 'x.csv', P);"
+          "saida({ lidas, resp: resp.length, linhas: 2000 });")
+    r = node(js)
+    assert r['resp'] >= 5, r
+    assert r['lidas'] <= 2 * r['linhas'], r
+
+
+def uso_resp(page):
+    return page.evaluate("() => Core.memoria.uso().respostas || 0")
+
+
+def test_B17_ficha_recusada_pelo_teto_nao_ensina_a_memoria(page, tmp_path):
+    abrir(page, fichas_enormes(tmp_path, 40000))
+    page.get_by_role("button", **CONF).first.click()
+    page.locator("#toast").filter(has_text=re.compile("grande demais")).wait_for(state="visible", timeout=4000)
+    assert uso_resp(page) == 0
+
+
+def test_B18_nome_do_arquivo_com_mais_de_200_caracteres_e_cortado_ao_confirmar(page, tmp_path):
+    nome = "r" * 230 + ".csv"
+    l = [["Codigo", "Abertura", "Situacao"]] + [["OS%d" % i, "%02d/03/2025" % (1 + i), ["Aberto", "Fechado"][i % 2]] for i in range(10)]
+    abrir(page, csv_tmp(tmp_path, nome, l))
+    assert len(page.locator("#colRel").input_value()) <= 200
+    page.get_by_role("button", **CONF).first.click()
+    page.wait_for_timeout(1500)
+    tam = page.evaluate("() => Math.max(0, ...Object.values(JSON.parse(localStorage.getItem('raiox_fmt') || '{}')).map(f => f.conjunto.length))")
+    assert 0 < tam <= 200, tam
+
+
+def fichas_com_nomes(tmp_path, n):
+    pessoas = ["Zorgado Pereira", "Marilene Souza", "Quintino Alves"]
+    l = [["RELATORIO_DE_ORDENS", "", "", "", "", "", "", ""]]
+    for k in range(n):
+        l += [["", "Ordem de Serviço", "", "", "", "", "", ""], ["", "", "", str(500000 + k), "DESCRICAO %d" % k, "", "", ""],
+              ["", "Situação", "", ["ABERTO", "FECHADO"][k % 2], "", "", "Tipo", ["Eletrica", "Civil"][k % 2]],
+              ["", "Solicitante", "", pessoas[k % 3], "", "", "Data Pedido", "%02d/11/2026" % (1 + k % 28)], ["", "", "", "", "", "", "", ""]]
+    return csv_tmp(tmp_path, "fichas_nomes.csv", l)
+
+
+def test_ficha_ensina_o_rotulo_e_nao_guarda_nome_de_pessoa_nem_valor(page, tmp_path):
+    abrir(page, fichas_com_nomes(tmp_path, 300))
+    page.get_by_role("button", **CONF).first.click()
+    page.wait_for_timeout(2500)
+    u = uso_json(page).lower()
+    assert re.search(r'"(rot|viz):(situacao|pedido|data)"', u), "a ficha deveria ensinar pelo menos um rótulo: " + u[:300]
+    for palavra in ("zorgado", "marilene", "quintino", "aberto", "eletrica"):
+        assert palavra not in u, palavra
