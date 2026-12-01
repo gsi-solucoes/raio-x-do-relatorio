@@ -9,7 +9,7 @@ as regras e os limites. Onde a fábrica tomou uma **decisão importante sem o Ga
 Cada "Muda" vira tarefa com teste. A fábrica atualiza o POP a cada etapa publicada.
 
 ## Procedimentos
-Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada coluna (P-c), escolher o que acompanhar e entender o painel (P-d), usar o painel e os filtros (P-e), pedir por escrito (P-f), gerar o Excel (P-g), backup e apagar (P-x, P-h); clientes separados (P-n, V2 E5); histórico de alterações (P-o, V2 E6); depois os recursos das etapas 5 a 7 (P-y em diante).
+Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada coluna (P-c), escolher o que acompanhar e entender o painel (P-d), usar o painel e os filtros (P-e), rolar as tabelas e arrumar as colunas (P-p), pedir por escrito (P-f), gerar o Excel (P-g), backup e apagar (P-x, P-h); clientes separados (P-n, V2 E5); histórico de alterações (P-o, V2 E6); depois os recursos das etapas 5 a 7 (P-y em diante).
 *P-a a P-h e P-x conferidos no app em 26/11/2026 (navegador da oficina, `vendas.csv` de teste), F-61.*
 
 ### P-a. Abrir, instalar e usar sem internet
@@ -95,6 +95,20 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | Chega ao fim da lista da janela | **Mostrar mais** traz mais 100 registros |
 
 **Regras e limites:** a lista Registros mostra os 50 mais novos primeiro; **Mostrar mais** traz mais 100 de cada vez; o Excel leva todos.
+
+### P-p. Rolar as tabelas e arrumar as colunas de "Registros" (V2.16 — F-115)
+**Para que serve:** ler tabelas grandes sem perder o título das colunas e deixar as colunas com o nome e na ordem que o cliente usa.
+
+| Você faz | O programa faz |
+|---|---|
+| Olha qualquer tabela (janela de um quadro, "Registros", planilha montada, relatório na tela) | A tabela fica num **quadro de altura limitada** (no máximo 70% da tela) com as **duas barras de rolagem** no próprio quadro; ao rolar, o **título das colunas fica fixo** no alto ⚖️ D-183 |
+| Carrega um relatório | As colunas já vêm na **ordem automática**: 1º o código; depois as datas (abertura/pedido primeiro, as outras na ordem natural do tempo); depois as demais na ordem do arquivo; por último as **mais vazias** (mais de 50% sem valor ⚖️ D-182), da mais cheia para a mais vazia. Vale para "Registros", a planilha montada, os quadros "Sem valor em …" e o Excel ⚖️ D-185 ⚖️ D-188 |
+| Em "Registros", toca no **nome** de uma coluna → escreve → **Enter** (Esc desiste) | O nome novo vale em todo o app: painel, filtros, relatório, Excel, PDF, Meus indicadores e contas; fica no formato lembrado, então o próximo arquivo do mesmo formato já vem com ele ⚖️ D-186 |
+| **Arrasta** o título para cima de outra coluna, ou toca em **◀ ▶** (também no celular) | A coluna muda de lugar; a ordem escolhida **vence a automática** e fica depois de recarregar e nas próximas cargas ⚖️ D-181 |
+| Toca em **×** no título | A coluna **some** de "Registros", do painel, dos filtros, do relatório e do Excel; o dado **não é apagado** ⚖️ D-180. O código não tem × ⚖️ D-184 |
+| Toca em **Mostrar colunas tiradas (N)** (ou Config → Formatos lembrados → **Editar** → Confirmar) | As colunas tiradas voltam, no lugar em que estavam ⚖️ D-187 |
+
+**Regras e limites:** ordem, nomes e colunas tiradas ficam **por cliente**, no formato lembrado e no backup. O nome novo não pode repetir o de outra coluna do mesmo relatório nem ter aspas. Enquanto um arquivo é lido ou um backup é restaurado, renomear é recusado. Coluna sem valor em nenhum registro guardado não vira quadro no painel ("Tempo entre datas", "Possíveis repetidos", "Sem valor em …"); cliente sem registros mostra só o convite para carregar ⚖️ D-189.
 
 ### P-f. Pedir um indicador por escrito ("É isso?")
 **Para que serve:** criar um bloco que não está no catálogo, escrevendo como se fala.
@@ -437,3 +451,14 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | D-170 | V2 E5: restaurar o backup de todos tem trava (F-114, M-11) | Enquanto um arquivo é lido, "Restaurar backup de todos" é recusado com aviso (antes de perguntar e de novo depois da pergunta). Enquanto a restauração roda, escolher arquivo, trocar de cliente, apagar dados e apagar o aparelho também são recusados, e o seletor e as abas ficam desativados. Só a própria restauração troca de cliente. Escolhi recusar (e não esperar na fila) porque é o mesmo comportamento da trava da leitura (D-158) e o Galindo vê o motivo na hora. |
 | D-171 | V2 E5: a restauração confere cada troca (F-114, M-11) | `cliTrocar` agora diz se trocou. A restauração só grava os dados de um cliente se aquele cliente ficou mesmo aberto; se não, para com aviso (o que já foi gravado antes fica, o resto não). Escolhi parar (e não pular o cliente) para nunca gravar no cliente errado e não deixar um backup pela metade sem o Galindo saber. |
 | D-172 | V2 E5: gravar só no cliente da leitura (F-114, B-31) | O `importar` confere, antes de gravar, se o cliente aberto ainda é o dono da leitura; se não, não grava nada e a tela avisa o descarte (o aviso agora é verdadeiro). |
+| D-180 | P-p: tirar coluna (V2.16, F-115) | × esconde a coluna em todo o app; o dado continua guardado e volta por "Mostrar colunas tiradas" ou Config → Editar | Pedido do Galindo (01/12): tirar não pode perder dado | Apagar de verdade: tarefa pequena | Sim | |
+| D-181 | P-p: ordem manual vence (V2.16, F-115) | Depois que a pessoa mexe na ordem (arrastar ou ◀ ▶), a ordem automática não muda mais aquele relatório; coluna nova entra no fim | Respeita quem arrumou | Voltar à automática com um botão: tarefa pequena | Sim | |
+| D-182 | P-p: "mais vazia" (V2.16, F-115) | Mais de 50% dos registros sem valor | Número simples, da especificação | Outro limite: troca de um número | Sim | |
+| D-183 | P-p: quadro das tabelas (F-115) | Altura máxima de 70% da tela (até 640 px); "Registros" continua no fim do Painel (o teste de aceite que pede o quadro visível sem rolar a página está em `docs/duvidas.md`) | Quando se chega à tabela, ela cabe inteira na tela com as duas barras | Mover "Registros" para o alto do Painel: tarefa pequena | Sim | |
+| D-184 | P-p: o código não sai (F-115) | A coluna que identifica o registro não tem × (pode mudar de lugar e de nome) | Sem ela não há como juntar arquivos nem achar o registro | Permitir esconder: tarefa pequena | Sim | |
+| D-185 | P-p: ordem automática em detalhe (F-115) | A regra das mais vazias vale para todas as colunas menos o código (inclusive datas); data sem papel conhecido vem depois das datas com papel; no painel o papel sai do nome da coluna (raízes do livro de conceitos), na planilha montada sai do que a tela concluiu | Aplicação literal do item 3 da V2.16 | Datas sempre antes das vazias: troca pequena | Sim | |
+| D-186 | P-p: renomear (F-115) | Enter ou sair do campo confirma, Esc desiste; nome repetido (sem diferenciar maiúsculas), vazio, com aspas ou caractere invisível é recusado com aviso; o nome é trocado também nas escolhas do painel, layout, relatório, Meus indicadores e dentro das contas | O nome novo tem de valer em todo o app sem quebrar o que já foi montado | — | Sim | |
+| D-187 | P-p: voltar as tiradas (F-115) | "Mostrar colunas tiradas" traz todas de uma vez; Config → Editar → Confirmar também traz e mantém a ordem | Simples e sem perder nada | Voltar uma a uma: tarefa pequena | Sim | |
+| D-188 | P-p: dados de antes (F-115) | Ao abrir o app, relatórios já guardados ganham a ordem automática (se ninguém arrumou à mão); a cada carga ela se refaz até a pessoa mexer | Os relatórios antigos ficam iguais aos novos | Só para cargas novas: troca pequena | Sim | |
+| D-189 | P-e/P-p: quadros sem dado (Galindo, print de 01/12, F-115) | Quadro que depende de coluna só aparece se a coluna tem valor em algum registro guardado; cliente sem registros mostra só o convite | O painel mostrava "Tempo entre datas" com 0 e "—" e "Possíveis repetidos" sem dado | — | Não (pedido do Galindo) | |
+| D-190 | P-n: travas da restauração (F-115, M-12, B-32, B-33) | Restaurar o backup de **um** cliente e "Apagar o que aprendeu" são recusados durante a leitura ou a restauração, e de novo depois da pergunta (também se o cliente aberto mudou: "Nada foi alterado"); erro no meio da restauração de todos para com aviso e volta ao cliente de antes | Nunca gravar nem apagar no cliente errado (mesma linha da D-170) | — | Sim | |
