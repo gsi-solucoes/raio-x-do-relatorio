@@ -1516,6 +1516,7 @@ function barras(itens, abrir) {
 }
 function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k = fn(r); if (k == null || k === '') return; (m.get(k) || m.set(k, []).get(k)).push(r); }); return m; }
 
+const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
@@ -1566,7 +1567,7 @@ function render() {
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
-  const campos = camposC, vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
+  const campos = camposC, vis = L.slice().sort((a, b) => cd ? COL_D.compare(b.v[cd] || '', a.v[cd] || '') : COL_N.compare(a.codigo, b.codigo));
   const tw = $('#tabReg'), sx = tw.scrollLeft; tw.textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); tw.append(tabelaReg(c, campos, vis.slice(0, mostrar), abreR)); tw.scrollLeft = sx;
   const tir = conjs[c].campos.filter(k => k.x); $('#regTiradas').hidden = !tir.length; $('#regTiradas').textContent = 'Mostrar colunas tiradas (' + tir.length + ')'; $('#regTiradas').title = tir.map(k => k.n).join(', '); $('#regTiradas').onclick = () => mostrarTiradas(c);
 
@@ -1677,7 +1678,8 @@ function procurarRepetidos(L, c, campo) {
 }
 
 /* ---------- etapa 2: "O que você quer acompanhar?" (catálogo de indicadores, blocos e resumo "Seu painel") ---------- */
-const fmtN = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NF2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // F-117 (c): o formatador é criado uma vez
+const fmtN = n => NF2.format(n);
 const fmtI = n => n.toLocaleString('pt-BR');
 const fmtP = n => n.toFixed(1).replace('.', ',') + '%';
 const fmtD = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s || ''); };
