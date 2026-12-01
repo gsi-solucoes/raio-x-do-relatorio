@@ -180,3 +180,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - M-10: leitura trava a troca de cliente e descarta o resultado se o cliente mudar. B-24 a B-29 (nome de reserva livre, mensagem antiga some, memórias antigas no apagar do cliente 1, `cli` do cliente sempre vale, número de cliente nunca reaproveitado). Novo botão "Apagar tudo do aparelho" (confirmação digitando APAGAR TUDO). B-30: cópia da v1 dos testes em `.gz` (o Pages não a serve como página). ⚖️ D-158 a D-162 no POP.
 - Testes: `tests/test_f113.py` 10/10 (0 passavam antes). Suíte do Construtor 681 verdes (só os de tempo e de porta conhecidos); aqui 33 verdes nos testes de clientes.
 - Revisão `docs/04_seguranca/revisao-f113.md`: 0 Crítico/Alto; 1 Médio (M-11: restaurar "backup de todos" durante uma leitura joga tudo no cliente aberto) e 1 Baixo (B-31) → F-114.
+
+## Restaurar e ler sem cair no cliente errado (F-114, 01/12/2026) — publicada no `main`
+- M-11: restaurar o "backup de todos" é recusado durante uma leitura, e ler, trocar de cliente e apagar são recusados durante uma restauração (trava `restaurando`, solta no `finally`). B-31: `importar` confere o cliente antes de gravar. ⚖️ D-170 a D-172 no POP.
+- Testes: `tests/test_f114.py` 5/5 (4 falhavam antes); 32 verdes nos testes de clientes; suíte do Construtor 686 verdes (só os de tempo e de porta conhecidos).
+- Revisão `docs/04_seguranca/revisao-f114.md`: 0 Crítico/Alto; 1 Médio (M-12: backup de um cliente e "Apagar o que aprendeu" fora da trava) e 2 Baixos (B-32, B-33) → junto com a F-115.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Kcy6A4Gb0SQPqUUV2IXRTBjkoL/342yZVNJS3Q7CtJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P6VFRmCcJh8L5eeerrdfpUnfgOmGO0htMKsOPtzJ1r0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2503,7 +2503,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "77e8ccc685";
+const VERSAO = "a51f40d071";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3619,6 +3619,7 @@ async function lerArquivo(f, fila, tabs) {
   }
 }
 async function importar(fm, corpo, mf, ext) {
+  if (alvoLeitura && CLI !== alvoLeitura) return null;   // F-114 (B-31): o cliente mudou no meio da leitura: nada é gravado (quem chamou avisa o descarte)
   // F-97: formato "formula" -> as linhas são os registros da fórmula, cada coluna pelo seu grupo (g); o resto é o caminho de sempre
   if (mf) corpo = (mf.tabela || []).map(rec => fm.cols.map(x => x.g && Array.isArray(rec[x.g]) ? rec[x.g].join('; ') : ''));
   // F-98 ("Não pertence?"): valores marcados saem da coluna de origem e vão para a coluna nova (ou para outra), só nesta importação (⚖️ D-141)
@@ -3660,11 +3661,13 @@ async function importar(fm, corpo, mf, ext) {
   await IDB.put(mudou);
   return { c, lidos: noArq.size, novos };
 }
+let alvoLeitura = null;   // F-114 (B-31): cliente dono da leitura em andamento
 const descartou = () => toast('Você trocou de cliente durante a leitura. O arquivo foi descartado e nada foi gravado.');
 async function carregar(files) {
   // F-113 (M-10): o arquivo é do cliente aberto AGORA; seletor e abas travam até acabar e, se mesmo assim o cliente mudar, nada é gravado
-  const alvo = CLI, mudou = () => CLI !== alvo; lendo = true; cliRender();
-  try { await carregarLer(files, alvo, mudou); } finally { lendo = false; cliRender(); }
+  const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
+  lendo = true; alvoLeitura = alvo; cliRender();
+  try { await carregarLer(files, alvo, mudou); } finally { lendo = false; alvoLeitura = null; cliRender(); }
 }
 async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
@@ -5214,6 +5217,7 @@ function iniciaConfig() {
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarAparelho').onclick = cliApagarAparelho;
   $('#apagarTudo').onclick = async () => {
+    if (lendo || restaurando) { toast('Espere terminar a leitura ou a restauração.'); return; }   // F-114 (M-11)
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
     if (!r) return; await IDB.clear(); if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
   };
@@ -5252,7 +5256,7 @@ function cliRender() {
   const t = $('#cliAbas'); t.textContent = '';
   CLIS.lista.forEach(c => t.append(el('button', { type: 'button', role: 'tab', class: 'cliAba' + (c === CLI ? ' on' : ''), 'aria-selected': c === CLI ? 'true' : 'false', style: '--c:' + CLI_CORES[c.cor], text: c.nome, onclick: () => cliTrocar(c.id) })));
   $('#bkTodos').hidden = CLIS.lista.length < 2;
-  t.querySelectorAll('button').forEach(b => { b.disabled = lendo; }); $('#cliSel').disabled = lendo; if (lendo) cliMenu(false);
+  t.querySelectorAll('button').forEach(b => { b.disabled = lendo || restaurando; }); $('#cliSel').disabled = lendo || restaurando; if (lendo || restaurando) cliMenu(false);
 }
 function cliMenu(abre) {
   const m = $('#cliMenu'), b = $('#cliSel'); if (abre == null) abre = m.hidden;
@@ -5314,7 +5318,7 @@ async function cliApagar() {
 // ⚖️ D-160 (B-28): limpa o aparelho inteiro (todos os clientes, memórias e configurações), para quem vai entregar o aparelho; confirma digitando
 const FRASE_TUDO = 'APAGAR TUDO';
 async function cliApagarAparelho() {
-  if (lendo) { toast('Espere terminar a leitura.'); return; }
+  if (lendo || restaurando) { toast('Espere terminar a leitura ou a restauração.'); return; }
   const n = await cliJanela('Apagar tudo do aparelho', 'Isso apaga TODOS os clientes (' + CLIS.lista.length + ') com relatórios, configurações e memória, e deixa o aparelho como novo. Baixe o backup de todos antes se quiser guardar. Para confirmar, digite ' + FRASE_TUDO + '.', 'Apagar', '', x => x === FRASE_TUDO ? '' : 'A frase não confere. Digite ' + FRASE_TUDO + ' para apagar tudo.');
   if (!n) return;
   try {
@@ -5327,15 +5331,17 @@ async function cliApagarAparelho() {
 }
 // troca de cliente sem recarregar a página (S6); uma troca de cada vez
 let cliFila = Promise.resolve();
+let restaurando = false;   // F-114 (M-11): true enquanto o "backup de todos" é restaurado (troca de cliente só por ele)
 let lendo = false;   // F-113 (M-10): true enquanto um arquivo é lido; seletor e abas de cliente ficam travados
 
-function cliTrocar(id, forca) {
-  cliFila = cliFila.then(async () => {
-    if (lendo) { toast('Espere terminar a leitura para trocar de cliente.'); return; }   // F-113 (M-10)
-    const c = CLIS.lista.find(x => x.id === id); if (!c || (c === CLI && !forca)) return;
-    CLI = c; CLIS.ativo = c.id; cliSalvar(); await cliCarregar();
-  }).catch(() => toast('Não consegui abrir os dados deste cliente.'));
-  return cliFila;
+// devolve (promessa de) true se o cliente pedido ficou aberto, false se a troca foi recusada ou falhou (F-114, M-11); `interno` só para a restauração
+function cliTrocar(id, forca, interno) {
+  const p = cliFila.then(async () => {
+    if (lendo || (restaurando && !interno)) { toast(lendo ? 'Espere terminar a leitura para trocar de cliente.' : 'Espere terminar a restauração para trocar de cliente.'); return false; }   // F-113 (M-10)
+    const c = CLIS.lista.find(x => x.id === id); if (!c) return false; if (c === CLI && !forca) return true;
+    CLI = c; CLIS.ativo = c.id; cliSalvar(); await cliCarregar(); return true;
+  }).catch(() => { toast('Não consegui abrir os dados deste cliente.'); return false; });
+  cliFila = p; return p;
 }
 // lê tudo do cliente ativo (localStorage + IndexedDB) e redesenha; nada do cliente anterior fica na tela
 async function cliCarregar() {
@@ -5357,6 +5363,7 @@ async function cliCarregar() {
 }
 // backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-155)
 async function restaurarTodos(o) {
+  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11)
   const lista = [];
   for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : '', b }); }
   // F-113 (B-24): nome inválido ganha "Cliente N" que não é de nenhum cliente daqui nem de outro do backup
@@ -5365,13 +5372,19 @@ async function restaurarTodos(o) {
   const nr = lista.reduce((t, x) => t + x.b.registros.length, 0);
   const r = await perguntar('Restaurar backup de todos', 'O backup tem ' + lista.length + ' clientes e ' + nr + ' registros. Cliente com o mesmo nome de um que já existe aqui recebe os dados somados; os outros são criados. Continuar?', [{ t: 'Restaurar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
   if (!r) return;
-  const volta = CLI.id; let avisos = '', fora = 0;
-  for (const x of lista) {
-    let c = cliPorNome(x.nome); if (!c) { try { c = await cliCria(x.nome); } catch (e) { c = null; } }
-    if (!c) { fora++; continue; }
-    await cliTrocar(c.id); avisos += (await aplicarBackup(x.b, 'somar', true)) || '';
-  }
-  await cliTrocar(volta, true);
+  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11): a trava vale também depois da pergunta
+  restaurando = true; cliRender();
+  const volta = CLI.id; let avisos = '', fora = 0, parou = false;
+  try {
+    for (const x of lista) {
+      let c = cliPorNome(x.nome); if (!c) { try { c = await cliCria(x.nome); } catch (e) { c = null; } }
+      if (!c) { fora++; continue; }
+      if (!(await cliTrocar(c.id, false, true)) || CLI !== c) { parou = true; break; }   // F-114 (M-11): só grava se o cliente certo ficou aberto
+      avisos += (await aplicarBackup(x.b, 'somar', true)) || '';
+    }
+    await cliTrocar(volta, true, true);
+  } finally { restaurando = false; cliRender(); }
+  if (parou) { toast('A restauração parou: não consegui abrir um dos clientes. O que veio antes já foi gravado; o resto não.'); return; }
   toast('Backup de todos restaurado.' + (fora ? ' ' + fora + ' cliente(s) ficaram de fora (limite de ' + CLI_MAX + ').' : '') + (avisos ? ' Alguns itens ficaram de fora por limite.' : ''));
 }
 

@@ -302,7 +302,7 @@ Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Va
    arrasta, inclusive no celular); **×** no título tira a coluna (esconde em todo o app; o dado não é apagado; volta
    pela Config → Editar ou "Mostrar colunas tiradas"). Ordem, nomes e colunas tiradas ficam no formato lembrado, por
    cliente, e entram no backup.
-- ⚖️ D-171 tirar coluna esconde, não apaga; ⚖️ D-172 a ordem manual vence a automática; ⚖️ D-173 "mais vazia" = mais de
+- ⚖️ D-180 tirar coluna esconde, não apaga; ⚖️ D-181 a ordem manual vence a automática; ⚖️ D-182 "mais vazia" = mais de
   50% sem valor.
 - CA-380: com o relatório de O.S. em ficha (fictício), a janela de um quadro do painel e "Registros" mostram as duas
   barras de rolagem no quadro sem rolar até o fim (o quadro tem `overflow: auto` e altura limitada; a barra horizontal
