@@ -54,3 +54,9 @@
 
 ## Checklist 6.3 (o que se aplica a um app estático)
 Não há segredo no diff nem no HTML/JS. Não há servidor, rota, sessão, bucket nem porta. Não há log com conteúdo. Não há senha. Não há dublê nem IA paga. Os dados de teste são fictícios (`tests/dados`).
+
+## Correções (F-114)
+
+Todas com teste que falhava antes (`tests/test_f114.py`, 5 testes; 4 falhavam, o quinto é o caminho feliz da restauração).
+- **M-11:** `restaurarTodos` recusa durante a leitura (antes e depois da pergunta) e liga a trava `restaurando`; `carregar`, trocar de cliente, "Apagar todos os dados" e "Apagar tudo do aparelho" recusam enquanto ela está ligada. `cliTrocar` devolve se trocou; a restauração só chama `aplicarBackup` se trocou e `CLI` é o cliente certo, senão para com aviso (D-170, D-171).
+- **B-31:** `importar` confere o cliente da leitura (`alvoLeitura`) antes de gravar e devolve `null` se mudou; o aviso de descarte vem das conferências de `carregarLer` (D-172).
