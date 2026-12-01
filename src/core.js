@@ -872,14 +872,46 @@ var Core = (function () {
         var tp = tipo(t);
         if (q >= 3 && !acompanhado.get(t) && tituloOk.get(t) === q && !rot.has(t) && (tp === 'termo' || tp === 'frase')) rot.add(t);
       });
+      // F-111 (D-147): ficha SEM dois-pontos ("Situação | NÃO ATENDIDO | Tipo | Elétrica"). Linhas que começam pelo mesmo
+      // rótulo e têm o mesmo número (par) de células formam um grupo; se em 3+ linhas as posições pares (0, 2, ...) trazem
+      // o MESMO texto (rótulo) em 90% ou mais delas e alguma posição ímpar varia, a linha alterna rótulo/valor: o que vem
+      // logo depois do rótulo é valor, mesmo que se repita ou seja constante (tipo, situação, solicitante)
+      var parValor = new Set(), grPar = new Map();
+      cheias.forEach(function (cel, i) {
+        if (cel.length < 2 || cel.length % 2 || !rot.has(cel[0][1])) return;
+        var kg = cel[0][1] + '\u0001' + cel.length;
+        if (!grPar.has(kg)) grPar.set(kg, []);
+        grPar.get(kg).push(i);
+      });
+      grPar.forEach(function (ids) {
+        if (ids.length < 3) return;
+        var L = cheias[ids[0]].length, modas = [], p, varia = false;
+        for (p = 0; p < L; p += 2) {
+          var cp = new Cont();
+          ids.forEach(function (i) { cp.add(cheias[i][p][1]); });
+          var top = cp.mais(1)[0];
+          if (top[1] < 0.9 * ids.length || !rot.has(top[0])) return;
+          modas.push(top[0]);
+        }
+        for (p = 1; p < L && !varia; p += 2) {
+          var vistos = new Set();
+          ids.forEach(function (i) { vistos.add(cheias[i][p][1]); });
+          varia = vistos.size >= 2;
+        }
+        if (!varia) return;
+        ids.forEach(function (i) {
+          for (var q = 0; q < L; q += 2) if (cheias[i][q][1] !== modas[q / 2]) return;
+          parValor.add(i);
+        });
+      });
       var info = cheias.map(function (cel, i) {
         var linhaRot = cel.length > 0 && rot.has(cel[0][1]);                                           // R7
-        var r = [], v = [];
+        var r = [], v = [], ehPar = parValor.has(i);
         cel.forEach(function (x, n) {
           // F-110: o que vem logo depois de um rótulo com ":" é o valor dele, mesmo que o texto se repita (tipo "Elétrica" em
           // todas as fichas); senão o 2º par "Tipo: | Elétrica" da linha virava só rótulos e a coluna sumia
           var depoisDoisPontos = n > 0 && cel[n - 1][1].slice(-1) === ':' && x[1].slice(-1) !== ':';
-          (linhaRot && rot.has(x[1]) && !depoisDoisPontos ? r : v).push(x);
+          (linhaRot && rot.has(x[1]) && !depoisDoisPontos && !(ehPar && n % 2) ? r : v).push(x);
         });
         var nums = v.filter(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'valor'; });
         var outros = v.filter(function (x) { var tp = x[2]; return tp !== 'numero' && tp !== 'valor'; });

@@ -160,3 +160,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_f110.py` 11/11; paridade 0. Suíte 628 verdes, 5 skip; falharam o `SEG2_B2` (tempo) e o `test_M2` de tempo da F-104 (máquina carregada; passou 2 vezes sozinho).
 - Revisão `docs/04_seguranca/revisao-f110.md`: 0 Crítico/Alto/Médio, 3 Baixos (B-20 teto em zip comprimido, B-21 CSV sozinho com mais de 600 mil linhas recusado, B-22 `mapaIds` varre arquivos inteiros) → F-112.
 - Pendente (F-111): ficha SEM dois-pontos com valores repetidos ainda perde coluna (o relatório real de O.S. do Galindo).
+
+## Ficha sem dois-pontos (F-111, 01/12/2026) — publicada no `main`
+- Relatório de O.S. em ficha sem dois-pontos nos rótulos (caso real do Galindo): com 20 O.S. e valores repetidos a coluna "Tipo" sumia. Agora o rótulo é reconhecido pela posição (mesmo texto na mesma posição em 90% das linhas do grupo) e o que vem depois dele é valor, mesmo repetido ou constante ("NÃO ATENDIDO"). Mesma regra no protótipo. ⚖️ D-147 no POP.
+- Testes: `tests/test_f111.py` 16/16 (3, 20, 200 e 2.000 O.S., protótipo e navegador); CA-303 igual (97,2%, 2 calados); suíte do Construtor 640 verdes (só os de tempo e de porta conhecidos); aqui 86 verdes nos arquivos da V2.
+- Revisão `docs/04_seguranca/revisao-f111.md`: 0 achados; 2 informativos anteriores (I-1 ficha irregular dá erro capturado na fórmula; I-2 arquivo de 3.000 × 1.000 células distintas leva ~86 s) → F-112.
