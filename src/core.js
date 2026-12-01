@@ -875,7 +875,12 @@ var Core = (function () {
       var info = cheias.map(function (cel, i) {
         var linhaRot = cel.length > 0 && rot.has(cel[0][1]);                                           // R7
         var r = [], v = [];
-        cel.forEach(function (x) { (linhaRot && rot.has(x[1]) ? r : v).push(x); });
+        cel.forEach(function (x, n) {
+          // F-110: o que vem logo depois de um rótulo com ":" é o valor dele, mesmo que o texto se repita (tipo "Elétrica" em
+          // todas as fichas); senão o 2º par "Tipo: | Elétrica" da linha virava só rótulos e a coluna sumia
+          var depoisDoisPontos = n > 0 && cel[n - 1][1].slice(-1) === ':' && x[1].slice(-1) !== ':';
+          (linhaRot && rot.has(x[1]) && !depoisDoisPontos ? r : v).push(x);
+        });
         var nums = v.filter(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'valor'; });
         var outros = v.filter(function (x) { var tp = x[2]; return tp !== 'numero' && tp !== 'valor'; });
         var total = nums.length === 1 && outros.length <= 2 && outros.every(function (x) { return caraRot(x[1]) || rot.has(x[1]); });   // R8 candidato
@@ -1341,12 +1346,21 @@ var Core = (function () {
       var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
       // R14c (F-98): trecho interno. Linha só de título ("Itens relacionados") depois de rótulos com valor, dentro
       // do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
+      // B-19 (F-110): só é título de trecho a linha que aparece igual em pelo menos 80% dos registros; um valor que
+      // varia (nome do responsável repetido) não é título e não pode virar parte do nome da coluna
+      var emBlocos = new Map();
       blocos.forEach(function (bloco) {
-        var vistos = new Set(), comVal = false, trecho = null;
+        var ja = new Set();
+        bloco.forEach(function (k) { var d = info[k]; if (d.ch && d.ch[0] === 'R' && d.soTitulo) ja.add(tiraDoisPontos(d.rot[0][1]).trim()); });
+        ja.forEach(function (t) { emBlocos.set(t, (emBlocos.get(t) || 0) + 1); });
+      });
+      var tituloValido = function (t) { return (emBlocos.get(t) || 0) >= 0.8 * blocos.length; };
+      blocos.forEach(function (bloco) {
+        var vistos = new Set(), comVal = false, trecho = null, nTre = 1;
         bloco.forEach(function (k) {
           var d = info[k];
           if (!d.ch || d.ch[0] !== 'R') return;
-          if (d.soTitulo) { if (comVal) trecho = tiraDoisPontos(d.rot[0][1]).trim(); return; }
+          if (d.soTitulo) { if (comVal) { var tt = tiraDoisPontos(d.rot[0][1]).trim(); trecho = tituloValido(tt) ? tt : String(++nTre) /* linha que varia não é título: só o número, "Tipo (2)" */; } return; }
           if (!d.val.length) return;
           comVal = true;
           d.val.forEach(function (x) {

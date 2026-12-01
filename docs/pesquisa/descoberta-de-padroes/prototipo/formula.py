@@ -141,7 +141,10 @@ def analisar(linhas):
     for i, cel in enumerate(cheias):
         linha_rot = bool(cel) and cel[0][1] in rot                                     # R7
         r, v = [], []
-        for j, c in cel: (r if linha_rot and c in rot else v).append((j, c))
+        for n, (j, c) in enumerate(cel):
+            # F-110: o que vem logo depois de um rótulo com ":" é o valor dele, mesmo que o texto se repita
+            depois_dp = n > 0 and cel[n - 1][1].endswith(':') and not c.endswith(':')
+            (r if linha_rot and c in rot and not depois_dp else v).append((j, c))
         nums = [c for _, c in v if tipo(c) in ('numero', 'valor')]
         outros = [c for _, c in v if tipo(c) not in ('numero', 'valor')]
         total = len(nums) == 1 and len(outros) <= 2 and all(cara_de_rotulo(c) or c in rot for c in outros)  # R8 candidato
@@ -341,13 +344,21 @@ def montar(linhas, caminho):
     blocos, contexto, recuo, notas = registros(info, ancora)
     # R14c (F-98): trecho interno. Linha só de título ("Itens relacionados") depois de rótulos com valor, dentro
     # do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
+    # B-19 (F-110): só é título de trecho a linha que aparece igual em pelo menos 80% dos registros
+    em_blocos = Counter()
     for bloco in blocos:
-        vistos, com_val, trecho = set(), False, None
+        for t in {info[k]['rot'][0][1].rstrip(':').strip() for k in bloco if info[k]['chave'] and info[k]['chave'][0] == 'R' and info[k].get('so_titulo')}:
+            em_blocos[t] += 1
+    for bloco in blocos:
+        vistos, com_val, trecho, n_tre = set(), False, None, 1
         for k in bloco:
             d = info[k]
             if not d['chave'] or d['chave'][0] != 'R': continue
             if d.get('so_titulo'):
-                if com_val: trecho = d['rot'][0][1].rstrip(':').strip()
+                if com_val:
+                    t = d['rot'][0][1].rstrip(':').strip()
+                    if em_blocos[t] >= 0.8 * len(blocos): trecho = t
+                    else: n_tre += 1; trecho = str(n_tre)   # linha que varia não é título: só o número ("Tipo (2)")
                 continue
             if not d['val']: continue
             com_val = True
