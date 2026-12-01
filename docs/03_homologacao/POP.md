@@ -9,7 +9,7 @@ as regras e os limites. Onde a fábrica tomou uma **decisão importante sem o Ga
 Cada "Muda" vira tarefa com teste. A fábrica atualiza o POP a cada etapa publicada.
 
 ## Procedimentos
-Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada coluna (P-c), escolher o que acompanhar e entender o painel (P-d), usar o painel e os filtros (P-e), rolar as tabelas e arrumar as colunas (P-p), pedir por escrito (P-f), gerar o Excel (P-g), backup e apagar (P-x, P-h); clientes separados (P-n, V2 E5); histórico de alterações (P-o, V2 E6); depois os recursos das etapas 5 a 7 (P-y em diante).
+Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada coluna (P-c), escolher o que acompanhar e entender o painel (P-d), usar o painel e os filtros (P-e), rolar as tabelas e arrumar as colunas (P-p), barra de progresso e tempos ligados ao registro (P-q), pedir por escrito (P-f), gerar o Excel (P-g), backup e apagar (P-x, P-h); clientes separados (P-n, V2 E5); histórico de alterações (P-o, V2 E6); depois os recursos das etapas 5 a 7 (P-y em diante).
 *P-a a P-h e P-x conferidos no app em 26/11/2026 (navegador da oficina, `vendas.csv` de teste), F-61.*
 
 ### P-a. Abrir, instalar e usar sem internet
@@ -109,6 +109,21 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | Toca em **Mostrar colunas tiradas (N)** (ou Config → Formatos lembrados → **Editar** → Confirmar) | As colunas tiradas voltam, no lugar em que estavam ⚖️ D-187 |
 
 **Regras e limites:** ordem, nomes e colunas tiradas ficam **por cliente**, no formato lembrado e no backup. O nome novo não pode repetir o de outra coluna do mesmo relatório nem ter aspas. Enquanto um arquivo é lido ou um backup é restaurado, renomear é recusado. Coluna sem valor em nenhum registro guardado não vira quadro no painel ("Tempo entre datas", "Possíveis repetidos", "Sem valor em …"); cliente sem registros mostra só o convite para carregar ⚖️ D-189.
+
+### P-q. Barra de progresso e tempos ligados ao registro (V2.17 — F-116)
+**Para que serve:** saber que o arquivo está sendo lido (e quanto falta) e ver cada tempo e cada número dizendo **de que registro** e **de que coluna** ele vem.
+
+| Você faz | O programa faz |
+|---|---|
+| Carrega um arquivo grande (CSV, planilha, PDF, zip ou vários de uma vez) | Se a leitura passa de **meio segundo**, aparece embaixo uma barra "Lendo vendas.csv — 42%" que só cresce ⚖️ D-191; ela fica pelo menos 0,3 s no valor e mostra 100% por 0,3 s antes de sumir, para não piscar ⚖️ D-195. Arquivo rápido não mostra barra |
+| Enquanto a barra anda, toca em **Config** ou em outra parte da tela | A tela responde: o CSV é lido em partes e a tela "respira" entre elas. A barra some antes da tela "Esta coluna é o quê?" |
+| Abre o **Painel** de um relatório com duas datas (ex.: Data Pedido e Data Final) | Aparece o quadro **"Tempo entre Data Pedido e Data Final (por <coluna que identifica>)"** com **média, mediana e maior**, quantos registros têm as duas datas e quantos têm **datas invertidas** (data final antes da inicial: ficam fora das contas ⚖️ D-192). As duas datas são as escolhidas no quadro "Tempo entre datas" ⚖️ D-194 |
+| Olha os quadros **"Tempo entre … por Funcionário"**, "por Setor" etc. | Um quadro por **relação** do registro: colunas de categoria com valores que se repetem, até 6, as mais preenchidas primeiro; ficam de fora o código, texto longo (descrição) e coluna com mais da metade vazia ⚖️ D-190 (V2.17). Cada linha: valor, média, mediana, maior e quantos registros (os 10 com mais registros) |
+| Toca no quadro de tempo (ou numa linha dele) | Abre a lista: por registro, o **código**, as **duas datas**, o **tempo** e as **colunas de categoria** dele (na linha: só aquele valor) |
+| Olha **"Sem valor em Localidade"** e **"Mais antigo em aberto"** | Cada um diz a **unidade** contada (o nome do registro: "10 pedidos sem valor em Localidade"; "pedido P-279074 · Data Pedido 02/10/2026"); tocar abre a lista com o código e as relações do registro. Os quadros "Por …" dizem "Contando pedidos (coluna …)" |
+| Em **Config → Nome do registro**, escreve outro nome | O painel passa a contar com o nome novo. Vazio = volta ao nome automático, tirado do título da coluna que identifica ⚖️ D-193 |
+
+**Regras e limites:** os quadros de tempo e de unidade são do painel padrão (sem "O que acompanhar" escolhido); o relatório e a versão Excel ainda usam os nomes de antes (pendência anotada). O nome do registro entra no backup.
 
 ### P-f. Pedir um indicador por escrito ("É isso?")
 **Para que serve:** criar um bloco que não está no catálogo, escrevendo como se fala.
@@ -462,3 +477,9 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | D-188 | P-p: dados de antes (F-115) | Ao abrir o app, relatórios já guardados ganham a ordem automática (se ninguém arrumou à mão); a cada carga ela se refaz até a pessoa mexer | Os relatórios antigos ficam iguais aos novos | Só para cargas novas: troca pequena | Sim | |
 | D-189 | P-e/P-p: quadros sem dado (Galindo, print de 01/12, F-115) | Quadro que depende de coluna só aparece se a coluna tem valor em algum registro guardado; cliente sem registros mostra só o convite | O painel mostrava "Tempo entre datas" com 0 e "—" e "Possíveis repetidos" sem dado | — | Não (pedido do Galindo) | |
 | D-190 | P-n: travas da restauração (F-115, M-12, B-32, B-33) | Restaurar o backup de **um** cliente e "Apagar o que aprendeu" são recusados durante a leitura ou a restauração, e de novo depois da pergunta (também se o cliente aberto mudou: "Nada foi alterado"); erro no meio da restauração de todos para com aviso e volta ao cliente de antes | Nunca gravar nem apagar no cliente errado (mesma linha da D-170) | — | Sim | |
+| D-190 (V2.17) | P-q: relações do registro (F-116; o número D-190 já existia acima, da F-115) | Relação = coluna de categoria (ou situação) com valores que se repetem; até 6 por tempo, as mais preenchidas primeiro; fora código único, texto com média acima de 60 letras, coluna com mais da metade vazia ou com mais de 80% de valores diferentes | Especificação V2.17 | Outro limite: troca de número | Sim | |
+| D-191 | P-q: barra só depois de 0,5 s (F-116) | A barra aparece quando a leitura passa de meio segundo (também se isso acontece no último passo) | Arquivo rápido não pisca barra | Outro tempo: troca de número | Sim | |
+| D-192 | P-q: datas invertidas (F-116) | Data final antes da inicial não entra em média, mediana, maior nem contagem; aparece contada como "datas invertidas" e, na lista, com "datas invertidas" no lugar do tempo | Tempo negativo distorceria a média | Mostrar o tempo negativo: tarefa pequena | Sim | |
+| D-193 | P-q: nome do registro (F-116) | Sai do título da coluna que identifica: palavras como "Código", "Nº", "ID" e "de/do" saem; sobram 2 palavras ou mais = iniciais com ponto ("Nota Fiscal" → "N.F."); 1 palavra = ela em minúsculas, no plural quando conta mais de 1 ("pedidos"); nada = "registro". Config → Nome do registro troca | Pedido do Galindo (01/12): "O.S." vem do título da coluna, nunca fixo | Outra regra: tarefa pequena | Sim | |
+| D-194 | P-q: qual par de datas (F-116) | Os quadros de tempo ligados ao registro usam o par escolhido em "Tempo entre datas" (no começo, as duas primeiras colunas de data) | Um quadro por par de datas encheria o painel | Um quadro por par: tarefa pequena | Sim | |
+| D-195 | P-q: barra não pisca (F-116) | Depois de aparecer, a barra fica pelo menos 0,3 s no valor que mostra e 0,3 s em 100% antes de sumir | Barra que pisca não dá para ler | Tirar a espera: troca de número | Sim | |
