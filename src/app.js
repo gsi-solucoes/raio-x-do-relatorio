@@ -1196,6 +1196,8 @@ async function carregarLer(files, alvo, mudou) {
 const HIST_MAX = 200000;   // ⚖️ D-104: 200 mil linhas por cliente; passou, saem as mais antigas, com aviso
 let hist = [];
 const histAvisos = [];
+let histCache = null;   // conjunto -> Set dos códigos com histórico; refeito quando o histórico muda
+function histCods(c) { if (!histCache || histCache.n !== hist.length || histCache.ult !== hist[hist.length - 1] || histCache.t !== histTotal()) { const m = new Map(); hist.forEach(l => { const s = m.get(l.conjunto) || m.set(l.conjunto, new Set()).get(l.conjunto); l.linhas.forEach(x => s.add(x[0])); }); histCache = { n: hist.length, ult: hist[hist.length - 1], t: histTotal(), m }; } return histCache.m.get(c) || new Set(); }
 const histTotal = () => hist.reduce((n, l) => n + l.linhas.length, 0);
 async function importarH(arq, ...a) { const r = await importar(...a); if (r) await histRegistrar(r.c, arq, r.alt); return r; }
 function histCorta() {   // tira as linhas mais antigas até caber no limite; devolve o que mudou no aparelho
@@ -1340,7 +1342,7 @@ const textoFiltros = () => { const p = []; if (F.per === 'mes' && F.mes) p.push(
 function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.append(el('option', { value: v, text: t }))); if (ops.some(o => o[0] === cur)) s.value = cur; }
 function tabela(campos, lista, abre) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
-    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', { type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) })) : el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
 // F-89 (E1 M-1, E3 B-2): máximo e mínimo por laço (sem spread: o Safari recusa mais de ~65 mil argumentos) e só com valores finitos
 const maxPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v > m) m = v; } return m; };
@@ -1409,7 +1411,7 @@ function render() {
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
   const campos = camposC, vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-  $('#tabReg').textContent = ''; $('#tabReg').append(tabela(campos, vis.slice(0, mostrar), r => abrirRegistro(r, c)));
+  $('#tabReg').textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); $('#tabReg').append(tabela(campos, vis.slice(0, mostrar), abreR));
   $('#maisReg').hidden = vis.length <= mostrar; $('#infoReg').textContent = 'Mostrando ' + Math.min(mostrar, vis.length) + ' de ' + vis.length;
   $('#maisReg').onclick = () => { mostrar += 100; render(); };
   renderHist();
@@ -2160,7 +2162,7 @@ function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro s�
         g.length > 8 ? el('button', { type: 'button', class: 'chip mais', text: todas[k.n] ? 'menos' : 'mais… (' + (g.length - vis.length) + ')', onclick: () => { todas[k.n] = !todas[k.n]; desenha(); } }) : null));
     });
     const txt = cats.map(k => sel[k.n] && sel[k.n].size ? k.n + ': ' + [...sel[k.n]].join(', ') : '').filter(Boolean).join(' · ');
-    info.textContent = (txt ? 'Seleção: ' + txt + ' · ' : '') + f.length + ' registros' + (f.length > lim ? ' (mostrando ' + lim + ')' : ''); corpo.append(info, el('div', { class: 'tw' }, tabela(campos, f.slice(0, lim), reg ? null : x => abrirRegistro(x, c))));
+    info.textContent = (txt ? 'Seleção: ' + txt + ' · ' : '') + f.length + ' registros' + (f.length > lim ? ' (mostrando ' + lim + ')' : ''); corpo.append(info, el('div', { class: 'tw' }, tabela(campos, f.slice(0, lim), reg ? null : Object.assign(x => abrirRegistro(x, c), { hc: histCods(c) }))));
     if (f.length > lim) corpo.append(el('button', { type: 'button', class: 'maisReg', text: 'Mostrar mais', onclick: () => { lim += 100; desenha(); } }));
     corpo._f = f; corpo._txt = txt;
   };
@@ -2168,7 +2170,7 @@ function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro s�
     el('button', { type: 'button', text: 'Limpar seleção', onclick: () => { Object.keys(sel).forEach(k => delete sel[k]); desenha(); } }),
     el('button', { type: 'button', text: 'Imprimir', onclick: () => imprimir(titulo, corpo._f, campos, corpo._txt) }),
     el('button', { type: 'button', text: 'Copiar', onclick: () => copiar(corpo._f, campos) }),
-    reg ? el('button', { type: 'button', text: 'Exibir histórico', onclick: e => { const b = e.currentTarget, ab = !hb.hidden; hb.hidden = ab; b.textContent = ab ? 'Exibir histórico' : 'Esconder histórico'; if (!ab) { hb.textContent = ''; hb.append(el('h4', { text: 'Histórico de ' + reg.codigo }), histDoRegistro(reg, c)); } } }) : null,
+    reg && histCods(c).has(reg.codigo) ? el('button', { type: 'button', text: 'Exibir histórico', onclick: e => { const b = e.currentTarget, ab = !hb.hidden; hb.hidden = ab; b.textContent = ab ? 'Exibir histórico' : 'Esconder histórico'; if (!ab) { hb.textContent = ''; hb.append(el('h4', { text: 'Histórico de ' + reg.codigo }), histDoRegistro(reg, c)); } } }) : null,
     botaoInfo('Botões da janela', { oque: 'Limpar seleção desfaz os filtros de cima; Imprimir manda a lista para a impressora; Copiar leva a lista para colar numa planilha.', como: 'Toque no botão que quiser.', ex: '' }));
   const hb = el('div', { class: 'corpo histReg', hidden: true });
   j.append(hd, corpo, hb, barra); document.body.append(j); desenha();
