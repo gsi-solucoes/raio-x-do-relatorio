@@ -149,3 +149,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - 2ª rodada (revisão `docs/04_seguranca/revisao-f109.md`, 0 Crítico/Alto): M-8 (a correção varria o arquivo a cada resposta: 25 MB = 18 s) → uma varredura por arquivo; B-17 memória só aprende depois de a importação ser aceita; B-18 nome cortado em 200; no jeito ficha a memória separa rótulo de valor e volta a aprender os rótulos, sem guardar nome de pessoa. ⚖️ D-131 a D-136 no POP.
 - Testes: `tests/test_f109.py` 15/15. Suíte 592 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
 - Próximo: F-98 (V2 E4: registro inteiro, lupa, vários arquivos, consistência).
+
+## V2 etapa E4: tela de colunas, parte 2 (F-98, 01/12/2026) — publicada no `main`
+- Registro inteiro em miniatura com lupa; vários arquivos numa tela só (arquivo do mesmo formato soma ao primeiro); cruzamento de 80% entre arquivos; consistência ("No outro relatório você chamou de…"); caixas "Mesmo valor em todas as linhas" e "Quase vazios"; "Não pertence?"; Config → Editar com a tela nova (a grade antiga saiu). Olhos nas fichas: rótulo e valor na mesma linha e título de trecho interno no nome. ⚖️ D-137 a D-142 no POP.
+- Testes: `tests/test_v2_e4.py` 26/26 (CA-330 a 334); paridade com o protótipo 0 diferença; prova fixa CA-303 sem piorar (mesmos 11 erros, 2 calados). Suíte 618 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão `docs/04_seguranca/revisao-f98.md`: 0 Crítico/Alto, 1 Médio (M-9: vários arquivos grandes pesam demais) e 1 Baixo (B-19: título de trecho que é valor de célula) → F-110, com a nota do 2º par rótulo/valor na mesma linha (caso do Galindo).
