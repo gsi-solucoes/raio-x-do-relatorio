@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r4QGvvZFigQ5cu2JfPxboNrGI/+7Qizk+yuneQt2DT0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9T4nIWGCkGDnYrrdJTg5B6rHZo5H5RyWm/0hsKZmeY8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2488,7 +2488,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "093d806090";
+const VERSAO = "ae0d1d336e";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3528,10 +3528,17 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
 // F-110 (M-9): teto do envio inteiro. Todas as tabelas ficam na memória juntas (cerca de 6 MB de memória por MB de CSV) e a tela
 // de colunas cruza e desenha todas; a soma de linhas e de tamanho tem teto, com aviso claro (⚖️ D-143)
 const TETO_ENVIO_LINHAS = 600000; let TETO_ENVIO_BYTES = 200 * 1048576;   // let: o teste reduz o teto
+let TETO_ARQUIVO_LINHAS = 1000000;   // F-112 (B-23): arquivo sozinho também tem teto (3,77 milhões de linhas travavam o Confirmar por mais de 10 min) ⚖️ D-149
 const envio = { bytes: 0 };
 const linhasDoEnvio = tabs => tabs.reduce((n, t) => n + t.rows.length, 0);
 function cabeNoEnvio(tabs, n0, arq) {   // depois de ler um arquivo: se a soma estourou, tira as tabelas dele e avisa
-  if (linhasDoEnvio(tabs) <= TETO_ENVIO_LINHAS || n0 === 0) return true;   // F-112 (B-21): o arquivo que está sozinho entra; o teto é para a soma de vários
+  const n = linhasDoEnvio(tabs);
+  if (n0 === 0 && n > TETO_ARQUIVO_LINHAS) {
+    tabs.length = 0;
+    toast(arq + ' ficou de fora: arquivo grande demais (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_ARQUIVO_LINHAS.toLocaleString('pt-BR') + '). Divida o arquivo em partes menores.');
+    return false;
+  }
+  if (n <= TETO_ENVIO_LINHAS || n0 === 0) return true;   // F-112 (B-21): o arquivo que está sozinho entra; o teto é para a soma de vários
   tabs.length = n0;
   toast(arq + ' ficou de fora: o envio passaria de ' + TETO_ENVIO_LINHAS.toLocaleString('pt-BR') + ' linhas somadas. Envie este arquivo separado dos outros.');
   return false;

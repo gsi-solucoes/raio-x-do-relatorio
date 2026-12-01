@@ -165,3 +165,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Relatório de O.S. em ficha sem dois-pontos nos rótulos (caso real do Galindo): com 20 O.S. e valores repetidos a coluna "Tipo" sumia. Agora o rótulo é reconhecido pela posição (mesmo texto na mesma posição em 90% das linhas do grupo) e o que vem depois dele é valor, mesmo repetido ou constante ("NÃO ATENDIDO"). Mesma regra no protótipo. ⚖️ D-147 no POP.
 - Testes: `tests/test_f111.py` 16/16 (3, 20, 200 e 2.000 O.S., protótipo e navegador); CA-303 igual (97,2%, 2 calados); suíte do Construtor 640 verdes (só os de tempo e de porta conhecidos); aqui 86 verdes nos arquivos da V2.
 - Revisão `docs/04_seguranca/revisao-f111.md`: 0 achados; 2 informativos anteriores (I-1 ficha irregular dá erro capturado na fórmula; I-2 arquivo de 3.000 × 1.000 células distintas leva ~86 s) → F-112.
+
+## Baixos das revisões da F-110 e da F-111 (F-112, 01/12/2026) — publicada no `main`
+- B-20 teto de 200 MB conta o que o zip vira; B-21 arquivo sozinho com mais de 600 mil linhas entra (o teto de linhas é da soma); B-22 `mapaIds` escolhe o identificador pela amostra; I-1 ficha irregular não derruba a fórmula (mesma correção no protótipo); I-2 (3.000 × 1.000 células distintas, ~86 s) fica como limite conhecido. B-23 da revisão: arquivo sozinho tem teto de 1 milhão de linhas, com aviso. ⚖️ D-148 a D-150 no POP.
+- Testes: `tests/test_f112.py` 7/7. Suíte do Construtor 647 verdes (só os de tempo e de porta conhecidos).
+- Revisão `docs/04_seguranca/revisao-f112.md`: 0 Crítico/Alto/Médio; o único Baixo (B-23) corrigido na hora.

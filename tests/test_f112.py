@@ -81,3 +81,12 @@ def test_I1_prototipo_python_igual_ao_core():
         rows.append(['Situação', 'NÃO ATENDIDO', 'Tipo', ['Beta', 'Alfa'][i % 2]])
     m = F.montar(F.preparar(rows), 'x.csv')
     assert m['registros'] == js['reg'] and [g['nome'] for g in m['grupos']] == js['g']
+
+
+# ---------------- B-23 (revisão da F-112): arquivo sozinho também tem teto, com aviso próprio ----------------
+def test_B23_arquivo_sozinho_acima_do_teto_proprio_fica_de_fora_com_aviso(page, tmp_path):
+    p = tmp_path / "enorme.csv"
+    p.write_text(csv_texto(3000), encoding="utf-8")
+    page.evaluate("() => { TETO_ARQUIVO_LINHAS = 2000; }")
+    enviar(page, p)
+    page.get_by_text(re.compile(r"enorme\.csv ficou de fora.*grande demais")).first.wait_for(state="attached", timeout=20000)

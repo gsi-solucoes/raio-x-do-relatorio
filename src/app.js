@@ -1037,10 +1037,17 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
 // F-110 (M-9): teto do envio inteiro. Todas as tabelas ficam na memória juntas (cerca de 6 MB de memória por MB de CSV) e a tela
 // de colunas cruza e desenha todas; a soma de linhas e de tamanho tem teto, com aviso claro (⚖️ D-143)
 const TETO_ENVIO_LINHAS = 600000; let TETO_ENVIO_BYTES = 200 * 1048576;   // let: o teste reduz o teto
+let TETO_ARQUIVO_LINHAS = 1000000;   // F-112 (B-23): arquivo sozinho também tem teto (3,77 milhões de linhas travavam o Confirmar por mais de 10 min) ⚖️ D-149
 const envio = { bytes: 0 };
 const linhasDoEnvio = tabs => tabs.reduce((n, t) => n + t.rows.length, 0);
 function cabeNoEnvio(tabs, n0, arq) {   // depois de ler um arquivo: se a soma estourou, tira as tabelas dele e avisa
-  if (linhasDoEnvio(tabs) <= TETO_ENVIO_LINHAS || n0 === 0) return true;   // F-112 (B-21): o arquivo que está sozinho entra; o teto é para a soma de vários
+  const n = linhasDoEnvio(tabs);
+  if (n0 === 0 && n > TETO_ARQUIVO_LINHAS) {
+    tabs.length = 0;
+    toast(arq + ' ficou de fora: arquivo grande demais (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_ARQUIVO_LINHAS.toLocaleString('pt-BR') + '). Divida o arquivo em partes menores.');
+    return false;
+  }
+  if (n <= TETO_ENVIO_LINHAS || n0 === 0) return true;   // F-112 (B-21): o arquivo que está sozinho entra; o teto é para a soma de vários
   tabs.length = n0;
   toast(arq + ' ficou de fora: o envio passaria de ' + TETO_ENVIO_LINHAS.toLocaleString('pt-BR') + ' linhas somadas. Envie este arquivo separado dos outros.');
   return false;
