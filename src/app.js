@@ -1100,15 +1100,16 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
 const respira = () => new Promise(ok => setTimeout(ok, 0));
 const Prog = {
   ativo: false, vis: false, pct: 0, nome: '', total: 1, base: 0, tam: 0, tm: null, desde: 0, t0: 0,
-  passou() { return this.ativo && !this.vis && performance.now() - this.t0 >= 500; },
-  inicio(files) { this.ativo = true; this.vis = false; this.pct = 0; this.base = 0; this.tam = 0; this.nome = files[0] ? files[0].name : ''; this.total = Math.max(1, files.reduce((n, f) => n + (f.size || 0), 0)); this.t0 = performance.now(); clearTimeout(this.tm); this.tm = setTimeout(() => this.mostra(), 500); },
-  arquivo(nome, tam) { if (!this.ativo) return; this.nome = nome; this.tam = tam || 0; this.desenha(); },
+  passou() { return this.ativo && !this.pausada && !this.vis && performance.now() - this.t0 >= 500; },
+  inicio(files) { this.ativo = true; this.pausada = false; this.vis = false; this.pct = 0; this.base = 0; this.tam = 0; this.nome = files[0] ? files[0].name : ''; this.total = Math.max(1, files.reduce((n, f) => n + (f.size || 0), 0)); this.t0 = performance.now(); clearTimeout(this.tm); this.tm = setTimeout(() => this.mostra(), 500); },
+  arquivo(nome, tam) { if (!this.ativo) return; if (this.pausada) { this.pausada = false; this.t0 = performance.now(); }   // depois da pausa o relógio de 0,5 s recomeça no arquivo seguinte
+ this.nome = nome; this.tam = tam || 0; this.desenha(); },
   parte(f) { if (!this.ativo) return; this.poe(95 * (this.base + Math.max(0, Math.min(1, f)) * this.tam) / this.total); },
   feito() { if (!this.ativo) return; this.base += this.tam; this.tam = 0; this.parte(0); },
   poe(p) { p = Math.floor(Math.max(0, Math.min(100, p))); if (p > this.pct) { this.pct = p; if (this.passou()) this.mostra(); this.desenha(); } },
   mostra() { if (!this.ativo || this.vis) return; this.vis = true; this.desde = performance.now(); $('#prog').hidden = false; this.desenha(); },
   desenha() { if (!this.vis) return; const b = $('#prog'), t = 'Lendo ' + this.nome + ' — ' + this.pct + '%'; b.setAttribute('aria-valuenow', String(this.pct)); b.setAttribute('aria-label', 'Lendo ' + this.nome); $('#progTxt').textContent = t; $('#progBarra').style.width = this.pct + '%'; },
-  pausa() { if (!this.ativo) return; clearTimeout(this.tm); this.vis = false; $('#prog').hidden = true; },   // F-118 (B-1): esconde sem desligar
+  pausa() { if (!this.ativo) return; clearTimeout(this.tm); this.pausada = true; this.vis = false; $('#prog').hidden = true; },   // F-118 (B-1): esconde sem desligar
   async fim() {
     if (!this.ativo) return; if (this.passou()) this.mostra(); this.ativo = false; clearTimeout(this.tm);   // passou de 0,5 s: aparece, mesmo no fim
     if (this.vis) { const falta = 300 - (performance.now() - this.desde); if (falta > 0) await new Promise(ok => setTimeout(ok, falta)); this.pct = 100; this.desenha(); await new Promise(ok => setTimeout(ok, 300)); }
