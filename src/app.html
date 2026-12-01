@@ -98,7 +98,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 @media print{
 @page{size:A4 portrait;margin:12mm}
 html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
+header.top,nav.tabs,nav.clis,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
 main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relCapa{break-after:page;break-inside:avoid;min-height:40vh}
 .relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
@@ -107,6 +107,16 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relParte td,.relParte th{overflow-wrap:anywhere}
 #relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+/* F-99 (V2 E5): seletor "Cliente ▾" e abas de cliente, cada uma com a sua cor (--c) */
+nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);padding:6px max(4vw,14px)}
+.cliSelW{position:relative;display:flex;align-items:center;gap:4px}
+#cliMenu{position:absolute;top:100%;left:0;z-index:30;display:grid;min-width:240px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 6px 24px #0004}
+#cliMenu[hidden]{display:none}#cliMenu hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+#cliMenu button{justify-content:flex-start;border:0;background:none;min-height:40px;font-weight:500}#cliMenu button:hover{background:var(--bg)}
+#cliMenu .cliItem{border-left:6px solid var(--c);border-radius:4px}#cliMenu .cliItem[aria-current=true]{font-weight:700}
+#cliAbas{display:flex;gap:4px;overflow-x:auto;flex:1}
+.cliAba{border:1px solid var(--c);border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--ink);min-height:40px;white-space:nowrap}
+.cliAba.on{background:var(--c);color:#fff}
 </style>
 </head>
 <body>
@@ -119,6 +129,10 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
     <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
   </div>
 </header>
+<nav class="clis" aria-label="Clientes e contratos">
+  <div class="cliSelW"><button type="button" id="cliSel" aria-haspopup="menu" aria-expanded="false" aria-controls="cliMenu">Cliente ▾</button><div id="cliMenu" role="menu" aria-label="Clientes" hidden></div></div>
+  <div id="cliAbas" role="tablist" aria-label="Clientes"></div>
+</nav>
 <nav class="tabs" role="tablist">
   <button id="tPainel" class="on" role="tab">Painel</button>
   <button id="tConfig" role="tab">Config</button>
@@ -213,7 +227,7 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
     <div id="listaRegras"></div>
   </div>
   <div class="card"><h3>Backup e dados deste aparelho</h3>
-    <div class="row"><button id="bkBaixar">Baixar backup</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button></div>
+    <div class="row"><button id="bkBaixar">Baixar backup</button><button id="bkTodos" hidden>Baixar backup de todos</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button></div>
     <p class="muted" id="infoDados"></p>
   </div>
   <div class="card" id="cardExcelPC" hidden><h3>Versão Excel para o PC</h3>
@@ -246,6 +260,7 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
 <dialog id="dlgPainel" aria-labelledby="painelTit"><h3 id="painelTit">Seu painel</h3><ol id="painelLista" class="passos"></ol><div class="row" style="margin-top:12px"><button type="button" class="prim" id="painelFechar">Fechar</button></div></dialog>
 <dialog id="dlgConf" aria-labelledby="cfTit" style="max-width:min(1100px,96vw)"><h3 id="cfTit">Conferir leitura</h3><p class="muted" id="cfArq"></p><p class="muted">Confira a tabela lida. As células marcadas podem estar erradas.</p><p id="cfCont" class="muted" role="status"></p><div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><div id="cfImgs" hidden style="flex:0 0 28%;max-height:55vh;overflow:auto"></div><div class="tw" style="max-height:55vh;overflow:auto;flex:1;min-width:0"><table id="cfTab"></table></div></div><div class="row"><button type="button" class="prim" id="cfOk">Confirmar</button><button type="button" id="cfNao">Descartar</button></div></dialog>
 <dialog id="dlgPergunta"><h3 id="pgTit"></h3><p id="pgTxt"></p><div class="row" id="pgBtns"></div></dialog>
+<dialog id="dlgCli" aria-labelledby="cliTit"><h3 id="cliTit"></h3><p class="muted" id="cliTxt"></p><label class="f"><span id="cliRot">Nome do cliente</span><input type="text" id="cliCampo" maxlength="60" autocomplete="off"></label><p id="cliErro" class="muted" role="alert" hidden></p><div class="row" style="margin-top:12px"><button type="button" class="prim" id="cliOk">Criar</button><button type="button" id="cliCancela">Cancelar</button></div></dialog>
 
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/exceljs.min.js"></script>

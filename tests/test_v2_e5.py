@@ -108,7 +108,8 @@ def n_registros(pg):
 def texto_painel(pg):
     abrir_painel(pg)
     pg.wait_for_timeout(400)
-    return pg.inner_text("body")
+    # F-99: só o <main> (o painel); o <body> leva também a barra de abas de cliente, que ganha a aba nova por definição
+    return pg.locator("main").inner_text()
 
 
 # ---------------- CA-340 ----------------

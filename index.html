@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9T4nIWGCkGDnYrrdJTg5B6rHZo5H5RyWm/0hsKZmeY8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kgj1oFaahkKWyFoTQYD+Ji35wdfwc+PwZeyZvDSAQSM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -98,7 +98,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 @media print{
 @page{size:A4 portrait;margin:12mm}
 html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top,nav.tabs,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
+header.top,nav.tabs,nav.clis,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
 main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relCapa{break-after:page;break-inside:avoid;min-height:40vh}
 .relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
@@ -107,6 +107,16 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relParte td,.relParte th{overflow-wrap:anywhere}
 #relRodape{display:block;position:fixed;left:0;right:0;bottom:-9mm;margin:0;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+/* F-99 (V2 E5): seletor "Cliente ▾" e abas de cliente, cada uma com a sua cor (--c) */
+nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);padding:6px max(4vw,14px)}
+.cliSelW{position:relative;display:flex;align-items:center;gap:4px}
+#cliMenu{position:absolute;top:100%;left:0;z-index:30;display:grid;min-width:240px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 6px 24px #0004}
+#cliMenu[hidden]{display:none}#cliMenu hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+#cliMenu button{justify-content:flex-start;border:0;background:none;min-height:40px;font-weight:500}#cliMenu button:hover{background:var(--bg)}
+#cliMenu .cliItem{border-left:6px solid var(--c);border-radius:4px}#cliMenu .cliItem[aria-current=true]{font-weight:700}
+#cliAbas{display:flex;gap:4px;overflow-x:auto;flex:1}
+.cliAba{border:1px solid var(--c);border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--ink);min-height:40px;white-space:nowrap}
+.cliAba.on{background:var(--c);color:#fff}
 </style>
 </head>
 <body>
@@ -119,6 +129,10 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
     <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
   </div>
 </header>
+<nav class="clis" aria-label="Clientes e contratos">
+  <div class="cliSelW"><button type="button" id="cliSel" aria-haspopup="menu" aria-expanded="false" aria-controls="cliMenu">Cliente ▾</button><div id="cliMenu" role="menu" aria-label="Clientes" hidden></div></div>
+  <div id="cliAbas" role="tablist" aria-label="Clientes"></div>
+</nav>
 <nav class="tabs" role="tablist">
   <button id="tPainel" class="on" role="tab">Painel</button>
   <button id="tConfig" role="tab">Config</button>
@@ -213,7 +227,7 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
     <div id="listaRegras"></div>
   </div>
   <div class="card"><h3>Backup e dados deste aparelho</h3>
-    <div class="row"><button id="bkBaixar">Baixar backup</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button></div>
+    <div class="row"><button id="bkBaixar">Baixar backup</button><button id="bkTodos" hidden>Baixar backup de todos</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button></div>
     <p class="muted" id="infoDados"></p>
   </div>
   <div class="card" id="cardExcelPC" hidden><h3>Versão Excel para o PC</h3>
@@ -246,6 +260,7 @@ main,.band{padding:0!important;margin:0!important;max-width:none!important}
 <dialog id="dlgPainel" aria-labelledby="painelTit"><h3 id="painelTit">Seu painel</h3><ol id="painelLista" class="passos"></ol><div class="row" style="margin-top:12px"><button type="button" class="prim" id="painelFechar">Fechar</button></div></dialog>
 <dialog id="dlgConf" aria-labelledby="cfTit" style="max-width:min(1100px,96vw)"><h3 id="cfTit">Conferir leitura</h3><p class="muted" id="cfArq"></p><p class="muted">Confira a tabela lida. As células marcadas podem estar erradas.</p><p id="cfCont" class="muted" role="status"></p><div style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><div id="cfImgs" hidden style="flex:0 0 28%;max-height:55vh;overflow:auto"></div><div class="tw" style="max-height:55vh;overflow:auto;flex:1;min-width:0"><table id="cfTab"></table></div></div><div class="row"><button type="button" class="prim" id="cfOk">Confirmar</button><button type="button" id="cfNao">Descartar</button></div></dialog>
 <dialog id="dlgPergunta"><h3 id="pgTit"></h3><p id="pgTxt"></p><div class="row" id="pgBtns"></div></dialog>
+<dialog id="dlgCli" aria-labelledby="cliTit"><h3 id="cliTit"></h3><p class="muted" id="cliTxt"></p><label class="f"><span id="cliRot">Nome do cliente</span><input type="text" id="cliCampo" maxlength="60" autocomplete="off"></label><p id="cliErro" class="muted" role="alert" hidden></p><div class="row" style="margin-top:12px"><button type="button" class="prim" id="cliOk">Criar</button><button type="button" id="cliCancela">Cancelar</button></div></dialog>
 
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/exceljs.min.js"></script>
@@ -2488,7 +2503,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "ae0d1d336e";
+const VERSAO = "f68c3d82f5";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2499,7 +2514,8 @@ const el = (tag, p, ...kids) => {
   return e;
 };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Sem espaço para guardar neste aparelho.'); } } };
+// F-99 (V2 E5): as chaves de cada cliente levam '@<id>' (o cliente 1 usa as de sempre); c = cliente (padrão: o ativo)
+const store = { get(k, d, c) { try { const v = localStorage.getItem(cliK(k, c || CLI)); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v, c) { try { localStorage.setItem(cliK(k, c || CLI), JSON.stringify(v)); } catch (e) { toast('Sem espaço para guardar neste aparelho.'); } } };
 const TIPOS = [['ignorar', 'Ignorar'], ['codigo', 'Código'], ['data', 'Data'], ['categoria', 'Categoria'], ['situacao', 'Situação'], ['texto', 'Texto'], ['numero', 'Número']];
 
 const nulo = () => Object.create(null);   // mapa sem herança: 'constructor', '__proto__' etc. são chaves comuns
@@ -2548,11 +2564,49 @@ function validarBackup(b) {
     return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re, memoria: me };
   } catch (e) { return null; }
 }
-let cfg = cfgLimpa(store.get('gos_cfg', {}), { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '' });
-let fmts = copiaNula(store.get('raiox_fmt', {}));     // formato lembrado: assinatura das colunas -> {conjunto, cols:[{n,t}]}
-let conjs = copiaNula(store.get('raiox_conj', {}));   // conjunto -> {campos:[{n,t}]}
 // nome de conta/aba: sem controle, invisíveis nem marcas de direção do texto
 const NOME_RUIM = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u2069\u061c\ufeff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+/* ---------- V2 E5 (F-99): clientes ou contratos separados (especificação V2.5, CA-340 a CA-342) ----------
+   Lista no localStorage 'raiox_clientes' = { v:1, seq, ativo, lista:[{ id, nome, cor, mem }] } (mem = chave da memória do uso).
+   ⚖️ D-150: o cliente 'c1' (o que já existia na v1 ou na V2 sem clientes) continua nas chaves e na loja de sempre (gos_cfg,
+   raiox_*, IndexedDB 'registros', memória no nome da Config de antes); os outros usam as mesmas chaves com '@<id>', a loja
+   'regcli' e a memória '\u0001<id>'. A migração não copia nada: só registra o que existe como o cliente 1 (não perde nem
+   duplica, e reabrir não refaz). */
+const CLI_PADRAO = 'Meu cliente', CLI_MAX = 50, CLI_NOME = 60;
+const CLI_CORES = ['#1f6feb', '#1a7f37', '#9a6700', '#cf222e', '#8250df', '#bc4c00', '#0f7b85', '#bf3989'];   // ⚖️ D-103: paleta de 8, a próxima livre
+const CLI_LS = ['gos_cfg', 'raiox_fmt', 'raiox_conj', 'raiox_acomp', 'raiox_meus', 'raiox_sin', 'raiox_contas', 'raiox_layout', 'raiox_relatorio'];
+const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '' };
+const cliLegado = c => c.id === 'c1';
+function cliK(k, c) { return !c || cliLegado(c) || CLI_LS.indexOf(k) < 0 ? k : k + '@' + c.id; }
+const cliNome = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
+const cliNomeOk = s => !!s && s.length <= CLI_NOME && !NOME_RUIM.test(s);
+const cliIgual = (a, b) => a.toLocaleLowerCase('pt-BR') === b.toLocaleLowerCase('pt-BR');
+// a lista vem do localStorage: formato errado = null (e aí vale a migração, que não apaga nada)
+function cliListaLimpa(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.lista) || !o.lista.length || o.lista.length > CLI_MAX) return null;
+  const ids = new Set(), l = [];
+  for (const x of o.lista) {
+    if (!x || typeof x.id !== 'string' || !/^c[1-9]\d{0,6}$/.test(x.id) || ids.has(x.id)) return null;
+    const nome = cliNome(x.nome); if (!cliNomeOk(nome) || l.some(y => cliIgual(y.nome, nome))) return null;
+    const cor = Number.isInteger(x.cor) && x.cor >= 0 && x.cor < CLI_CORES.length ? x.cor : 0;
+    const mem = typeof x.mem === 'string' && x.mem.length <= 210 ? x.mem : '\u0001' + x.id;
+    ids.add(x.id); l.push({ id: x.id, nome, cor, mem });
+  }
+  const seq = Math.max(Number.isInteger(o.seq) && o.seq < 1e7 ? o.seq : 0, ...l.map(x => +x.id.slice(1)));
+  return { v: 1, seq, ativo: ids.has(o.ativo) ? o.ativo : l[0].id, lista: l };
+}
+const lsJSON = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+let CLIS = cliListaLimpa(lsJSON('raiox_clientes'));
+if (!CLIS) {   // CA-342: na primeira abertura da V2 tudo o que já existe vira UM cliente, o da Config atual ("Meu cliente" sem nome)
+  const c0 = cfgLimpa(lsJSON('gos_cfg'), CFG0), n0 = cliNome(c0.cliente).slice(0, CLI_NOME);
+  CLIS = { v: 1, seq: 1, ativo: 'c1', lista: [{ id: 'c1', nome: cliNomeOk(n0) ? n0 : CLI_PADRAO, cor: 0, mem: Core.norm(c0.cliente || '').slice(0, 200) }] };
+  try { localStorage.setItem('raiox_clientes', JSON.stringify(CLIS)); } catch (e) { /* sem espaço: refaz igual na próxima abertura, sem perder nada */ }
+}
+let CLI = CLIS.lista.find(x => x.id === CLIS.ativo);
+const cliSalvar = () => store.set('raiox_clientes', CLIS);
+let cfg = cfgLimpa(store.get('gos_cfg', {}), CFG0); cfg.cliente = CLI.nome;   // o nome do cliente é o da aba (a Config mostra e renomeia)
+let fmts = copiaNula(store.get('raiox_fmt', {}));     // formato lembrado: assinatura das colunas -> {conjunto, cols:[{n,t}]}
+let conjs = copiaNula(store.get('raiox_conj', {}));   // conjunto -> {campos:[{n,t}]}
 let acomp = acompLimpa(store.get('raiox_acomp', {})) || nulo();   // conjunto -> [id dos indicadores escolhidos, na ordem em que foram marcados]
 let regs = [];                             // {conjunto, codigo, v:{campo:valor}}
 let mapa = new Map();
@@ -2567,36 +2621,41 @@ function toast(txt) { const t = $('#toast'); t.textContent = txt; t.style.displa
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtData = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] + m[5] !== '0000' ? ' ' + m[4] + ':' + m[5] : '') : (s || ''); };
 const slug = s => Core.norm(s).replace(/\s+/g, '_').slice(0, 60) || 'Relatorio';   // F-89 (E5 B-3): nome de arquivo com teto, igual para o PDF e o Excel
-const ORG = () => [cfg.area, cfg.cliente].filter(Boolean).join(' · ');
+const ORG = () => [cfg.area, cfg.cliente === CLI_PADRAO ? '' : cfg.cliente].filter(Boolean).join(' · ');   // ⚖️ D-151: o nome padrão "Meu cliente" não sai no topo, no relatório nem no Excel
 
 /* ---------- IndexedDB (mesmo banco do uso anterior; 'os' fica intacto, 'registros' é o novo) ---------- */
 const IDB = {
   db: null,
   open() {
     if (!this.db) this.db = new Promise((ok, no) => {
-      const r = indexedDB.open('gos_hist', 3);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('memoria')) d.createObjectStore('memoria', { keyPath: 'k' }); };
+      const r = indexedDB.open('gos_hist', 4);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('memoria')) d.createObjectStore('memoria', { keyPath: 'k' }); if (!d.objectStoreNames.contains('regcli')) d.createObjectStore('regcli', { keyPath: ['cli', 'conjunto', 'codigo'] }); };   // F-99: 'regcli' = registros dos clientes 2 em diante
       r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
     });
     return this.db;
   },
   async run(nome, modo, fn) { const db = await this.open(); return new Promise((ok, no) => { const tx = db.transaction(nome, modo), st = tx.objectStore(nome); let res; const q = fn(st); if (q && 'onsuccess' in q) q.onsuccess = () => { res = q.result; }; tx.oncomplete = () => ok(res); tx.onerror = () => no(tx.error); }); },
-  all() { return this.run('registros', 'readonly', s => s.getAll()).then(x => x || []); },
-  put(list) { return this.run('registros', 'readwrite', s => { list.forEach(x => s.put(x)); }); },
-  clear() { return this.run('registros', 'readwrite', s => s.clear()); },
+  // F-99 (V2 E5): c = cliente (padrão: o ativo); o cliente 1 fica na loja 'registros' de sempre, os outros na 'regcli' (faixa [id])
+  faixa(c) { return IDBKeyRange.bound([c.id], [c.id, []]); },
+  all(c = CLI) { return cliLegado(c) ? this.run('registros', 'readonly', s => s.getAll()).then(x => x || []) : this.run('regcli', 'readonly', s => s.getAll(this.faixa(c))).then(x => (x || []).map(r => { delete r.cli; return r; })); },
+  put(list, c = CLI) { return cliLegado(c) ? this.run('registros', 'readwrite', s => { list.forEach(x => s.put(x)); }) : this.run('regcli', 'readwrite', s => { list.forEach(x => s.put(Object.assign({ cli: c.id }, x))); }); },
+  clear(c = CLI) { return cliLegado(c) ? this.run('registros', 'readwrite', s => s.clear()) : this.run('regcli', 'readwrite', s => s.delete(this.faixa(c))); },
   oldAll() { return this.run('os', 'readonly', s => s.getAll()).then(x => x || []); },
   oldKey() { return this.open().then(d => d.transaction('os').objectStore('os').keyPath); },
   oldClear() { return this.run('os', 'readwrite', s => s.clear()); },
   memGet(k) { return this.run('memoria', 'readonly', s => s.get(k)); },
-  memClear() { return this.run('memoria', 'readwrite', s => s.clear()); },   // F-107 (M-6): apagar vale para a memória de TODOS os clientes
+  memDel(k) { return this.run('memoria', 'readwrite', s => s.delete(k)); },
+  memKeys() { return this.run('memoria', 'readonly', s => s.getAllKeys()).then(x => x || []); },
+  memSobras() { return this.memKeys().then(ks => { const vale = new Set(CLIS.lista.map(c => c.mem)), fora = ks.filter(k => !vale.has(k)); return fora.length ? this.run('memoria', 'readwrite', s => { fora.forEach(k => s.delete(k)); }) : null; }); },
   memPut(k, uso) { return this.run('memoria', 'readwrite', s => { s.put({ k, uso }); }); }
 };
 
-/* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (nome do cliente da Config) ---------- */
-const memChave = () => Core.norm(cfg.cliente || '').slice(0, 200);
+/* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (F-99: a chave é do cliente, não do nome) ---------- */
+const memChave = () => CLI.mem;
 Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); setTimeout(renderAprendeu, 0); });   // F-107 (B-9): a memória em uso só troca depois de gravar; por isso a tela redesenha depois
-// F-107 (M-6): zera a memória de todos os clientes (loja inteira) e grava a nova só para o cliente atual
-async function zeraMemoria(uso) { await IDB.memClear(); Core.memoria.definir(null); if (uso) await Core.memoria.salvar(uso); }   // F-108 (B-12): vazia já depois do clear; se gravar a do backup falhar, não volta a antiga
+// ⚖️ D-152 (revê D-119): zera a memória do cliente ATIVO (os outros clientes não mudam) e as sobras que não são de nenhum cliente
+// (memórias de nomes digitados na Config antes da E5); grava a nova só para o cliente ativo
+async function zeraMemoria(uso) { await IDB.memDel(memChave()); await IDB.memSobras(); Core.memoria.definir(null); if (uso) await Core.memoria.salvar(uso); }   // F-108 (B-12): vazia já depois do clear; se gravar a do backup falhar, não volta a antiga
 async function carregaMemoria() { try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); } }
 const memVazia = u => { const r = Core.cerebro.resumo(u); return !r.pistas && !r.regras && !r.respostas; };
 
@@ -5120,37 +5179,164 @@ function iniciaConfig() {
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;
   $('#sinAdd').onclick = () => { const ap = $('#sinAp').value.trim(), sg = $('#sinSig').value; if (!ap || ap.length > 100 || !sg) { toast('Escreva o apelido e escolha o que ele significa.'); return; } const n = sinMap(); if (!(ap in n) && Object.keys(n).length >= 200) { toast('Limite de 200 sinônimos atingido. Remova algum antes.'); return; } n[ap] = sg; store.set('raiox_sin', n); $('#sinAp').value = ''; renderSin(); };
-  $('#bkBaixar').onclick = () => baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs })], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json');
+  $('#bkBaixar').onclick = () => baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json');   // F-99: só o cliente ativo
+  $('#bkTodos').onclick = async () => {   // F-99 (V2.5): um arquivo com todos os clientes, cada um no formato do backup de um cliente
+    try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); }
+  };
   $('#bkArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > LIM.backup) { toast('Backup grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.backup) + '). Nada foi alterado.'); return; }
-    let b; try { b = validarBackup(JSON.parse(await f.text())); } catch (x) { b = null; }
+    let o = null; try { o = JSON.parse(await f.text()); } catch (x) { o = null; }
+    if (o && o.app === 'raiox' && Array.isArray(o.clientes)) { await restaurarTodos(o); return; }
+    const b = validarBackup(o);
     if (!b) { toast('Esse arquivo não é um backup do Raio X (ou está com a estrutura errada). Nada foi alterado.'); return; }
-    const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
+    const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Vai para o cliente “' + CLI.nome + '” (os outros clientes não mudam). Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
-    if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); salvaCfg(); } }
+    await aplicarBackup(b, r);
+  };
+  $('#apagarAprendeu').onclick = async () => {
+    const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o uso do cliente “' + CLI.nome + '” e as regras que ele criou. Os registros e os outros clientes continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
+    if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
+  };
+  // F-99: o campo Cliente da Config é o nome do cliente ativo; mudar aqui renomeia (a memória e os dados ficam, D-153)
+  $('#cfgCliente').addEventListener('input', () => { const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
+  $('#cfgCliente').addEventListener('change', () => { const i = $('#cfgCliente'), e = cliErroNome(cliNome(i.value), CLI); if (e) toast(e + ' O nome continua “' + CLI.nome + '”.'); i.value = CLI.nome; cfg.cliente = CLI.nome; salvaCfg(); topo(); });
+  $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
+  $('#apagarTudo').onclick = async () => {
+    const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
+    if (!r) return; await IDB.clear(); if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
+  };
+}
+// restaura um backup (já validado) no cliente ATIVO: 'somar' ou 'subst'; quieto = sem aviso no fim (backup de todos)
+async function aplicarBackup(b, r, quieto) {
+    if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); const n = cliNome(cfg.cliente); if (n && !cliErroNome(n, CLI)) CLI.nome = n, cliSalvar(); cfg.cliente = CLI.nome; salvaCfg(); cliRender(); } }   // ⚖️ D-154: o nome do backup vale se nenhum outro cliente o usa
     let falhaMem = false;
     if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { falhaMem = true; toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) { try { await Core.memoria.salvar(b.memoria); } catch (e) { falhaMem = true; } }   // E2: substituir troca a memória; somar só preenche se a atual está vazia
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
-    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); toast('Backup restaurado.' + (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''));
-  };
-  $('#apagarAprendeu').onclick = async () => {
-    const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o seu uso e as regras que ele criou. Os seus registros continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi (de todos os clientes).'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
-  };
-  $('#cfgCliente').addEventListener('change', async () => {   // outro cliente = outra memória. F-107 (B-8): nome sem memória começa vazio (não herda a do cliente anterior, que continua guardada sob o nome dele)
-    try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); }
-    renderAprendeu();
-  });
-  $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
-  $('#apagarTudo').onclick = async () => {
-    const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros deste aparelho. Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
-  };
+    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); const msg = (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''); if (!quieto) toast('Backup restaurado.' + msg); return msg;
 }
 function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; }
+
+/* ---------- V2 E5 (F-99): seletor "Cliente ▾", abas de cliente, novo, renomear, apagar, trocar e backups ---------- */
+const backupAtual = () => ({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs });
+// backup (formato de um cliente) lido do aparelho; o ativo sai do que está em uso
+async function backupDoCliente(c) {
+  if (c === CLI) return backupAtual();
+  const g = (k, d) => store.get(k, d, c), cf = cfgLimpa(g('gos_cfg', {}), CFG0); cf.cliente = c.nome;
+  let mem = null; try { const m = await IDB.memGet(c.mem); mem = (m && m.uso) || null; } catch (e) { mem = null; }
+  return { app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg: cf, fmts: copiaNula(g('raiox_fmt', {})), conjs: copiaNula(g('raiox_conj', {})), acomp: acompLimpa(g('raiox_acomp', {})) || {}, sin: sinLimpo(g('raiox_sin', {})) || {}, meus: meusLimpo(g('raiox_meus', {})) || {}, contas: contasLimpo(g('raiox_contas', {})) || {}, layout: layoutsLimpo(g('raiox_layout', {}), true) || {}, relatorio: relatoriosLimpo(g('raiox_relatorio', {}), true) || {}, memoria: mem, registros: await IDB.all(c) };
+}
+const cliPorNome = (n, menos) => CLIS.lista.find(x => x !== menos && cliIgual(x.nome, n));
+function cliErroNome(n, menos) {
+  if (!n) return 'Escreva o nome do cliente.';
+  if (n.length > CLI_NOME) return 'Nome longo demais (até ' + CLI_NOME + ' letras).';
+  if (NOME_RUIM.test(n)) return 'O nome tem um caractere que não pode.';
+  if (cliPorNome(n, menos)) return 'Já existe um cliente com esse nome.';
+  return '';
+}
+function cliProxCor() { const us = CLIS.lista.map(x => x.cor); for (let i = 0; i < CLI_CORES.length; i++) if (us.indexOf(i) < 0) return i; return CLIS.lista.length % CLI_CORES.length; }
+function cliRender() {
+  const t = $('#cliAbas'); t.textContent = '';
+  CLIS.lista.forEach(c => t.append(el('button', { type: 'button', role: 'tab', class: 'cliAba' + (c === CLI ? ' on' : ''), 'aria-selected': c === CLI ? 'true' : 'false', style: '--c:' + CLI_CORES[c.cor], text: c.nome, onclick: () => cliTrocar(c.id) })));
+  $('#bkTodos').hidden = CLIS.lista.length < 2;
+}
+function cliMenu(abre) {
+  const m = $('#cliMenu'), b = $('#cliSel'); if (abre == null) abre = m.hidden;
+  m.hidden = !abre; b.setAttribute('aria-expanded', String(abre)); if (!abre) return;
+  m.textContent = '';
+  const item = (txt, fn, extra) => el('button', Object.assign({ type: 'button', role: 'menuitem', text: txt, onclick: () => { cliMenu(false); fn(); } }, extra || {}));
+  CLIS.lista.forEach(c => m.append(item(c.nome, () => cliTrocar(c.id), { class: 'cliItem', style: '--c:' + CLI_CORES[c.cor], 'aria-current': c === CLI ? 'true' : 'false' })));
+  m.append(el('hr'), item('+ Novo cliente', cliNovo), item('Renomear', cliRenomear), item('Apagar cliente', cliApagar));
+  m.querySelector('button').focus();
+}
+// janela com um campo de nome; conferir(nome) devolve o erro ('' = pode); devolve o nome ou null
+function cliJanela(tit, txt, okTxt, val, conferir) {
+  return new Promise(ok => {
+    const d = $('#dlgCli'), i = $('#cliCampo'), er = $('#cliErro'); let feito = false;
+    const fim = v => { if (feito) return; feito = true; if (d.open) d.close(); ok(v); };
+    $('#cliTit').textContent = tit; $('#cliTxt').textContent = txt; $('#cliOk').textContent = okTxt; i.value = val; er.hidden = true;
+    $('#cliOk').onclick = () => { const n = cliNome(i.value), e = conferir(n); if (e) { er.textContent = e; er.hidden = false; i.focus(); return; } fim(n); };
+    $('#cliCancela').onclick = () => fim(null); d.oncancel = () => fim(null);
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cliOk').click(); } };
+    d.showModal(); i.focus(); i.select();
+  });
+}
+// tira do aparelho tudo o que é do cliente c (registros, chaves do localStorage, memória)
+async function cliLimpaDados(c) { await IDB.clear(c); if (cliLegado(c)) await IDB.oldClear(); await IDB.memDel(c.mem); CLI_LS.forEach(k => { try { localStorage.removeItem(cliK(k, c)); } catch (e) { /* segue */ } }); }
+async function cliCria(nome) {
+  if (CLIS.lista.length >= CLI_MAX) return null;
+  const c = { id: 'c' + (CLIS.seq + 1), nome, cor: cliProxCor(), mem: '' }; c.mem = '\u0001' + c.id;
+  await cliLimpaDados(c);   // começa vazio mesmo que tenha sobrado algo com o mesmo número
+  CLIS.seq++; CLIS.lista.push(c); cliSalvar(); return c;
+}
+async function cliNovo() {
+  if (CLIS.lista.length >= CLI_MAX) { toast('Limite de ' + CLI_MAX + ' clientes neste aparelho.'); return; }
+  const n = await cliJanela('Novo cliente', 'Cada cliente (ou contrato) tem os seus relatórios, configurações, memória e backup. Ele começa vazio.', 'Criar', '', x => cliErroNome(x));
+  if (!n) return;
+  let c = null; try { c = await cliCria(n); } catch (e) { c = null; }
+  if (!c) { toast('Não consegui criar o cliente.'); return; }
+  await cliTrocar(c.id);
+}
+async function cliRenomear() {
+  const n = await cliJanela('Renomear cliente', 'Os dados, a memória e o backup do cliente continuam os mesmos.', 'Salvar', CLI.nome, x => cliErroNome(x, CLI));
+  if (!n) return;
+  CLI.nome = n; cliSalvar(); cfg.cliente = n; salvaCfg(); $('#cfgCliente').value = n; topo(); cliRender();
+}
+async function cliApagar() {
+  if (CLIS.lista.length < 2) { toast('É o único cliente. Para limpar os dados dele, use “Apagar todos os dados” na Config.'); return; }   // ⚖️ D-155
+  const alvo = CLI;
+  const n = await cliJanela('Apagar cliente', 'Isso apaga o cliente “' + alvo.nome + '” e tudo o que é dele neste aparelho (relatórios, configurações, memória). Os outros clientes não mudam. Baixe o backup antes se quiser guardar. Para confirmar, digite o nome do cliente.', 'Apagar', '', x => x === alvo.nome ? '' : 'O nome não confere. Digite “' + alvo.nome + '” para apagar.');
+  if (!n || CLIS.lista.indexOf(alvo) < 0) return;
+  try { await cliLimpaDados(alvo); } catch (e) { toast('Não consegui apagar os dados deste cliente. Ele continua na lista.'); return; }
+  CLIS.lista = CLIS.lista.filter(x => x !== alvo); CLIS.ativo = CLIS.lista[0].id; cliSalvar();
+  await cliTrocar(CLIS.ativo, true); toast('Cliente “' + alvo.nome + '” apagado.');
+}
+// troca de cliente sem recarregar a página (S6); uma troca de cada vez
+let cliFila = Promise.resolve();
+function cliTrocar(id, forca) {
+  cliFila = cliFila.then(async () => {
+    const c = CLIS.lista.find(x => x.id === id); if (!c || (c === CLI && !forca)) return;
+    CLI = c; CLIS.ativo = c.id; cliSalvar(); await cliCarregar();
+  }).catch(() => toast('Não consegui abrir os dados deste cliente.'));
+  return cliFila;
+}
+// lê tudo do cliente ativo (localStorage + IndexedDB) e redesenha; nada do cliente anterior fica na tela
+async function cliCarregar() {
+  cfg = cfgLimpa(store.get('gos_cfg', {}), CFG0); cfg.cliente = CLI.nome;
+  fmts = copiaNula(store.get('raiox_fmt', {})); conjs = copiaNula(store.get('raiox_conj', {})); acomp = acompLimpa(store.get('raiox_acomp', {})) || nulo();
+  meus = meusLimpo(store.get('raiox_meus', {})) || nulo(); contas = contasLimpo(store.get('raiox_contas', {})) || nulo();
+  layouts = layoutsLimpo(store.get('raiox_layout', {}), true) || nulo(); relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();
+  regs = []; mapa = new Map(); Core.memoria.definir(null);
+  document.querySelectorAll('.jan').forEach(j => j.remove()); $('#dock').textContent = '';
+  modoEd = false; Object.keys(abaAb).forEach(k => { delete abaAb[k]; });
+  Object.assign(F, { conjunto: '', per: 'tudo', mes: '', de: '', ate: '', cd: '', cat: '', val: '', q: '', tA: '', tB: '' }); mostrar = 50;
+  ['#fQ', '#fMes', '#fDe', '#fAte'].forEach(q => { const i = $(q); if (i) i.value = ''; }); $('#fPer').value = 'tudo';
+  $('#pedCard').hidden = true; if (relAberto) abas('painel');
+  try { regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
+  regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
+  await carregaMemoria();
+  F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
+  iniciaCfgCampos(); topo(); cliRender(); render(); renderConfig();
+}
+// backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-154)
+async function restaurarTodos(o) {
+  const lista = [];
+  for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : 'Cliente ' + (lista.length + 1), b }); }
+  if (!lista.length || lista.length > CLI_MAX) { toast('Esse backup de todos está vazio ou tem clientes demais. Nada foi alterado.'); return; }
+  const nr = lista.reduce((t, x) => t + x.b.registros.length, 0);
+  const r = await perguntar('Restaurar backup de todos', 'O backup tem ' + lista.length + ' clientes e ' + nr + ' registros. Cliente com o mesmo nome de um que já existe aqui recebe os dados somados; os outros são criados. Continuar?', [{ t: 'Restaurar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
+  if (!r) return;
+  const volta = CLI.id; let avisos = '', fora = 0;
+  for (const x of lista) {
+    let c = cliPorNome(x.nome); if (!c) { try { c = await cliCria(x.nome); } catch (e) { c = null; } }
+    if (!c) { fora++; continue; }
+    await cliTrocar(c.id); avisos += (await aplicarBackup(x.b, 'somar', true)) || '';
+  }
+  await cliTrocar(volta, true);
+  toast('Backup de todos restaurado.' + (fora ? ' ' + fora + ' cliente(s) ficaram de fora (limite de ' + CLI_MAX + ').' : '') + (avisos ? ' Alguns itens ficaram de fora por limite.' : ''));
+}
 
 /* ---------- partida ---------- */
 const AJUDAS = [
@@ -5172,7 +5358,8 @@ const AJUDAS = [
   ['#relEditar', 'Editar relatório', 'Liga a edição: você muda títulos e textos, escreve observações, esconde partes, muda a ordem e a forma do gráfico. Os números não mudam.', '1. Toque em Editar relatório. 2. Faça os ajustes. 3. Toque em Concluir edição; fica guardado neste aparelho.', 'Esconder uma parte que você não quer mostrar.'],
   ['#relExportar', 'Exportar arquivo', 'Gera o arquivo do relatório para guardar ou mandar.', '1. Toque em Exportar arquivo. 2. Escolha o formato. 3. Toque em Exportar.', 'RaioX_vendas_27-11-2026.xlsx'],
   ['#cfgLogo', 'Escolher logo', 'Põe a imagem da sua empresa no topo, na impressão e no Excel.', 'Toque em Escolher logo e ache a imagem no aparelho.', ''],
-  ['#bkBaixar', 'Baixar backup', 'Salva num arquivo tudo o que o programa guardou neste aparelho.', 'Toque em Baixar backup e guarde o arquivo num lugar seguro.', 'historico_RaioX_26-11-2026.json'],
+  ['#cliSel', 'Cliente', 'Separa os dados de cada cliente ou contrato: cada um tem a sua aba, de cor própria, com os seus relatórios, configurações, memória e backup.', '1. Toque em Cliente ▾. 2. Escolha + Novo cliente, Renomear ou Apagar cliente. 3. Toque numa aba para trocar de cliente.', 'Uma aba para o Contrato Norte e outra para o Contrato Sul.'],
+  ['#bkBaixar', 'Baixar backup', 'Salva num arquivo tudo o que o programa guardou neste aparelho para o cliente aberto.', 'Toque em Baixar backup e guarde o arquivo num lugar seguro.', 'historico_RaioX_26-11-2026.json'],
   ['#apagarTudo', 'Apagar todos os dados', 'Limpa os relatórios guardados neste aparelho. Não tem volta sem um backup.', 'Faça um backup antes; depois toque e confirme.', ''],
   ['#cfTit', 'Conferir leitura', 'Quando o arquivo é um PDF ou uma foto, o programa lê o texto e você confere se ele acertou.', '1. Olhe a tabela; as células marcadas podem estar erradas. 2. Corrija o que precisar. 3. Toque em Confirmar.', 'Trocar “1O0,50” por “100,50”.'],
   ['#painelTit', 'Seu painel', 'Explica, bloco por bloco, o que cada número do seu painel conta.', 'Leia a lista e toque em Fechar.', ''],
@@ -5185,7 +5372,7 @@ const AJUDAS_CFG = {
   'Meus cálculos': ['Contas que você inventa com as colunas do relatório, como uma média ou a diferença entre duas datas.', '1. Dê um nome. 2. Escreva a conta, por exemplo soma(Valor) / quantidade(). 3. Veja a prévia e toque em Salvar conta.', 'Ticket médio = soma(Valor) / quantidade().'],
   'Palavras que significam a mesma coisa (para achar repetidos)': ['Ajuda o programa a achar registros repetidos que foram escritos de jeitos diferentes.', 'Escreva uma regra por linha, assim: av = avenida.', 'Com “av = avenida”, “Av. Brasil” e “Avenida Brasil” contam como parecidos.'],
   'Formatos lembrados': ['O programa lembra o que é cada coluna de um tipo de arquivo, para não perguntar de novo.', 'Para perguntar outra vez, toque em Esquecer ao lado do formato.', ''],
-  'Backup e dados deste aparelho': ['Tudo fica só neste aparelho. O backup é uma cópia em arquivo, para guardar ou levar para outro aparelho.', 'Baixar backup salva a cópia; Restaurar backup traz de volta; Apagar todos os dados limpa tudo.', 'Faça um backup antes de trocar de celular.']
+  'Backup e dados deste aparelho': ['Tudo fica só neste aparelho. O backup é uma cópia em arquivo, para guardar ou levar para outro aparelho.', 'Baixar backup salva a cópia do cliente aberto; Baixar backup de todos (com 2 clientes ou mais) leva todos num arquivo só; Restaurar backup traz de volta; Apagar todos os dados limpa o cliente aberto.', 'Faça um backup antes de trocar de celular.']
 };
 function iniciaAjudas() {
   AJUDAS.forEach(([sel, nome, oque, como, ex]) => { const e0 = document.querySelector(sel), e = e0 && (e0.closest('label') || e0); if (!e || (e.nextElementSibling && e.nextElementSibling.classList.contains('info'))) return; e.after(botaoInfo(nome, { oque, como, ex })); });
@@ -5193,6 +5380,10 @@ function iniciaAjudas() {
 }
 iniciaAjudas();
 function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tConfig').classList.toggle('on', qual === 'config'); window.scrollTo(0, 0); }
+$('#cliSel').onclick = () => cliMenu();
+$('#cliMenu').onkeydown = e => { if (e.key === 'Escape') { cliMenu(false); $('#cliSel').focus(); } };
+document.addEventListener('click', e => { if (!$('#cliMenu').hidden && !e.target.closest('.cliSelW')) cliMenu(false); });
+cliRender();
 $('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
 $('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
@@ -5211,11 +5402,8 @@ $('#versao').textContent = 'Versão ' + VERSAO;
   iniciaConfig(); topo();
   const vAnt = localStorage.getItem('raiox_ver'); if (vAnt && vAnt !== VERSAO) toast('Versão nova instalada'); try { localStorage.setItem('raiox_ver', VERSAO); } catch (e) { /* sem espaço: segue */ }
   if ('serviceWorker' in navigator) { const tinha = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) toast('Versão nova instalada'); }); }
-  try { await migrar(); regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
-  regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
-  await carregaMemoria();
-  F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
-  render(); renderConfig();
+  if (cliLegado(CLI)) { try { await migrar(); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); } }   // o histórico de antes da v1 é do cliente 1
+  await cliCarregar();
 })();
 </script>
 </body>
