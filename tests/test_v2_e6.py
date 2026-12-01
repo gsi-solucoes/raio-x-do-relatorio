@@ -251,7 +251,8 @@ def test_D104_acima_de_200_mil_saem_as_mais_antigas_com_aviso(ctx, tmp_path):
     carregar(pg, p2)
     pg.wait_for_timeout(2000)
     _, b = backup(pg)
-    marcas = re.findall(r"NV\d{7}", b)
+    # o backup leva também os registros com os valores atuais: conta só no histórico (correção do coordenador, F-100)
+    marcas = re.findall(r"NV\d{7}", json.dumps(json.loads(b)["historico"]))
     assert len(marcas) == 200000, len(marcas)
     assert "NV0000001" not in marcas  # a mais antiga saiu
     assert f"NV{2*N:07d}" in marcas  # a mais recente ficou
