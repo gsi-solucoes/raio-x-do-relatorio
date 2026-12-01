@@ -824,10 +824,17 @@ var Core = (function () {
       var rot = new Set(candidatos.filter(function (t) { return cont.get(t) >= 2; }));                 // R5
       var cheias = linhas.map(function (l) { var o = []; l.forEach(function (c, j) { var tp; if (c && (tp = tipo(c)) !== null) o.push([j, c, tp]); }); return o; });   // [coluna, texto, tipo] (F-104: o tipo vai junto)
       var cabecalho = new Set(), i, k;
+      // R5c (F-98, olhos): linha "rótulo, valor, rótulo, valor" de ficha não é cabeçalho único: os rótulos (posições pares)
+      // repetem no arquivo, os valores (ímpares) aparecem uma vez só
+      function rotuloEValor(cel) {
+        if (cel.length < 4 || cel.length % 2) return false;
+        for (var p = 0; p < cel.length; p++) if (p % 2 ? cont.get(cel[p][1]) !== 1 : cont.get(cel[p][1]) < 2) return false;
+        return true;
+      }
       for (i = 0; i < Math.min(30, cheias.length); i++) {                                               // R5 cabeçalho único
         var cel = cheias[i], prox = [];
         for (k = i + 1; k < Math.min(i + 4, cheias.length); k++) if (cheias[k].length) { prox = cheias[k]; break; }
-        if (cel.length >= 3 && cel.every(function (x) { return caraRot(x[1]); }) &&
+        if (cel.length >= 3 && cel.every(function (x) { return caraRot(x[1]); }) && !rotuloEValor(cel) &&
             prox.some(function (x) { var tp = x[2]; return tp === 'numero' || tp === 'data' || tp === 'codigo' || tp === 'valor'; }))
           cel.forEach(function (x) { cabecalho.add(x[1]); });
       }
@@ -880,8 +887,21 @@ var Core = (function () {
       });
       var gov = null;
       info.forEach(function (d) {
-        if (d.rot.length) { if (!d.val.length && !comValor.has(d.ck)) gov = d; }
+        if (d.rot.length) { if (!d.val.length && !comValor.has(d.ck)) { gov = d; d.soTitulo = true; } }
         else if (d.val.length) { d.gov = gov; poeChave(d, ['V', gov ? gov.ch : ['-'], d.val.length > 1]); }
+      });
+      // R8c (F-98, olhos): "rótulo + um número inteiro" que se repete 3 ou mais vezes, com números todos diferentes, é o
+      // identificador da ficha ("Ordem de Serviço | 301"), não linha de total (a não ser que o rótulo diga total/soma)
+      var porCk = new Map();
+      info.forEach(function (d) {
+        if (d.cand_total && d.rot.length && d.val.length === 1 && d.val[0][2] === 'numero' && !R_DEC.test(d.val[0][1])) {
+          if (!porCk.has(d.ck)) porCk.set(d.ck, []);
+          porCk.get(d.ck).push(d);
+        }
+      });
+      porCk.forEach(function (ds) {
+        if (ds.length >= 3 && new Set(ds.map(function (d) { return d.val[0][1]; })).size === ds.length && !/^(sub ?)?tota|^soma/i.test(ds[0].rot[0][1]))
+          ds.forEach(function (d) { d.cand_total = false; });
       });
       return { info: info, rot: rot };
     }
@@ -1146,7 +1166,11 @@ var Core = (function () {
         if (d.ch[0] === 'R') {                                                                       // rótulo à esquerda
           d.val.forEach(function (x) {
             var j = x[0], t = x[1], esq = d.rot.filter(function (r) { return r[0] < j; });
-            if (esq.length) { var u = esq[esq.length - 1][1]; d.end.push([JSON.stringify(['rot', u]), tiraDoisPontos(u).trim(), j, t]); rotuloDeColuna(tiraDoisPontos(u).trim()); }
+            if (esq.length) {
+              var u = esq[esq.length - 1][1], tr = d.trecho ? d.trecho.get(u) : undefined;
+              d.end.push([JSON.stringify(tr === undefined ? ['rot', u] : ['rot', u, tr]), tiraDoisPontos(u).trim() + (tr === undefined ? '' : ' (' + tr + ')'), j, t]);
+              rotuloDeColuna(tiraDoisPontos(u).trim());
+            }
             else d.end.push([chaveEnd('ini', d.ck, null), 'Antes de "' + tiraDoisPontos(d.rot[0][1]) + '"', j, t]);
           });
         } else if (comCab(d)) {                                                                      // cabeçalho em cima
@@ -1315,6 +1339,25 @@ var Core = (function () {
       var rg = registros(info, aa.ancora);
       if (!rg) { base.como = 'sem registros'; return base; }
       var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
+      // R14c (F-98): trecho interno. Linha só de título ("Ordem de Serviço Relacionadas") depois de rótulos com valor, dentro
+      // do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
+      blocos.forEach(function (bloco) {
+        var vistos = new Set(), comVal = false, trecho = null;
+        bloco.forEach(function (k) {
+          var d = info[k];
+          if (!d.ch || d.ch[0] !== 'R') return;
+          if (d.soTitulo) { if (comVal) trecho = tiraDoisPontos(d.rot[0][1]).trim(); return; }
+          if (!d.val.length) return;
+          comVal = true;
+          d.val.forEach(function (x) {
+            var esq = d.rot.filter(function (r) { return r[0] < x[0]; });
+            if (!esq.length) return;
+            var u = esq[esq.length - 1][1];
+            if (trecho && vistos.has(u)) { if (!d.trecho) d.trecho = new Map(); d.trecho.set(u, trecho); }
+            vistos.add(u);
+          });
+        });
+      });
       base.rotulos_de_coluna = enderecar(info);
 
       // os 3 rótulos mais perto da coluna j (empate: o que vem antes na lista). F-104 (M-2): escolha direta dos 3,

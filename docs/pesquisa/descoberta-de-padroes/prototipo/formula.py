@@ -102,9 +102,12 @@ def analisar(linhas):
     rot = {t for t in candidatos if cont[t] >= 2}                                      # R5
     cheias = [[(j, c) for j, c in enumerate(l) if c and tipo(c) is not None] for l in linhas]
     cabecalho = set()
+    def rotulo_e_valor(cel):   # R5c (F-98, olhos): "rótulo, valor, rótulo, valor" de ficha não é cabeçalho único
+        if len(cel) < 4 or len(cel) % 2: return False
+        return all((cont[c] == 1) if p % 2 else (cont[c] >= 2) for p, (_, c) in enumerate(cel))
     for i, cel in enumerate(cheias[:30]):                                              # R5 cabeçalho único
         prox = next((x for x in cheias[i + 1:i + 4] if x), [])
-        if len(cel) >= 3 and all(cara_de_rotulo(c) for _, c in cel) and any(tipo(c) in ('numero', 'data', 'codigo', 'valor') for _, c in prox):
+        if len(cel) >= 3 and all(cara_de_rotulo(c) for _, c in cel) and not rotulo_e_valor(cel) and any(tipo(c) in ('numero', 'data', 'codigo', 'valor') for _, c in prox):
             cabecalho.update(c for _, c in cel)
     rot |= cabecalho
     if cabecalho:                                                                    # R5b: em linha de DADOS, texto repetido é valor
@@ -151,12 +154,21 @@ def analisar(linhas):
     gov = None
     for d in info:
         if d['rot']:
-            if not d['val'] and d['chave'] not in com_valor: gov = d
+            if not d['val'] and d['chave'] not in com_valor: gov = d; d['so_titulo'] = True
         elif d['val']:
             d['gov'] = gov
             d['chave'] = ('V', gov['chave'] if gov else ('-',), len(d['val']) > 1)
         else:
             d['chave'] = None
+    # R8c (F-98, olhos): "rótulo + um número inteiro" que se repete 3 ou mais vezes, com números todos diferentes, é o
+    # identificador da ficha ("Ordem de Serviço | 301"), não linha de total (a não ser que o rótulo diga total/soma)
+    por_ck = defaultdict(list)
+    for d in info:
+        if d['cand_total'] and d['rot'] and len(d['val']) == 1 and tipo(d['val'][0][1]) == 'numero' and not re.search(r'\d[.,]\d', d['val'][0][1]):
+            por_ck[d['chave']].append(d)
+    for ds in por_ck.values():
+        if len(ds) >= 3 and len({d['val'][0][1] for d in ds}) == len(ds) and not re.match(r'(sub ?)?tota|soma', ds[0]['rot'][0][1], re.I):
+            for d in ds: d['cand_total'] = False
     return info, rot
 
 # ---------- R9 identificador ----------
@@ -293,7 +305,9 @@ def enderecar(info):
         if d['chave'][0] == 'R':                                       # rótulo à esquerda
             for j, t in d['val']:
                 esq = [r for r in d['rot'] if r[0] < j]
-                if esq: d['end'].append((('rot', esq[-1][1]), esq[-1][1].rstrip(':').strip(), j, t))
+                if esq:
+                    u = esq[-1][1]; tr = d.get('trecho', {}).get(u)
+                    d['end'].append((('rot', u) if tr is None else ('rot', u, tr), u.rstrip(':').strip() + ('' if tr is None else ' (%s)' % tr), j, t))
                 else: d['end'].append((('ini', d['chave']), 'Antes de "%s"' % d['rot'][0][1].rstrip(':'), j, t))
         elif d.get('gov') and len(d['gov']['rot']) >= 2:                # cabeçalho em cima
             g = d['gov']; hc = [c for c, _ in g['rot']]
@@ -325,13 +339,31 @@ def montar(linhas, caminho):
     ancora, k_id, como = achar_ancora(info)
     if k_id is not None: reancorar(info, ancora, k_id)
     blocos, contexto, recuo, notas = registros(info, ancora)
+    # R14c (F-98): trecho interno. Linha só de título ("Ordem de Serviço Relacionadas") depois de rótulos com valor, dentro
+    # do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
+    for bloco in blocos:
+        vistos, com_val, trecho = set(), False, None
+        for k in bloco:
+            d = info[k]
+            if not d['chave'] or d['chave'][0] != 'R': continue
+            if d.get('so_titulo'):
+                if com_val: trecho = d['rot'][0][1].rstrip(':').strip()
+                continue
+            if not d['val']: continue
+            com_val = True
+            for j, _ in d['val']:
+                esq = [r for r in d['rot'] if r[0] < j]
+                if not esq: continue
+                u = esq[-1][1]
+                if trecho and u in vistos: d.setdefault('trecho', {})[u] = trecho
+                vistos.add(u)
     enderecar(info)
     # F-104 (M-3): rótulos de COLUNA (cabeçalho em cima ou rótulo à esquerda), na ordem. Título de bloco, "Antes de" e
     # "Sem nome" não entram: só daqui sai o vocabulário que a memória e a carga podem guardar.
     visto = set()
     for d in info:
         for end, nome, j, t in d['end']:
-            x = nome if end[0] == 'rot' else end[2] if end[0] == 'cab' else None
+            x = end[1].rstrip(':').strip() if end[0] == 'rot' else end[2] if end[0] == 'cab' else None
             if x is not None and x not in visto: visto.add(x); base['rotulos_de_coluna'].append(x)
 
     grupos, ordem = {}, []
