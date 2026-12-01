@@ -36,7 +36,7 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }) }; if (x.manual === true) cj[k].manual = true; } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }) }; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
     if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
@@ -833,7 +833,8 @@ async function tabelasDe(buf, arq) {
   if (e === 'xlsx' || e === 'xls' || e === 'ods') return await lerPlanilha(buf, nome, e);
   if (e === 'json') return lerJSON(buf, nome);
   if (e === 'xml') return lerXML(buf, nome);
-  return [{ nome, rows: Core.parseCSV(Core.decode(buf)) }];
+  Prog.parte(0.05); const txt = Core.decode(buf); Prog.parte(0.1);
+  return [{ nome, rows: await lerCSVemPartes(txt) }];
 }
 function lerZipEntrada(en) {   // lê em partes e para ao passar do limite (não confia no tamanho declarado)
   return new Promise((ok, no) => {
@@ -885,7 +886,7 @@ async function lerPdf(buf) {   // texto com posição de cada página -> tabela 
     const lim = new Promise((_, no) => { tempo = setTimeout(() => { esgotou = true; tarefa.destroy(); no(new Error('tempo')); }, 60000); });   // PDF-bomba: passou de 60 s, desiste
     const ler = (async () => {
       const pgs = []; let tot = 0, txt = 0;
-      for (let i = 1; i <= Math.min(doc.numPages, PDFPAG) && !esgotou; i++) { const pg = await doc.getPage(i), tc = await pg.getTextContent(); const it = tc.items.filter(x => typeof x.str === 'string').slice(0, 100000); tot += it.length; txt += it.filter(x => x.str.trim()).length; pgs.push(it.map(x => ({ x: x.transform[4], y: x.transform[5], w: x.width, h: x.height, t: x.str }))); pg.cleanup(); if (tot > 400000) break; }
+      for (let i = 1; i <= Math.min(doc.numPages, PDFPAG) && !esgotou; i++) { const pg = await doc.getPage(i), tc = await pg.getTextContent(); const it = tc.items.filter(x => typeof x.str === 'string').slice(0, 100000); tot += it.length; txt += it.filter(x => x.str.trim()).length; pgs.push(it.map(x => ({ x: x.transform[4], y: x.transform[5], w: x.width, h: x.height, t: x.str }))); pg.cleanup(); Prog.parte(0.9 * i / Math.min(doc.numPages, PDFPAG)); if (tot > 400000) break; }
       pdfSemTexto = txt === 0; pdfAviso = doc.numPages > PDFPAG ? 'O arquivo foi cortado em ' + PDFPAG + ' páginas.' : '';
       const tb = Core.tabelaPdf(pgs, 20000); if (tb && tb.cortado) pdfAviso = (pdfAviso ? pdfAviso + ' ' : '') + 'O arquivo foi cortado em 20 mil linhas.';
       return tb;
@@ -1061,12 +1062,14 @@ async function concluir(p, ensina, ext) {
 async function processarVarios(tabs) {
   const res = [], novos = [];
   for (const t of tabs) {
+    if (Prog.ativo) { Prog.poe(96); await respira(); }   // V2.17: a tela respira antes de preparar cada tabela
     let p; try { p = prepararTabela(t.arq, t.nome, t.rows); } catch (e) { toast('Não consegui ler ' + t.arq + '.'); continue; }   // F-110: uma tabela com erro não derruba as outras
     if (!p) continue;
     if (p.fm) { try { const r = await concluir(p); if (r) res.push(r); } catch (e) { toast('Não consegui importar ' + t.arq + '.'); } } else novos.push(p);
   }
   if (!novos.length) return res;
   novos.forEach((p, i) => { p.k = i; const j = novos.findIndex(q => q.sig === p.sig && q.sigF === p.sigF); p.segue = j < i ? j : -1; });   // mesmo formato: segue a primeira
+  await Prog.fim();   // V2.17: a barra sai antes da tela de colunas (ela espera a pessoa)
   const rs = await telaColunas(novos); if (!rs) return res;
   for (let i = 0; i < novos.length; i++) {
     const p = novos[i], lider = p.segue >= 0 ? novos[p.segue] : p, r = rs[lider.k]; if (!r) continue;
@@ -1085,12 +1088,37 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
   if (extDe(arq) === 'pdf') {
     let t; try { t = await lerPdf(buf); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
     if (!t) { if (pdfSemTexto) fila.push({ nome: arq, buf, pdf: true }); else toast('Não encontrei uma tabela neste arquivo'); return; }
-    const rows = await conferir(arq, t.rows, t.baixas); if (!rows) return;
+    await Prog.fim(); const rows = await conferir(arq, t.rows, t.baixas); if (!rows) return;
     tabs.push({ arq, nome: semExt(arq), rows }); if (pdfAviso) toast(pdfAviso); return;
   }
   let ts; try { ts = await tabelasDe(buf, arq); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
   if (!ts.length) { toast('Não achei o cabeçalho em ' + arq + '.'); return; }
   for (const t of ts) tabs.push({ arq, nome: t.nome, rows: t.rows });
+}
+/* V2.17 (F-116): barra de progresso da leitura. Só aparece se a leitura passa de 0,5 s (⚖️ D-191); uma vez na tela, fica ao
+   menos 0,3 s no valor que mostra e 0,3 s em 100% para não piscar (⚖️ D-195). O nome do arquivo vai por textContent. */
+const respira = () => new Promise(ok => setTimeout(ok, 0));
+const Prog = {
+  ativo: false, vis: false, pct: 0, nome: '', total: 1, base: 0, tam: 0, tm: null, desde: 0, t0: 0,
+  passou() { return this.ativo && !this.vis && performance.now() - this.t0 >= 500; },
+  inicio(files) { this.ativo = true; this.vis = false; this.pct = 0; this.base = 0; this.tam = 0; this.nome = files[0] ? files[0].name : ''; this.total = Math.max(1, files.reduce((n, f) => n + (f.size || 0), 0)); this.t0 = performance.now(); clearTimeout(this.tm); this.tm = setTimeout(() => this.mostra(), 500); },
+  arquivo(nome, tam) { if (!this.ativo) return; this.nome = nome; this.tam = tam || 0; this.desenha(); },
+  parte(f) { if (!this.ativo) return; this.poe(95 * (this.base + Math.max(0, Math.min(1, f)) * this.tam) / this.total); },
+  feito() { if (!this.ativo) return; this.base += this.tam; this.tam = 0; this.parte(0); },
+  poe(p) { p = Math.floor(Math.max(0, Math.min(100, p))); if (p > this.pct) { this.pct = p; if (this.passou()) this.mostra(); this.desenha(); } },
+  mostra() { if (!this.ativo || this.vis) return; this.vis = true; this.desde = performance.now(); $('#prog').hidden = false; this.desenha(); },
+  desenha() { if (!this.vis) return; const b = $('#prog'), t = 'Lendo ' + this.nome + ' — ' + this.pct + '%'; b.setAttribute('aria-valuenow', String(this.pct)); b.setAttribute('aria-label', 'Lendo ' + this.nome); $('#progTxt').textContent = t; $('#progBarra').style.width = this.pct + '%'; },
+  async fim() {
+    if (!this.ativo) return; if (this.passou()) this.mostra(); this.ativo = false; clearTimeout(this.tm);   // passou de 0,5 s: aparece, mesmo no fim
+    if (this.vis) { const falta = 300 - (performance.now() - this.desde); if (falta > 0) await new Promise(ok => setTimeout(ok, falta)); this.pct = 100; this.desenha(); await new Promise(ok => setTimeout(ok, 300)); }
+    this.vis = false; $('#prog').hidden = true;
+  }
+};
+// CSV em partes: lê ~20 ms e solta a tela (um clique em outra aba funciona durante a leitura)
+async function lerCSVemPartes(texto) {
+  const L = Core.csvLeitor(texto); let t0 = performance.now();
+  while (!L.passo(20000)) { if (performance.now() - t0 > 20) { Prog.parte(0.1 + 0.85 * L.pos / Math.max(1, L.total)); await respira(); t0 = performance.now(); } }
+  return L.rows;
 }
 // F-110 (M-9): teto do envio inteiro. Todas as tabelas ficam na memória juntas (cerca de 6 MB de memória por MB de CSV) e a tela
 // de colunas cruza e desenha todas; a soma de linhas e de tamanho tem teto, com aviso claro (⚖️ D-143)
@@ -1122,7 +1150,7 @@ async function lerArquivo(f, fila, tabs) {
     if (x.ign) toast(x.p + ': formato não suportado (ignorado).');
     else if (x.grande) toast(x.p + ': arquivo grande demais (o limite é ' + mb(LIM.csv) + ').');
     else if (envio.bytes + x.buf.byteLength > TETO_ENVIO_BYTES) toast(x.p + ' ficou de fora: o envio passaria de ' + mb(TETO_ENVIO_BYTES) + ' somados (o zip conta o que tem dentro). Envie este arquivo separado dos outros.');
-    else { envio.bytes += x.buf.byteLength; const n0 = tabs.length; await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
+    else { envio.bytes += x.buf.byteLength; const n0 = tabs.length; Prog.arquivo(x.p, Prog.tam); await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
   }
 }
 async function importar(fm, corpo, mf, ext) {
@@ -1179,17 +1207,20 @@ async function carregar(files) {
   const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
   lendo = true; alvoLeitura = alvo; cliRender();
   cargaP = new Promise(ok => { cargaFim = ok; });
-  try { await carregarLer(files, alvo, mudou); } finally { cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
+  try { await carregarLer(files, alvo, mudou); } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
 }
 async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
-  const tabs = []; envio.bytes = 0; histAvisos.length = 0;
+  const tabs = []; envio.bytes = 0; histAvisos.length = 0; Prog.inicio(files);
   for (const f of files) {
+    Prog.arquivo(f.name, f.size);
     try { await lerArquivo(f, fila, tabs); }
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
+    Prog.feito();
   }
   if (mudou()) return descartou();
-  try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }   // F-110: cada tabela tem o seu try dentro de processarVarios
+  try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }
+  await Prog.fim();   // F-110: cada tabela tem o seu try dentro de processarVarios
   if (mudou()) return descartou();
   try { for (const r of await lerImagens(fila)) reg(r); } catch (e) { toast('Não consegui ler as imagens.'); }
   if (mudou()) return descartou();
@@ -1413,7 +1444,7 @@ const textoFiltros = () => { const p = []; if (F.per === 'mes' && F.mes) p.push(
 function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.append(el('option', { value: v, text: t }))); if (ops.some(o => o[0] === cur)) s.value = cur; }
 function tabela(campos, lista, abre) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
-    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
 // V2.16 (F-115): "Registros" com os títulos que se arrumam: toque no nome = renomear; ◀ ▶ e arrastar = mudar de lugar; × = tirar
 let colEd = null, colArr = null;   // coluna em edição de nome { c, n } e coluna sendo arrastada (só na memória)
@@ -1501,7 +1532,7 @@ function render() {
   const bl = $('#blocos'); bl.textContent = '';
   if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {
     const g = [...agrupa(L, r => r.v[cat.n])].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, l]) => [k, l.length, l]);
-    if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
+    if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
   });
   if (cd && !escolhidos.length) {
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
@@ -1510,6 +1541,12 @@ function render() {
   // F-115 (Galindo, 01/12): quadro que depende de coluna só aparece se a coluna tem valor em algum registro guardado
   const comDado = k => todos.some(r => r.v[k.n]), dsD = ds.filter(comDado);
   if (dsD.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, dsD));
+  if (!escolhidos.length) {   // V2.17: tempos ligados ao registro e às relações dele; sem valor e mais antigo em aberto com a unidade
+    const rels = relacoes(c, todos);
+    if (dsD.length >= 2) quadrosTempoRel(L, c, dsD, rels).forEach(q => bl.append(q));
+    const ma = quadroMaisAntigo(L, c, rels); if (ma) bl.append(ma);
+    quadrosSemValor(L, c, todos, rels).forEach(q => bl.append(q));
+  }
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -1534,6 +1571,81 @@ function cartaoTempo(L, c, ds, titulo) {
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
     barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));
+}
+/* ---------- V2.17 (F-116): toda informação ligada ao registro: unidade (nome do registro), relações e tempos por categoria ---------- */
+// nome do registro: o da Config; senão sai do título da coluna que identifica ("Nota Fiscal" -> "N.F.", "Código do pedido" -> "pedido") ⚖️ D-193
+const UNID_GEN = /^(c[oó]d(igo)?|id|n[uú]m(ero)?|n[º°o]|chave|registro|identificador|seq(u[eê]ncia)?|linha)$/i;
+const nomeCod = c => ((conjs[c] || {}).campos || []).find(x => x.t === 'codigo') || { n: 'Código', t: 'codigo' };
+function unidade(c) { const u = (conjs[c] || {}).unid; return typeof u === 'string' && u.trim() ? u.trim() : unidadeAuto(c); }
+function unidadeAuto(c) {
+  const ps = String(nomeCod(c).n).split(/[\s_\-\/.]+/).filter(p => p && !PALAVRA_VAZIA.has(p.toLowerCase()) && !UNID_GEN.test(p) && /\p{L}/u.test(p));
+  if (!ps.length) return 'registro';
+  return ps.length === 1 ? ps[0].toLowerCase() : ps.slice(0, 4).map(p => p.charAt(0).toUpperCase() + '.').join('');
+}
+function unidN(c, n) {   // "O.S." não muda; palavra simples vai ao plural quando n != 1
+  const u = unidade(c); if (n === 1 || /[.\d]$/.test(u) || /\s/.test(u)) return u;
+  return /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
+}
+// relações do registro (⚖️ D-190): colunas de categoria com valores que se repetem; fora código único, texto longo e coluna com mais da metade vazia; até 6, as mais preenchidas primeiro
+function relacoes(c, todos) {
+  const n = todos.length; if (!n) return [];
+  return camposDe(c, 'categoria').map((k, i) => {
+    const vs = new Set(); let ch = 0, tam = 0;
+    for (let j = 0; j < n; j++) { const v = todos[j].v[k.n]; if (v) { ch++; tam += String(v).length; vs.add(v); } }
+    return { k, ch, d: vs.size, med: ch ? tam / ch : 0, i };
+  }).filter(x => x.ch * 2 >= n && x.d < x.ch && x.d <= Math.max(1, Math.floor(x.ch * 0.8)) && x.med <= 60)
+    .sort((a, b) => b.ch - a.ch || a.i - b.i).slice(0, 6).map(x => x.k);
+}
+// tempo entre A e B do mesmo registro: certos (B depois de A) e invertidos (B antes de A, fora das contas ⚖️ D-192)
+function tempoRel(L, A, B) { const ok = [], inv = []; for (const r of L) { const a = Core.msISO(r.v[A]), b = Core.msISO(r.v[B]); if (a == null || b == null) continue; (b >= a ? ok : inv).push([r, b - a]); } return { ok, inv }; }
+function estatT(it) { const v = it.map(x => x[1]); if (!v.length) return null; return { media: v.reduce((a, b) => a + b, 0) / v.length, mediana: Core.mediana(v), maior: maxPor(v, x => x, -Infinity), n: v.length }; }
+const tempoTxt = (r, A, B) => { const a = Core.msISO(r.v[A]), b = Core.msISO(r.v[B]); return a == null || b == null ? '' : b < a ? 'datas invertidas' : Core.hm(b - a); };
+const colsTempo = (c, A, B, rels) => [nomeCod(c), { n: A, t: 'data' }, { n: B, t: 'data' }, { n: 'Tempo', t: 'calc', f: r => tempoTxt(r, A, B) }].concat(rels);
+// quadro que abre a lista ao toque (o quadro inteiro é o botão)
+function quadroAbre(rot, abrir, ...kids) {
+  const q = el('div', { class: 'card bloco quadroAbre', role: 'button', tabindex: '0', 'aria-label': rot, title: 'Toque para ver a lista' }, el('h3', { text: rot }), ...kids);
+  q.onclick = () => abrir(); q.onkeydown = e => { if (e.target === q && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(); } };
+  return q;
+}
+function quadrosTempoRel(L, c, ds, rels) {
+  const [A, B] = parTempo(ds), { ok, inv } = tempoRel(L, A, B), e = estatT(ok); if (!e && !inv.length) return [];
+  const cols = colsTempo(c, A, B, rels), base = 'Tempo entre ' + A + ' e ' + B, tit = base + ' (por ' + nomeCod(c).n + ')';
+  const todosT = ok.concat(inv).map(x => x[0]).sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
+  const nInv = inv.length, out = [];
+  out.push(quadroAbre(tit, () => abrirJanela(tit, todosT, c, null, cols),
+    el('p', null, 'Média: ', el('b', { text: e ? Core.hm(e.media) : '—' }), ' · Mediana: ', el('b', { text: e ? Core.hm(e.mediana) : '—' }), ' · Maior: ', el('b', { text: e ? Core.hm(e.maior) : '—' })),
+    el('p', { class: 'muted' }, el('b', { text: fmtI(e ? e.n : 0) }), ' ' + unidN(c, e ? e.n : 0) + ' com as duas datas'),
+    nInv ? el('p', { class: 'muted' }, el('b', { text: fmtI(nInv) }), nInv === 1 ? ' data invertida' : ' datas invertidas', ' (' + B + ' antes de ' + A + '; fora da média)') : null));
+  if (!e) return out;
+  rels.forEach(k => {
+    const t2 = base + ' por ' + k.n, g = ordenaGrupos(agrupa(ok, x => x[0].v[k.n])), vis = g.slice(0, 10);
+    if (!g.length) return;
+    const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(x => x[0]), c, null, cols);
+    const tb = el('ul', { class: 'tempoCat' }, vis.map(([v, it]) => { const s = estatT(it), li = el('li', { tabindex: '0', class: 'abre', title: 'Toque para ver a lista' }, el('b', { text: v }), ': média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n));
+      li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
+    const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(x => x[0]), c, null, cols);
+    h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
+    out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, tb,
+      g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
+  });
+  return out;
+}
+// "Sem valor em …" e "Mais antigo em aberto" dizem a unidade; a lista traz o código e as relações do registro
+function quadrosSemValor(L, c, todos, rels) {
+  const cod = nomeCod(c), ds = camposDe(c, 'data'), out = [];
+  camposVis(c).filter(k => k.t !== 'codigo' && k.t !== 'ignorar' && todos.some(r => r.v[k.n]) && todos.some(r => !r.v[k.n])).slice(0, 8).forEach(k => {
+    const l = L.filter(r => !r.v[k.n]), rot = 'Sem valor em ' + k.n, cols = [cod].concat(rels.filter(x => x.n !== k.n), ds.filter(x => x.n !== k.n));
+    out.push(quadroAbre(rot, () => abrirJanela(rot, l, c, null, cols), el('p', null, el('b', { text: fmtI(l.length) }), ' ' + unidN(c, l.length) + ' sem valor em ' + k.n)));
+  });
+  return out;
+}
+function quadroMaisAntigo(L, c, rels) {
+  const ss = camposDe(c, 'situacao'), cd = campoData(c); if (!ss.length || !cd) return null;
+  const sit = ss[0].n, l = L.filter(r => r.v[cd] && emAberto(r, sit)).sort((a, b) => a.v[cd] < b.v[cd] ? -1 : a.v[cd] > b.v[cd] ? 1 : 0); if (!l.length) return null;
+  const rot = 'Mais antigo em aberto', cols = [nomeCod(c), { n: cd, t: 'data' }, { n: sit, t: 'situacao' }].concat(rels.filter(x => x.n !== sit));
+  return quadroAbre(rot, () => abrirJanela('Em aberto (' + sit + ')', l, c, null, cols),
+    el('p', null, unidade(c) + ' ', el('b', { text: l[0].codigo }), ' · ' + cd + ' ' + fmtData(l[0].v[cd])),
+    el('p', { class: 'muted' }, el('b', { text: fmtI(l.length) }), ' ' + unidN(c, l.length) + ' em aberto'));
 }
 // velocímetro do Tempo entre duas datas: % dentro do prazo da Config (9c.10)
 function gaugeTempo(L, c, ds) {
@@ -2248,8 +2360,8 @@ function salvarConta() {
 
 /* ---------- janelas flutuantes ---------- */
 let nJan = 0;
-function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro só (F-100: botão Exibir histórico)
-  const campos = camposVis(c), cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
+function abrirJanela(titulo, lista, c, reg, campos0) {   // reg: janela de um registro só (F-100: botão Exibir histórico); campos0: colunas da lista (V2.17)
+  const campos = campos0 || camposVis(c), cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
   const filtrada = (exc) => lista.filter(r => cats.every(k => k === exc || !sel[k.n] || !sel[k.n].size || sel[k.n].has(r.v[k.n])));
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' }), info = el('p', { class: 'muted' });
   const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (70 + (nJan % 8) * 28) + 'px'; nJan++;
@@ -2290,12 +2402,12 @@ function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro s�
   return j;
 }
 function copiar(lista, campos) {
-  const tsv = [campos.map(c => c.n).join('\t')].concat(lista.map(r => campos.map(c => (c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')).replace(/[\t\r\n]/g, ' ').replace(/^[=+\-@]/, "'$&")).join('\t'))).join('\n');
+  const tsv = [campos.map(c => c.n).join('\t')].concat(lista.map(r => campos.map(c => (c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')).replace(/[\t\r\n]/g, ' ').replace(/^[=+\-@]/, "'$&")).join('\t'))).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(() => toast('Copiado.'), () => toast('Não consegui copiar neste navegador.'));
 }
 function imprimir(titulo, lista, campos, sel) {
   const w = window.open('', '_blank'); if (!w) { toast('O navegador bloqueou a janela de impressão.'); return; }
-  const lin = lista.slice(0, 2000).map(r => '<tr>' + campos.map(c => '<td>' + esc(c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')) + '</td>').join('') + '</tr>').join('');
+  const lin = lista.slice(0, 2000).map(r => '<tr>' + campos.map(c => '<td>' + esc(c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')) + '</td>').join('') + '</tr>').join('');
   w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px system-ui,sans-serif}h1{font-size:18px;margin:0}p{margin:2px 0 8px;color:#444}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:11px}thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body><h1>Raio X do Relatório · ' + esc(titulo) + '</h1><p>' + esc(ORG()) + '</p>' + (sel ? '<p><b>Seleção:</b> ' + esc(sel) + '</p>' : '') + '<p>' + lista.length + ' registros · ' + esc(new Date().toLocaleDateString('pt-BR')) + '</p><table><thead><tr>' + campos.map(c => '<th>' + esc(c.n) + '</th>').join('') + '</tr></thead><tbody>' + lin + '</tbody></table></body></html>');
   w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
 }
@@ -2928,8 +3040,19 @@ function renderConfig() {
   const l = $('#listaFmt'); l.textContent = '';
   const ks = Object.keys(fmts); if (!ks.length) l.append(el('p', { class: 'muted', text: 'Nenhum formato lembrado ainda.' }));
   ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: fmts[k].conjunto + ' (' + fmts[k].cols.length + ' colunas)' }), el('button', { type: 'button', text: 'Editar', onclick: () => editarFormato(k) }), el('button', { type: 'button', text: 'Esquecer', onclick: () => { delete fmts[k]; store.set('raiox_fmt', fmts); renderConfig(); } }))));
-  renderSin(); renderContas(); renderAprendeu();
+  renderSin(); renderContas(); renderAprendeu(); renderUnid();
   $('#infoDados').textContent = regs.length + ' registros guardados neste aparelho.';
+}
+// V2.17: nome do registro por relatório (a unidade que o painel conta); vazio = o que sai do título da coluna que identifica
+function renderUnid() {
+  const l = $('#listaUnid'); if (!l) return; l.textContent = '';
+  const cs = Object.keys(conjs); if (!cs.length) { l.append(el('p', { class: 'muted', text: 'Carregue um arquivo para ver o nome do registro.' })); return; }
+  cs.forEach(c => {
+    const inp = el('input', { type: 'text', maxlength: '40', autocomplete: 'off', placeholder: unidadeAuto(c), 'aria-label': 'Nome do registro em ' + c });
+    inp.value = typeof conjs[c].unid === 'string' ? conjs[c].unid : '';
+    inp.onchange = () => { if (ocupado()) { inp.value = conjs[c].unid || ''; return; } const v = cliNome(inp.value); if (v && (v.length > 40 || NOME_RUIM.test(v))) { toast('Nome inválido.'); return; } if (v) conjs[c].unid = v; else delete conjs[c].unid; salvaConjs(); render(); renderUnid(); };
+    l.append(el('label', { class: 'f' }, c + ' (coluna ' + nomeCod(c).n + ')', inp));
+  });
 }
 function iniciaConfig() {
   const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) || 24)) : i.value; salvaCfg(); topo(); render(); }; };

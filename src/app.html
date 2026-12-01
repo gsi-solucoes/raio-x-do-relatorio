@@ -59,6 +59,8 @@ th{position:sticky;top:0;z-index:1;background:var(--panel);font-size:12px;text-t
 .barra{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:6px;padding:6px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto}
 #dock:empty{display:none}#dock button{min-height:34px;font-size:13px;flex:none}
+.quadroAbre{cursor:pointer}.quadroAbre:focus-visible,li.abre:focus-visible{outline:2px solid var(--band)}li.abre{cursor:pointer}.tempoCat{list-style:none;padding:0;margin:6px 0}.tempoCat li{padding:4px 0;border-bottom:1px solid #eee}
+#prog{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(420px,92vw);background:var(--band);color:#fff;padding:10px 14px;border-radius:10px;z-index:60;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.25)}#prog[hidden]{display:none}#progTxt{display:block;font-size:14px;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.progTrilho{height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}#progBarra{height:100%;width:0;background:#fff;transition:width .15s}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;background:var(--band);color:#fff;padding:12px 18px;border-radius:10px;z-index:50;display:none;max-width:92vw}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(760px,96vw);width:100%}
 dialog::backdrop{background:#0008}
@@ -102,7 +104,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 @media print{
 @page{size:A4 portrait;margin:12mm}
 html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top,nav.tabs,nav.clis,#relBarra,#dock,#ajudaBox,#toast,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
+header.top,nav.tabs,nav.clis,#relBarra,#dock,#ajudaBox,#toast,#prog,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
 main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relCapa{break-after:page;break-inside:avoid;min-height:40vh}
 .relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
@@ -224,6 +226,10 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
     <textarea id="cfgSin" spellcheck="false"></textarea>
   </div>
   <div class="secao"><h2><span aria-hidden="true">💾</span> Dados deste aparelho</h2><p class="muted">O que o programa guardou aqui, backup e limpeza.</p></div>
+  <div class="card" id="cardUnid"><h3>Nome do registro</h3>
+    <p class="muted">Como o painel chama cada linha ao contar (ex.: “pedido”, “contrato”). Sai sozinho do título da coluna que identifica; escreva outro se quiser.</p>
+    <div id="listaUnid"></div>
+  </div>
   <div class="card"><h3>Formatos lembrados</h3>
     <p class="muted">Quando você diz “o que é cada coluna” uma vez, o formato fica lembrado. Esqueça para perguntar de novo.</p>
     <div id="listaFmt"></div>
@@ -259,6 +265,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
 <div id="dock"></div>
 <div id="ajudaBox" role="note" hidden></div>
 <div id="toast" role="status"></div>
+<div id="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Lendo" hidden><span id="progTxt"></span><div class="progTrilho"><div id="progBarra"></div></div></div>
 <dialog id="dlgExp" aria-labelledby="expTit"><h3 id="expTit">Exportar arquivo</h3>
   <p class="muted" style="margin:0 0 6px">Tipo de arquivo</p><div role="group" aria-label="Tipo de arquivo" class="row"><label><input type="radio" name="expTipo" value="excel" checked> Excel</label><label><input type="radio" name="expTipo" value="pdf"> PDF</label></div>
   <div class="row" id="xFmtLinha" style="margin-top:10px"><label class="f">Formato<select id="xFmt" aria-label="Formato"><option value="uma">Uma planilha por relatório</option><option value="tudo">Tudo numa planilha</option><option value="sep">Arquivos separados</option></select></label><label><input type="checkbox" id="xHist"> Incluir histórico</label></div>
