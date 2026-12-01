@@ -73,6 +73,9 @@ def largo_csv(tmp_path, ncols=30, n=60):
 
 def quadro(page, tabela):
     """Mede o quadro de rolagem (R2) do ancestral mais próximo da tabela."""
+    # correção do coordenador (F-115): "Registros" fica no fim do Painel; rola a página até o quadro antes de medir
+    tabela.evaluate("""t => { let e = t.parentElement; while (e && e !== document.body) { const s = getComputedStyle(e);
+      if (/(auto|scroll)/.test(s.overflowX) || /(auto|scroll)/.test(s.overflowY)) { e.scrollIntoView({block: 'start'}); return; } e = e.parentElement; } }""")
     return tabela.evaluate("""t => {
       let e = t.parentElement;
       while (e && e !== document.body) {
