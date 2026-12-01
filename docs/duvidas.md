@@ -16,3 +16,7 @@
 - 9c.7 A8b: o buraco de 01/07 a 24/07 existe em Abertura e em Conclusão (2 campos de data): um achado "Dias sem registro" por campo (frases iguais) ou um só? Testes aceitam os dois.
 - 9c.7 A7: `<Grupo> <valor>` = nome do campo + valor ("Grupo Grupo Teste 2")? Teste aceita com ou sem o prefixo; `<valor do andamento>` aceito em qualquer caixa.
 - Formato dos números nas frases (casas decimais de % e valores): testes aceitam 1 ou 2 casas (e sem decimais quando exato), com ou sem ponto de milhar.
+
+## F-100 (Construtor, E6 histórico, 01/12/2026)
+- **Teste D-104 (`test_D104_acima_de_200_mil_saem_as_mais_antigas_com_aviso`) impossível como está:** conta as marcas `NV` no arquivo de backup inteiro, mas o backup também leva os **registros** (V2.6 + backup desde a etapa 1), que guardam os 201.000 valores novos atuais. Resultado medido: 401.000 marcas = 201.000 dos registros + 200.000 do histórico; e `NV0000001` está nos registros (valor atual do V00001), então o "a mais antiga saiu" também falha. Sugestão ao Testador: contar só dentro da chave `historico` do backup (`json.loads(b)["historico"]`). Com essa troca (cópia temporária do teste, não commitada) os 13 testes passam. O Construtor não mudou o teste.
+- Dúvidas do Testador decididas provisoriamente no POP: aba Histórico desmarcada por padrão (D-164), colunas exatas (D-165), formato de data e hora (D-166).
