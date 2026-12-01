@@ -3043,6 +3043,7 @@ async function editarFormato(k) {
   const rows = [fm.cols.map(x => x.n)].concat(amostra);
   const rs = await telaColunas([{ arquivo: fm.conjunto, rows, hi0: 0, nome: fm.conjunto, m0: null }], fm), r = rs && rs[0];
   if (!r) return;
+  if (ocupado()) return;   // F-122: a trava vale também depois da tela de colunas
   fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
   // V2.16: a ordem guardada continua e as colunas tiradas voltam (Config → Editar é um dos caminhos de volta, ⚖️ D-180)
   const cj = conjs[fm.conjunto];

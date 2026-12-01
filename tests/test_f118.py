@@ -43,3 +43,11 @@ def test_b_quadro_do_catalogo_diz_a_unidade_e_a_coluna(os_painel):
     r = page.evaluate("""() => { const c = Object.keys(conjs)[0]; return catalogo(c).map(b => { const e = b.desenha(doConj(c), c); const u = e.querySelector('.unid'); return u ? u.textContent : null; }); }""")
     assert r and all(x and x.startswith("Contando ") for x in r), r
     assert any("coluna " in x for x in r), r
+
+
+def test_F122_editar_formato_confere_a_trava_depois_da_tela(page):
+    enviar(page, "vendas.csv"); mapear_se_preciso(page); page.wait_for_timeout(500)
+    r = page.evaluate("""async () => { const k = Object.keys(fmts)[0]; const antes = JSON.stringify(fmts[k].cols.map(x => x.t));
+        const orig = telaColunas; telaColunas = async () => { lendo = true; return [{ cols: fmts[k].cols.map(x => ({ t: 'ignorar' })) }]; };
+        await editarFormato(k); telaColunas = orig; lendo = false; return { antes, dep: JSON.stringify(fmts[k].cols.map(x => x.t)) }; }""")
+    assert r["antes"] == r["dep"], r
