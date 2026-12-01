@@ -125,3 +125,39 @@ def test_B33_restaurar_todos_durante_outra_restauracao_fala_da_restauracao(pg):
     pg.evaluate("() => { restaurando = false; }")
     t = toast(pg).lower()
     assert "restauração" in t and "leitura" not in t, t
+
+
+# ---------------- Galindo, 01/12: painel sem registros (ou com colunas sem valor) não mostra quadros de dados ----------------
+QUADROS = ["Tempo entre", "Possíveis repetidos", "Sem valor em"]
+CAMPOS = [{"n": "Código", "t": "codigo"}, {"n": "Data Pedido", "t": "data"}, {"n": "Data Final", "t": "data"}, {"n": "Observações", "t": "texto"}]
+FMT = {"Código|Data Pedido|Data Final|Observações": {"conjunto": "Pedidos", "cols": CAMPOS}}
+
+
+def restaura(pg, tmp_path, regs):
+    o = {"app": "raiox", "conjs": {"Pedidos": {"campos": CAMPOS}}, "fmts": FMT, "registros": regs}
+    pg.locator("#bkArq").set_input_files(arquivo(tmp_path, "f.json", o))
+    pg.wait_for_timeout(300)
+    pg.get_by_role("button", name="Substituir", exact=True).first.click()
+    pg.wait_for_timeout(600)
+    pg.get_by_text("Painel", exact=True).first.click()
+    pg.wait_for_timeout(300)
+
+
+def test_galindo_cliente_vazio_com_formato_lembrado_so_mostra_o_convite(pg, tmp_path):
+    from test_v2_16 import csv_382
+    carregar(pg, csv_382(tmp_path))
+    cria_b(pg)
+    from test_v2_e5 import ir_para
+    ir_para(pg, "Cliente B")
+    restaura(pg, tmp_path, [])
+    corpo = pg.locator("body").inner_text()
+    assert pg.locator("#semDados").is_visible()
+    assert not [q for q in QUADROS if q in corpo], corpo[:400]
+
+
+def test_galindo_colunas_sem_valor_nao_viram_quadro(pg, tmp_path):
+    restaura(pg, tmp_path, [{"conjunto": "Pedidos", "codigo": "P%d" % i, "v": {}} for i in range(5)])
+    corpo = pg.locator("body").inner_text()
+    assert not [q for q in QUADROS if q in corpo], corpo[:400]
+    nomes = pg.evaluate("catalogo(F.conjunto).map(b => b.nome)")
+    assert not [n for n in nomes for q in QUADROS if q.lower() in n.lower()], nomes

@@ -641,7 +641,7 @@ function telaColunas(entrada, edicao) {
       const plan = [];
       C.forEach(c => { if (c.oculta || c.tirada) return; const k = chaveDe(c); let x = plan.find(y => y.k === k); if (!x) plan.push(x = { k, nome: c.nome, origs: [], cs: [], expl: c.expl }); x.cs.push(c); if (x.origs.indexOf(c.orig) < 0) x.origs.push(c.orig); });
       { // V2.16 (F-115): a planilha montada já sai na ordem automática (código, datas na ordem natural, resto, mais vazias no fim)
-        const cheio = c => { if (c._chV !== c.val) { const tot = c.parte.M.total; let ch = 0; for (let i = 0; i < tot; i++) if (Core.t(c.val(i))) ch++; c._ch = tot ? ch / tot : 1; c._chV = c.val; } return c._ch; };
+        const cheio = c => { if (c._chV !== c.val) { const tot = c.parte.M.total, k = Math.max(1, Math.ceil(tot / 1000)); let ch = 0, n = 0; for (let i = 0; i < tot; i += k) { n++; if (Core.t(c.val(i))) ch++; } c._ch = n ? ch / n : 1; c._chV = c.val; } return c._ch; };   // amostra de até 1000 linhas
         const ehCod = c => c.parte.M.cols[c.parte.S.idSel] === c;
         const ix = Core.ordemColunas(plan.map(x => { const c = x.cs[0]; return { n: x.nome, t: x.cs.some(ehCod) ? 'codigo' : TIPO_INT[c.tipo] === 'data' ? 'data' : 'texto', papel: c.papel || null, cheio: cheio(c) }; }));
         const ord = ix.map(i => plan[i]); plan.length = 0; ord.forEach(x => plan.push(x));
@@ -1432,9 +1432,9 @@ function thReg(c, k, ix, n) {
     th.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
     return th;
   }
-  const bt = (lab, txt, fn, off) => { const b = el('button', { type: 'button', class: 'colBt', 'aria-label': lab, title: lab, text: txt, onclick: e => { e.stopPropagation(); fn(); } }); b.disabled = !!off; return b; };
-  th.append(el('div', { class: 'thLin' }, bt('Mover para a esquerda', '◀', () => moverCampo(c, k.n, -1), ix === 0), el('span', { class: 'thNome', text: k.n }),
-    bt('Mover para a direita', '▶', () => moverCampo(c, k.n, 1), ix === n - 1), k.t === 'codigo' ? null : bt('Tirar coluna', '×', () => tirarCampo(c, k.n))));
+  const bt = (lab, txt, fn, off) => { const b = el('button', { type: 'button', class: 'colBt ' + txt, 'aria-label': lab, title: lab, onclick: e => { e.stopPropagation(); fn(); } }); b.disabled = !!off; return b; };
+  th.append(el('div', { class: 'thLin' }, bt('Mover para a esquerda', 'cbEsq', () => moverCampo(c, k.n, -1), ix === 0), el('span', { class: 'thNome', text: k.n }),
+    bt('Mover para a direita', 'cbDir', () => moverCampo(c, k.n, 1), ix === n - 1), k.t === 'codigo' ? null : bt('Tirar coluna', 'cbTir', () => tirarCampo(c, k.n))));
   th.title = 'Toque no nome para renomear. Arraste para mudar de lugar.'; th.tabIndex = 0; th.draggable = true;
   const edita = () => { colEd = { c, n: k.n }; render(); };
   th.onclick = e => { if (!e.target.closest('button')) edita(); };
@@ -1507,8 +1507,10 @@ function render() {
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por mês (' + cd + ')' }, barras(g, (k, l) => abrirJanela('Mês ' + k, l, c))));
   }
-  if (ds.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, ds));
-  const txs = camposDe(c, 'texto');
+  // F-115 (Galindo, 01/12): quadro que depende de coluna só aparece se a coluna tem valor em algum registro guardado
+  const comDado = k => todos.some(r => r.v[k.n]), dsD = ds.filter(comDado);
+  if (dsD.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, dsD));
+  const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
@@ -1603,7 +1605,8 @@ const cartao = (b, ...kids) => {
 
 // catálogo de indicadores possíveis do conjunto: só entram os que dá para calcular (ex() devolve null quando não dá)
 function catalogo(c, soIds) {
-  const todos = doConj(c), campos = camposVis(c), cs = camposDe(c, 'categoria'), ns = camposDe(c, 'numero'), ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao');
+  const todos = doConj(c), comDado = k => todos.some(r => r.v[k.n]);   // F-115: coluna sem valor em nenhum registro não vira quadro
+  const campos = camposVis(c).filter(comDado), cs = camposDe(c, 'categoria').filter(comDado), ns = camposDe(c, 'numero').filter(comDado), ds = camposDe(c, 'data').filter(comDado), ss = camposDe(c, 'situacao').filter(comDado);
   const abrir = (t, l) => abrirJanela(t, l, c), SEP = '\u0001', out = [];
   out.push({ id: 'total', grupo: 'num', nome: 'Total de registros', oque: 'quantos registros há', conta: 'contagem de todos os registros', campos: 'nenhum campo específico, conta os registros',
     ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') : null,
