@@ -328,9 +328,10 @@ function telaColunas(entrada, edicao) {
       const k = P.k + '>' + Q.k; if (cacheIds.has(k)) return cacheIds.get(k);
       const ids = new Set(); for (let i = 0; i < P.M.total; i++) { const v = idDe(P, i); if (v) ids.add(v); }
       let best = null, bq = 0;
+      const nq = Math.min(Q.M.total, AMOSTRA);   // F-112 (B-22): a coluna-identificador se escolhe pela amostra, como o cruzamento
       Q.M.cols.forEach(c => {
         if (c.vazia || c.nova) return;
-        const vistos = new Set(); for (let j = 0; j < Q.M.total; j++) { const v = cru(c, j); if (v && ids.has(v)) vistos.add(v); }
+        const vistos = new Set(); for (let j = 0; j < nq; j++) { const v = cru(c, j); if (v && ids.has(v)) vistos.add(v); }
         if (vistos.size > bq) { bq = vistos.size; best = c; }
       });
       let r = null;
@@ -1035,11 +1036,18 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
 }
 // F-110 (M-9): teto do envio inteiro. Todas as tabelas ficam na memória juntas (cerca de 6 MB de memória por MB de CSV) e a tela
 // de colunas cruza e desenha todas; a soma de linhas e de tamanho tem teto, com aviso claro (⚖️ D-143)
-const TETO_ENVIO_LINHAS = 600000, TETO_ENVIO_BYTES = 200 * 1048576;
+const TETO_ENVIO_LINHAS = 600000; let TETO_ENVIO_BYTES = 200 * 1048576;   // let: o teste reduz o teto
+let TETO_ARQUIVO_LINHAS = 1000000;   // F-112 (B-23): arquivo sozinho também tem teto (3,77 milhões de linhas travavam o Confirmar por mais de 10 min) ⚖️ D-149
 const envio = { bytes: 0 };
 const linhasDoEnvio = tabs => tabs.reduce((n, t) => n + t.rows.length, 0);
 function cabeNoEnvio(tabs, n0, arq) {   // depois de ler um arquivo: se a soma estourou, tira as tabelas dele e avisa
-  if (linhasDoEnvio(tabs) <= TETO_ENVIO_LINHAS) return true;
+  const n = linhasDoEnvio(tabs);
+  if (n0 === 0 && n > TETO_ARQUIVO_LINHAS) {
+    tabs.length = 0;
+    toast(arq + ' ficou de fora: arquivo grande demais (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_ARQUIVO_LINHAS.toLocaleString('pt-BR') + '). Divida o arquivo em partes menores.');
+    return false;
+  }
+  if (n <= TETO_ENVIO_LINHAS || n0 === 0) return true;   // F-112 (B-21): o arquivo que está sozinho entra; o teto é para a soma de vários
   tabs.length = n0;
   toast(arq + ' ficou de fora: o envio passaria de ' + TETO_ENVIO_LINHAS.toLocaleString('pt-BR') + ' linhas somadas. Envie este arquivo separado dos outros.');
   return false;
@@ -1049,14 +1057,14 @@ async function lerArquivo(f, fila, tabs) {
   if (!EXTS.includes(e)) { toast(f.name + ': formato não suportado.'); return; }
   if (f.size > LIM.csv) { toast(f.name + ': arquivo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.csv) + ').'); return; }
   if (envio.bytes + f.size > TETO_ENVIO_BYTES) { toast(f.name + ' ficou de fora: o envio passaria de ' + mb(TETO_ENVIO_BYTES) + ' somados. Envie este arquivo separado dos outros.'); return; }
-  envio.bytes += f.size;
   const buf = await f.arrayBuffer();
-  if (e !== 'zip') { const n0 = tabs.length; await lerBuf(buf, f.name, tabs, fila); cabeNoEnvio(tabs, n0, f.name); return; }
+  if (e !== 'zip') { envio.bytes += buf.byteLength; const n0 = tabs.length; await lerBuf(buf, f.name, tabs, fila); cabeNoEnvio(tabs, n0, f.name); return; }
   let L; try { L = await lerZip(buf, f.name); } catch (x) { toast(x === 'grande' ? f.name + ': zip grande demais.' : 'Não consegui ler ' + f.name + '.'); return; }
   for (const x of L) {
     if (x.ign) toast(x.p + ': formato não suportado (ignorado).');
     else if (x.grande) toast(x.p + ': arquivo grande demais (o limite é ' + mb(LIM.csv) + ').');
-    else { const n0 = tabs.length; await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
+    else if (envio.bytes + x.buf.byteLength > TETO_ENVIO_BYTES) toast(x.p + ' ficou de fora: o envio passaria de ' + mb(TETO_ENVIO_BYTES) + ' somados (o zip conta o que tem dentro). Envie este arquivo separado dos outros.');
+    else { envio.bytes += x.buf.byteLength; const n0 = tabs.length; await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
   }
 }
 async function importar(fm, corpo, mf, ext) {

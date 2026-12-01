@@ -32,3 +32,8 @@ Não bloqueia a liberação.
 
 - **I-1 (robustez):** `Core.formula` lança `TypeError: Cannot read properties of undefined (reading 'ck')` em `registros` (`blocos...forEach(... info[k].ck)`, core.js:1049; na base, 1017) com um arquivo de ficha irregular (blocos de 2 linhas "rótulo, valor, rótulo, valor" seguidos de linhas de 4 células com outro rótulo; script em `scratchpad/rev111/bench/p2.js`). Mesmo erro na base a1b3041. O app captura (`try { m = Core.formula(...) } catch { m = null }`, app.js:977/989), então não derruba a tela. Sugestão: tarefa de robustez com teste de regressão (índice `k - recuo` negativo ou fora de `info`).
 - **I-2 (desempenho):** arquivo com 3.000 linhas × 1.000 células de rótulos/valores todos distintos leva ~86 s no `Core.formula` (já na base). Só com arquivo atípico; a tela usa amostra (`AMOSTRA`) para arquivo grande. Sugestão: medir onde está o custo numa tarefa própria.
+
+## Correções (F-112)
+
+- **I-1:** o início de cada bloco de registro nunca fica antes da 1ª linha (`Math.max(0, k - recuo)` no core; `max(0, k - recuo)` no protótipo Python, onde o índice negativo dava a volta e lia o fim da lista). `Core.formula` não lança mais erro com a ficha irregular; Core e protótipo dão o mesmo número de registros e os mesmos grupos. Testes: `tests/test_f112.py::test_I1_*`.
+- **I-2:** **não corrigido, limite conhecido.** Não há correção simples e segura: o custo está no `Cont.mais` sobre todas as combinações de rótulo/valor distintos, e mexer nisso muda a escolha do identificador. Registrado no POP (D-150). Na tela, o arquivo grande usa a amostra de 5.001 linhas.
