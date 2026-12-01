@@ -143,3 +143,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_v2_e3.py` 23/23 (CA-320 a 327 + relatório em ficha); 4 testes da grade 9a ajustados à tela nova. Suíte 577 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
 - Revisão `docs/04_seguranca/revisao-f97.md`: 0 Crítico/Alto, 1 Médio (M-7: ficha muito grande trava a aba) e 2 Baixos (B-15, B-16) → F-109.
 - Fica para a E4 (F-98): registro inteiro com lupa, vários arquivos, consistência, "Editar" da Config com a tela nova.
+
+## Pendências da revisão da tela de colunas nova (F-109, 01/12/2026) — publicada no `main`
+- M-7: jeito ficha com teto de 150 mil linhas e aviso (a aba não trava; formato não fica gravado; "Esquecer" sai do laço). B-15/B-16: a memória confere o arquivo inteiro antes de guardar palavra; cabeçalho escolhido à mão não ensina. Notas: aviso de campo que só aparece depois da linha 5001; nome do relatório até 200 caracteres.
+- 2ª rodada (revisão `docs/04_seguranca/revisao-f109.md`, 0 Crítico/Alto): M-8 (a correção varria o arquivo a cada resposta: 25 MB = 18 s) → uma varredura por arquivo; B-17 memória só aprende depois de a importação ser aceita; B-18 nome cortado em 200; no jeito ficha a memória separa rótulo de valor e volta a aprender os rótulos, sem guardar nome de pessoa. ⚖️ D-131 a D-136 no POP.
+- Testes: `tests/test_f109.py` 15/15. Suíte 592 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Próximo: F-98 (V2 E4: registro inteiro, lupa, vários arquivos, consistência).
