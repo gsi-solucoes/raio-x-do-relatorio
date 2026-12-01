@@ -99,9 +99,16 @@ def test_B9_salvar_com_sucesso_troca_e_devolve_o_uso():
 
 
 # ---------------- M-6 e B-8 (navegador) ----------------
+# F-99 (V2 E5, D-153/D-154): o cliente agora é explícito (abas). "Mudar de cliente" = abrir a aba dele (ou criá-lo);
+# apagar e substituir valem para o cliente aberto e levam as sobras de memória de nomes antigos; os outros clientes ficam.
+from test_v2_e5 import novo_cliente, ir_para, nomes_das_abas  # noqa: E402
+
+
 def muda_cliente(pg, nome):
-    abrir_config(pg)
-    c = pg.locator('#cfgCliente'); c.fill(nome); c.dispatch_event('change'); pg.wait_for_timeout(500)
+    if nome in nomes_das_abas(pg):
+        ir_para(pg, nome)
+    else:
+        novo_cliente(pg, nome)
 
 
 def linhas_memoria(pg):
@@ -120,19 +127,21 @@ def nr(pg):
     return pg.evaluate("Core.cerebro.regrasCriadas(Core.memoria.uso()).length")
 
 
-def test_M6_apagar_todos_os_dados_limpa_a_memoria_de_todos_os_clientes(pg):
+def test_M6_apagar_todos_os_dados_limpa_a_memoria_do_cliente_aberto_e_nao_a_dos_outros(pg):
     carregar(pg, "vendas.csv")
     aprende_cliente(pg, "Alfa")
     aprende_cliente(pg, "Beta")
     assert linhas_memoria(pg) >= 2
     apagar_tudo(pg)
-    assert linhas_memoria(pg) == 0
+    assert nr(pg) == 0
+    muda_cliente(pg, "Beta")
+    assert nr(pg) == 0
     muda_cliente(pg, "Alfa")
-    assert nr(pg) == 0, "voltar ao nome de um cliente antigo trouxe a memória de volta"
+    assert nr(pg) >= 1, "apagar no Beta levou a memória do Alfa (D-153)"
     assert not pg.erros, pg.erros
 
 
-def test_M6_apagar_o_que_aprendeu_limpa_a_memoria_de_todos_os_clientes(pg):
+def test_M6_apagar_o_que_aprendeu_limpa_a_memoria_do_cliente_aberto_e_nao_a_dos_outros(pg):
     carregar(pg, "vendas.csv")
     aprende_cliente(pg, "Alfa")
     aprende_cliente(pg, "Beta")
@@ -140,19 +149,22 @@ def test_M6_apagar_o_que_aprendeu_limpa_a_memoria_de_todos_os_clientes(pg):
     pg.locator("#apagarAprendeu").click()
     pg.get_by_role("button", name="Apagar", exact=True).click()
     pg.wait_for_timeout(600)
-    assert linhas_memoria(pg) <= 1 and nr(pg) == 0
-    muda_cliente(pg, "Alfa")
     assert nr(pg) == 0
+    muda_cliente(pg, "Alfa")
+    assert nr(pg) >= 1
     assert not pg.erros, pg.erros
 
 
-def test_M6_restaurar_substituir_limpa_a_memoria_dos_outros_clientes(pg):
+def test_M6_restaurar_substituir_troca_so_a_memoria_do_cliente_aberto(pg):
     carregar(pg, "vendas.csv")
     aprende_cliente(pg, "Alfa")
     _, b = backup(pg)
-    aprende_cliente(pg, "Beta")
+    muda_cliente(pg, "Beta")
     restaurar(pg, b)
-    assert linhas_memoria(pg) <= 1, "sobrou linha de outro cliente"
+    assert nr(pg) >= 1, "a memória do backup não veio"
+    assert linhas_memoria(pg) <= 3, "sobrou linha que não é de nenhum cliente (Meu cliente, Alfa e Beta)"
+    muda_cliente(pg, "Alfa")
+    assert nr(pg) >= 1
     assert not pg.erros, pg.erros
 
 

@@ -62,7 +62,7 @@ function validarBackup(b) {
 const NOME_RUIM = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u2069\u061c\ufeff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 /* ---------- V2 E5 (F-99): clientes ou contratos separados (especificação V2.5, CA-340 a CA-342) ----------
    Lista no localStorage 'raiox_clientes' = { v:1, seq, ativo, lista:[{ id, nome, cor, mem }] } (mem = chave da memória do uso).
-   ⚖️ D-150: o cliente 'c1' (o que já existia na v1 ou na V2 sem clientes) continua nas chaves e na loja de sempre (gos_cfg,
+   ⚖️ D-151: o cliente 'c1' (o que já existia na v1 ou na V2 sem clientes) continua nas chaves e na loja de sempre (gos_cfg,
    raiox_*, IndexedDB 'registros', memória no nome da Config de antes); os outros usam as mesmas chaves com '@<id>', a loja
    'regcli' e a memória '\u0001<id>'. A migração não copia nada: só registra o que existe como o cliente 1 (não perde nem
    duplica, e reabrir não refaz). */
@@ -115,7 +115,7 @@ function toast(txt) { const t = $('#toast'); t.textContent = txt; t.style.displa
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtData = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] + m[5] !== '0000' ? ' ' + m[4] + ':' + m[5] : '') : (s || ''); };
 const slug = s => Core.norm(s).replace(/\s+/g, '_').slice(0, 60) || 'Relatorio';   // F-89 (E5 B-3): nome de arquivo com teto, igual para o PDF e o Excel
-const ORG = () => [cfg.area, cfg.cliente === CLI_PADRAO ? '' : cfg.cliente].filter(Boolean).join(' · ');   // ⚖️ D-151: o nome padrão "Meu cliente" não sai no topo, no relatório nem no Excel
+const ORG = () => [cfg.area, cfg.cliente === CLI_PADRAO ? '' : cfg.cliente].filter(Boolean).join(' · ');   // ⚖️ D-152: o nome padrão "Meu cliente" não sai no topo, no relatório nem no Excel
 
 /* ---------- IndexedDB (mesmo banco do uso anterior; 'os' fica intacto, 'registros' é o novo) ---------- */
 const IDB = {
@@ -147,7 +147,7 @@ const IDB = {
 /* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (F-99: a chave é do cliente, não do nome) ---------- */
 const memChave = () => CLI.mem;
 Core.memoria.liga(async uso => { await IDB.memPut(memChave(), uso); setTimeout(renderAprendeu, 0); });   // F-107 (B-9): a memória em uso só troca depois de gravar; por isso a tela redesenha depois
-// ⚖️ D-152 (revê D-119): zera a memória do cliente ATIVO (os outros clientes não mudam) e as sobras que não são de nenhum cliente
+// ⚖️ D-153 (revê D-119): zera a memória do cliente ATIVO (os outros clientes não mudam) e as sobras que não são de nenhum cliente
 // (memórias de nomes digitados na Config antes da E5); grava a nova só para o cliente ativo
 async function zeraMemoria(uso) { await IDB.memDel(memChave()); await IDB.memSobras(); Core.memoria.definir(null); if (uso) await Core.memoria.salvar(uso); }   // F-108 (B-12): vazia já depois do clear; se gravar a do backup falhar, não volta a antiga
 async function carregaMemoria() { try { const m = await IDB.memGet(memChave()); Core.memoria.definir(m && m.uso); } catch (e) { Core.memoria.definir(null); } }
@@ -185,7 +185,7 @@ function perguntar(tit, txt, botoes) {
     // janela modal: o fundo some para leitor de tela e para quem procura botão pelo nome (ex.: "Apagar" da lista de regras x "Apagar" da janela)
     const fundo = ['#painel', '#config', '#relatorio'].map(s => $(s)).filter(Boolean), volta = () => fundo.forEach(f => f.removeAttribute('aria-hidden'));
     botoes.forEach(x => b.append(el('button', { class: x.prim ? 'prim' : '', type: 'button', text: x.t, onclick: () => { volta(); d.close(); ok(x.v); } })));
-    d.oncancel = () => { volta(); ok(null); }; fundo.forEach(f => f.setAttribute('aria-hidden', 'true')); d.showModal();
+    d.oncancel = () => { volta(); ok(null); }; fundo.forEach(f => f.setAttribute('aria-hidden', 'true')); document.body.append(d); d.showModal();   // F-99: a janela aberta fica por último no documento
   });
 }
 /* ---------- V2 E3 (F-97): nova tela de colunas, parte 1 (substitui a 9a; especificação V2.4, CA-320 a CA-327) ----------
@@ -2692,7 +2692,7 @@ function iniciaConfig() {
     const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o uso do cliente “' + CLI.nome + '” e as regras que ele criou. Os registros e os outros clientes continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
     if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
   };
-  // F-99: o campo Cliente da Config é o nome do cliente ativo; mudar aqui renomeia (a memória e os dados ficam, D-153)
+  // F-99: o campo Cliente da Config é o nome do cliente ativo; mudar aqui renomeia (a memória e os dados ficam, D-154)
   $('#cfgCliente').addEventListener('input', () => { const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
   $('#cfgCliente').addEventListener('change', () => { const i = $('#cfgCliente'), e = cliErroNome(cliNome(i.value), CLI); if (e) toast(e + ' O nome continua “' + CLI.nome + '”.'); i.value = CLI.nome; cfg.cliente = CLI.nome; salvaCfg(); topo(); });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
@@ -2703,7 +2703,7 @@ function iniciaConfig() {
 }
 // restaura um backup (já validado) no cliente ATIVO: 'somar' ou 'subst'; quieto = sem aviso no fim (backup de todos)
 async function aplicarBackup(b, r, quieto) {
-    if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); const n = cliNome(cfg.cliente); if (n && !cliErroNome(n, CLI)) CLI.nome = n, cliSalvar(); cfg.cliente = CLI.nome; salvaCfg(); cliRender(); } }   // ⚖️ D-154: o nome do backup vale se nenhum outro cliente o usa
+    if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); const n = cliNome(cfg.cliente); if (n && !cliErroNome(n, CLI)) CLI.nome = n, cliSalvar(); cfg.cliente = CLI.nome; salvaCfg(); cliRender(); } }   // ⚖️ D-155: o nome do backup vale se nenhum outro cliente o usa
     let falhaMem = false;
     if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { falhaMem = true; toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) { try { await Core.memoria.salvar(b.memoria); } catch (e) { falhaMem = true; } }   // E2: substituir troca a memória; somar só preenche se a atual está vazia
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
@@ -2754,7 +2754,7 @@ function cliJanela(tit, txt, okTxt, val, conferir) {
     $('#cliOk').onclick = () => { const n = cliNome(i.value), e = conferir(n); if (e) { er.textContent = e; er.hidden = false; i.focus(); return; } fim(n); };
     $('#cliCancela').onclick = () => fim(null); d.oncancel = () => fim(null);
     i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cliOk').click(); } };
-    d.showModal(); i.focus(); i.select();
+    document.body.append(d); d.showModal(); i.focus(); i.select();   // a janela aberta fica por último no documento (como a de perguntar)
   });
 }
 // tira do aparelho tudo o que é do cliente c (registros, chaves do localStorage, memória)
@@ -2779,7 +2779,7 @@ async function cliRenomear() {
   CLI.nome = n; cliSalvar(); cfg.cliente = n; salvaCfg(); $('#cfgCliente').value = n; topo(); cliRender();
 }
 async function cliApagar() {
-  if (CLIS.lista.length < 2) { toast('É o único cliente. Para limpar os dados dele, use “Apagar todos os dados” na Config.'); return; }   // ⚖️ D-155
+  if (CLIS.lista.length < 2) { toast('É o único cliente. Para limpar os dados dele, use “Apagar todos os dados” na Config.'); return; }   // ⚖️ D-156
   const alvo = CLI;
   const n = await cliJanela('Apagar cliente', 'Isso apaga o cliente “' + alvo.nome + '” e tudo o que é dele neste aparelho (relatórios, configurações, memória). Os outros clientes não mudam. Baixe o backup antes se quiser guardar. Para confirmar, digite o nome do cliente.', 'Apagar', '', x => x === alvo.nome ? '' : 'O nome não confere. Digite “' + alvo.nome + '” para apagar.');
   if (!n || CLIS.lista.indexOf(alvo) < 0) return;
@@ -2814,7 +2814,7 @@ async function cliCarregar() {
   F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
   iniciaCfgCampos(); topo(); cliRender(); render(); renderConfig();
 }
-// backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-154)
+// backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-155)
 async function restaurarTodos(o) {
   const lista = [];
   for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : 'Cliente ' + (lista.length + 1), b }); }
