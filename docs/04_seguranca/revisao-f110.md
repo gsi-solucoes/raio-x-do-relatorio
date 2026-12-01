@@ -57,3 +57,9 @@ Outros pontos conferidos, sem achado:
 2. **B-19, resíduo aceito.** Um valor que aparece igual em 80% ou mais dos registros (por exemplo, um único responsável em quase todas as fichas) ainda vira título de trecho: medido `Tipo (Raimunda Albuquerque)` com 85% e 100%. Está dentro da correção proposta (≥ 80%), e a memória não guarda o nome. Vale registrar na D-144 como risco aceito.
 3. **Integridade, `isosDe`.** Chama `trechoDe(Q, j)` sem `centro`. No jeito coluna com mais de 21 colunas, olha só as colunas 0 a 20 do outro arquivo. Uma data igual depois da coluna 20 não "desempata", e uma data repetida fora da janela pode ser tomada como única. Isso muda só a escolha dos exemplos, não grava nada. Parte da queda de 470 mil para 48 mil conversões vem desse recorte. Sugestão: em `isosDe`, ler a linha inteira (`Q.M.corpo[j]`), já que ela é guardada por registro.
 4. **Integridade, 2º par.** Com a regra nova, um rótulo sem ":" logo depois de um rótulo com ":" de valor vazio (célula vazia não entra em `cel`) vira valor do primeiro. Raro nas fichas reais. Fica registrado junto do resíduo da D-145.
+
+## Correções (F-112)
+
+- **B-20:** o teto de 200 MB soma o tamanho lido (`buf.byteLength`, e de cada entrada do zip), não o `f.size` do zip. A entrada que estoura fica de fora, com o aviso "ficou de fora ... somados". Teste: `tests/test_f112.py::test_B20_*` (teto reduzido no teste; 2 entradas de ~0,5 MB em um zip pequeno).
+- **B-21:** `cabeNoEnvio` deixa passar o arquivo que está sozinho (`n0 === 0`); o teto de 600 mil linhas vale para a soma de vários. Teste: CSV único de 650 mil linhas entra, sem aviso.
+- **B-22:** `mapaIds` escolhe a coluna-identificador olhando só as primeiras `AMOSTRA` linhas de Q; o índice completo é montado só para a coluna escolhida. Chamadas de `Core.t` com 2 arquivos de 30 mil linhas × 30 colunas: 7,99 milhões antes, 6,49 milhões depois (o resto é do cruzamento e da importação).

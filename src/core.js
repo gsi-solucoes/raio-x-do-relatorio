@@ -1037,7 +1037,7 @@ var Core = (function () {
             !ant.some(function (d) { return d.ck === ch && d.val.length; })) recuo++;
         else break;
       }
-      var inicios = idx.map(function (k) { return k - recuo; });
+      var inicios = idx.map(function (k) { return Math.max(0, k - recuo); });   // F-112 (I-1): nunca antes da 1ª linha
       var antes = new Set();
       info.slice(0, inicios[0]).forEach(function (d) { if (d.ck) antes.add(d.ck); });
       var contexto = new Set();

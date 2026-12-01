@@ -258,7 +258,7 @@ def registros(info, ancora):
         ch, q = Counter(d['chave'] for d in ant).most_common(1)[0]
         if ch and q >= 0.95 * n and cont[ch] <= n * 1.05 and ch[0] == 'R' and not any(d['val'] for d in ant if d['chave'] == ch): recuo += 1
         else: break
-    inicios = [k - recuo for k in idx]
+    inicios = [max(0, k - recuo) for k in idx]                       # F-112 (I-1): nunca antes da 1ª linha
     antes = {d['chave'] for d in info[:inicios[0]] if d['chave']}
     contexto = {c for c in antes if cont[c] < n}                      # R11
     blocos = [list(range(a, b)) for a, b in zip(inicios, inicios[1:] + [len(info)])]
