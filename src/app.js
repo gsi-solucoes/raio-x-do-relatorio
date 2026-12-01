@@ -36,8 +36,8 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => ({ n: y.n, t: y.t })) }; } }
-    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }) }; if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }) }; if (x.manual === true) cj[k].manual = true; } }
+    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
       if (!(typeof x.codigo === 'string' || typeof x.codigo === 'number') || String(x.codigo).trim() === '') return null;
@@ -338,6 +338,7 @@ function telaColunas(entrada, edicao) {
   const partes = (Array.isArray(entrada) ? entrada : [entrada]).map((p, k) => Object.assign({ k, segue: -1 }, p));
   return new Promise(ok => {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
+    d.onclose = () => { if (!d.open) f.textContent = ''; };   // F-115: fechada, a tela não guarda a planilha montada (nem os valores do arquivo)
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
     const lideres = partes.filter(P => P.segue < 0), varios = partes.length > 1;
     const abertas = {}, cacheIds = new Map(), cacheEx = new Map(), cacheIso = new Map();
@@ -639,6 +640,12 @@ function telaColunas(entrada, edicao) {
       // planilha montada: as colunas de todos os arquivos, juntas pelo nome (mesmo nome = mesma coluna)
       const plan = [];
       C.forEach(c => { if (c.oculta || c.tirada) return; const k = chaveDe(c); let x = plan.find(y => y.k === k); if (!x) plan.push(x = { k, nome: c.nome, origs: [], cs: [], expl: c.expl }); x.cs.push(c); if (x.origs.indexOf(c.orig) < 0) x.origs.push(c.orig); });
+      { // V2.16 (F-115): a planilha montada já sai na ordem automática (código, datas na ordem natural, resto, mais vazias no fim)
+        const cheio = c => { if (c._chV !== c.val) { const tot = c.parte.M.total; let ch = 0; for (let i = 0; i < tot; i++) if (Core.t(c.val(i))) ch++; c._ch = tot ? ch / tot : 1; c._chV = c.val; } return c._ch; };
+        const ehCod = c => c.parte.M.cols[c.parte.S.idSel] === c;
+        const ix = Core.ordemColunas(plan.map(x => { const c = x.cs[0]; return { n: x.nome, t: x.cs.some(ehCod) ? 'codigo' : TIPO_INT[c.tipo] === 'data' ? 'data' : 'texto', papel: c.papel || null, cheio: cheio(c) }; }));
+        const ord = ix.map(i => plan[i]); plan.length = 0; ord.forEach(x => plan.push(x));
+      }
       const total = partes.reduce((a, P) => a + P.M.total, 0), linhas = [];
       partes.forEach(P => { for (let i = 0; i < P.M.total && linhas.length < 10; i++) linhas.push(plan.map(x => { const c = P.segue < 0 ? x.cs.find(y => y.parte === P) : P.M.cols.find(y => y.lider && x.cs.indexOf(y.lider) >= 0); return c ? c.val(i) : ''; })); });
       f.append(el('section', { 'aria-label': 'Planilha montada' }, el('h4', { text: 'Planilha montada' }),
@@ -853,7 +860,7 @@ async function lerZip(buf, arq) {
 /* ---- conferência da leitura (PDF e, na 7c, OCR): conferir(arquivo, rows, baixas) -> rows editadas ou null ---- */
 function conferir(arquivo, rows, baixas, imgs) {
   return new Promise(ok => {
-    const d = $('#dlgConf'), tb = $('#cfTab'), ba = new Set((baixas || []).map(b => b[0] + ',' + b[1])), nc = rows[0].length, hdr = rows[0].map(Core.t), cel = [];
+    const d = $('#dlgConf'), tw = $('#cfTw'), tb = el('table', { id: 'cfTab' }), ba = new Set((baixas || []).map(b => b[0] + ',' + b[1])), nc = rows[0].length, hdr = rows[0].map(Core.t), cel = [];
     const ci = $('#cfImgs'); ci.textContent = ''; ci.hidden = !(imgs && imgs.length); (imgs || []).forEach(m => ci.append(el('img', { src: m.src, alt: 'Imagem lida: ' + m.nome })));
     $('#cfArq').textContent = 'Arquivo: ' + arquivo + '.'; $('#cfCont').textContent = 'Linhas lidas: ' + (rows.length - 1) + ' · Células marcadas: ' + ba.size;
     const frag = document.createDocumentFragment(), cab = el('tr'), lin = (r, i) => { const tr = el('tr'), v = []; for (let j = 0; j < nc; j++) { const x = el('input', { type: 'text', value: Core.t(r[j]), 'aria-label': i ? 'Linha ' + i + ', ' + (hdr[j] || 'coluna ' + (j + 1)) : 'Cabeçalho, coluna ' + (j + 1) }); if (ba.has(i + ',' + j)) x.setAttribute('data-baixa', 'true'); v.push(x); tr.append(el('td', null, x)); } cel.push(v); return tr; };
@@ -862,8 +869,8 @@ function conferir(arquivo, rows, baixas, imgs) {
     const corpo = el('tbody'), passo = Math.max(100, Math.floor(30000 / Math.max(1, nc))); let prox = 1;
     const mais = () => { const fim = Math.min(rows.length, prox + passo), f = document.createDocumentFragment(); for (; prox < fim; prox++) f.append(lin(rows[prox], prox)); corpo.append(f); bm.hidden = prox >= rows.length; };
     const bm = el('button', { type: 'button', id: 'cfMais', text: 'Mostrar mais linhas', onclick: mais }); frag.append(corpo);
-    tb.textContent = ''; tb.append(frag); tb.parentNode.querySelector('#cfMais') && tb.parentNode.querySelector('#cfMais').remove(); tb.after(bm); mais();
-    let res = null; d.onclose = () => { tb.textContent = ''; ci.textContent = ''; ok(res); };
+    tw.textContent = ''; tw.append(tb); tb.append(frag); tb.after(bm); mais();   // F-115: a tabela só existe com a janela aberta
+    let res = null; d.onclose = () => { tw.textContent = ''; ci.textContent = ''; ok(res); };
     $('#cfOk').onclick = () => { res = rows.map((r, i) => cel[i] ? cel[i].map(x => x.value) : r.slice()); d.close(); }; $('#cfNao').onclick = () => d.close();
     d.showModal();
   });
@@ -1149,8 +1156,9 @@ async function importar(fm, corpo, mf, ext) {
   const comum = n => { for (const k of noArq.keys()) if (mapa.has(chave(n, k))) return true; return false; };
   const mesmoCod = n => (conjs[n].campos.find(y => y.t === 'codigo') || {}).n === cod;
   if (!(conjs[c] && mesmoCod(c) && comum(c))) { const alvo = Object.keys(conjs).find(n => mesmoCod(n) && comum(n)); if (alvo) c = alvo; }
-  const atual = conjs[c] || { campos: [] };
-  [{ n: cod, t: 'codigo' }].concat(campos).forEach(x => { if (!atual.campos.some(y => y.n === x.n)) atual.campos.push({ n: x.n, t: x.t }); });
+  const novoC = !conjs[c], atual = conjs[c] || { campos: [] }, tiradaNoFmt = n => fm.cols.some(y => y.n === n && y.x);   // V2.16: o formato lembrado traz as colunas tiradas e a ordem manual
+  [{ n: cod, t: 'codigo' }].concat(campos).forEach(x => { if (!atual.campos.some(y => y.n === x.n)) atual.campos.push(x.t !== 'codigo' && tiradaNoFmt(x.n) ? { n: x.n, t: x.t, x: 1 } : { n: x.n, t: x.t }); });
+  if (novoC && Array.isArray(fm.ordem) && fm.ordem.length) { const pos = n => { const i = fm.ordem.indexOf(n); return i < 0 ? 1e9 : i; }; atual.campos = atual.campos.map((k, i) => [k, i]).sort((a, b) => pos(a[0].n) - pos(b[0].n) || a[1] - b[1]).map(x => x[0]); atual.manual = true; }
   conjs[c] = atual; salvaConjs();
   const mudou = []; let novos = 0;
   const alt = [], comHist = regs.some(r => r.conjunto === c);   // F-100 (V2.6, ⚖️ D-163): a carga que cria o relatório é a base; registro novo só entra no histórico depois dela
@@ -1159,6 +1167,7 @@ async function importar(fm, corpo, mf, ext) {
     if (!ant) { const o = { conjunto: c, codigo: k, v }; regs.push(o); mapa.set(chave(c, k), o); mudou.push(o); novos++; if (comHist) alt.push([k, null, null, null]); }
     else { const nv = Core.juntar(ant.v, v); if (JSON.stringify(nv) !== JSON.stringify(ant.v)) { for (const f in nv) if (nv[f] !== ant.v[f]) alt.push([k, f, ant.v[f] == null ? '' : ant.v[f], nv[f]]); ant.v = nv; mudou.push(ant); } }
   });
+  ordemAuto(c);   // V2.16: a ordem automática olha os registros já somados
   await IDB.put(mudou);
   return { c, lidos: noArq.size, novos, alt };
 }
@@ -1321,9 +1330,71 @@ function abaHistorico(wb, cs) {
   ls.forEach(l => ws.addRow(l.map(x => cortaCelula(String(x)))));
   ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1 + ls.length, column: HIST_COLS.length } };
 }
+/* ---------- V2.16 (F-115): ordem, nomes e colunas tiradas (por conjunto; espelhados no formato lembrado) ---------- */
+// ordem automática (Core.ordemColunas) enquanto a pessoa não arrumou à mão (⚖️ D-181: a manual vence); cheio = parte dos registros com valor
+function ordemAuto(c) {
+  const cj = conjs[c]; if (!cj || cj.manual || !Array.isArray(cj.campos)) return false;
+  const L = doConj(c), tot = L.length;
+  const info = cj.campos.map(k => { if (k.t === 'codigo' || !tot) return { n: k.n, t: k.t, cheio: 1 }; let ch = 0; for (let i = 0; i < tot; i++) if (L[i].v[k.n]) ch++; return { n: k.n, t: k.t, cheio: ch / tot }; });
+  const novo = Core.ordemColunas(info).map(i => cj.campos[i]);
+  if (novo.every((k, i) => k === cj.campos[i])) return false;
+  cj.campos = novo; salvaConjs(); sincFmt(c); return true;
+}
+// espelha no formato lembrado (raiox_fmt) a ordem manual e as tiradas do conjunto (os nomes já vão pelas colunas)
+function sincFmt(c) {
+  const cj = conjs[c]; if (!cj) return; let mud = false;
+  Object.keys(fmts).forEach(f => {
+    const fm = fmts[f]; if (!fm || fm.conjunto !== c || !Array.isArray(fm.cols)) return; mud = true;
+    if (cj.manual) fm.ordem = cj.campos.map(k => k.n); else delete fm.ordem;
+    fm.cols.forEach(x => { const k = cj.campos.find(y => y.n === x.n); if (k && k.x) x.x = 1; else delete x.x; });
+  });
+  if (mud) store.set('raiox_fmt', fmts);
+}
+const salvaColunas = c => { salvaConjs(); sincFmt(c); render(); renderConfig(); };
+function moverCampo(c, n, d) {   // ◀ ▶: troca com a vizinha que aparece
+  const cj = conjs[c]; if (!cj) return; const a = cj.campos.findIndex(k => k.n === n); if (a < 0) return;
+  let j = a + d; while (j >= 0 && j < cj.campos.length && cj.campos[j].x) j += d;
+  if (j < 0 || j >= cj.campos.length) return;
+  const t = cj.campos[a]; cj.campos[a] = cj.campos[j]; cj.campos[j] = t; cj.manual = true; salvaColunas(c);
+}
+function moverPara(c, de, para) {   // arrastar: a coluna cai no lugar da outra
+  const cj = conjs[c]; if (!cj || de === para) return; const a = cj.campos.findIndex(k => k.n === de); if (a < 0 || !cj.campos.some(k => k.n === para)) return;
+  const [k] = cj.campos.splice(a, 1); let b = cj.campos.findIndex(x => x.n === para); if (b >= a) b++;
+  cj.campos.splice(b, 0, k); cj.manual = true; salvaColunas(c);
+}
+function tirarCampo(c, n) {
+  const k = ((conjs[c] || {}).campos || []).find(x => x.n === n); if (!k || k.t === 'codigo') return;
+  k.x = 1; salvaColunas(c); toast('Coluna “' + n + '” tirada. O dado continua guardado: “Mostrar colunas tiradas” traz de volta.');
+}
+function mostrarTiradas(c) { ((conjs[c] || {}).campos || []).forEach(k => { delete k.x; }); salvaColunas(c); }
+const trocaSeg = (id, de, para) => String(id).split('\u0001').map(x => x === de ? para : x).join('\u0001');
+// nome do campo dentro de uma conta personalizada: entre aspas ou como palavra solta (mesma comparação do Core.compilaFormula)
+const trocaNaFormula = (f, de, para) => f.replace(/["“”]([^"“”]*)["“”]|[\p{L}_][\p{L}\p{N}_]*/gu, (m, q) => Core.norm(q !== undefined ? q : m) === Core.norm(de) ? '"' + para + '"' : m);
+// renomear em "Registros": vale em todo o app (registros, formato lembrado, filtros, painel, relatório, contas e pedidos)
+async function renomearCampo(c, de, para0) {
+  const para = cliNome(para0), cj = conjs[c], k = cj && cj.campos.find(x => x.n === de);
+  if (!k || !para || para === de) { render(); return; }
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. O nome não mudou.'); render(); return; }
+  if (para.length > 200 || NOME_RUIM.test(para) || /["“”]/.test(para)) { toast('Esse nome não serve para coluna (sem aspas e sem caracteres invisíveis). O nome não mudou.'); render(); return; }
+  if (cj.campos.some(x => x !== k && cliIgual(x.n, para))) { toast('Já existe a coluna “' + para + '” neste relatório. O nome não mudou.'); render(); return; }
+  const troca = s => s === de ? para : s, mudou = [];
+  k.n = para;
+  Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
+  regs.forEach(r => { if (r.conjunto !== c || !(de in r.v)) return; const v = nulo(); Object.keys(r.v).forEach(q => { v[q === de ? para : q] = r.v[q]; }); r.v = v; mudou.push(r); });
+  if (F.conjunto === c) ['cd', 'cat', 'tA', 'tB'].forEach(q => { F[q] = troca(F[q]); });
+  if (Array.isArray(acomp[c])) acomp[c] = acomp[c].map(i => trocaSeg(i, de, para));
+  if (layouts[c]) layouts[c].itens.forEach(i => { i.id = trocaSeg(i.id, de, para); });
+  if (relG[c]) relG[c].partes.forEach(p => { p.id = trocaSeg(p.id, de, para); });
+  if (meus[c]) meus[c].forEach(p => { p.campo = p.campo == null ? p.campo : troca(p.campo); p.agrupar = p.agrupar == null ? p.agrupar : troca(p.agrupar); p.filtros.forEach(x => { x.campo = troca(x.campo); }); });
+  if (contas[c]) contas[c].forEach(x => { x.formula = trocaNaFormula(x.formula, de, para); });
+  store.set('raiox_fmt', fmts); salvaAcomp(); salvaLay(); salvaRel(); salvaMeus(); salvaContas(); salvaColunas(c);
+  try { await IDB.put(mudou); } catch (e) { toast('Não consegui gravar o nome novo nos registros guardados (sem espaço no aparelho?).'); }
+}
 
 /* ---------- filtros ---------- */
-const camposDe = (c, t) => ((conjs[c] || {}).campos || []).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
+// V2.16 (F-115): coluna tirada (x: 1) some de todo o app, mas o dado fica (⚖️ D-180); camposVis = as que aparecem, na ordem guardada
+const camposVis = c => ((conjs[c] || {}).campos || []).filter(k => !k.x);
+const camposDe = (c, t) => camposVis(c).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
 const doConj = c => regs.filter(r => r.conjunto === c);
 function campoData(c) { const ds = camposDe(c, 'data'); return (ds.find(x => x.n === F.cd) || ds[0] || {}).n; }
 function filtrar(c, comCat) {
@@ -1343,6 +1414,37 @@ function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.ap
 function tabela(campos, lista, abre) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+}
+// V2.16 (F-115): "Registros" com os títulos que se arrumam: toque no nome = renomear; ◀ ▶ e arrastar = mudar de lugar; × = tirar
+let colEd = null, colArr = null;   // coluna em edição de nome { c, n } e coluna sendo arrastada (só na memória)
+function tabelaReg(c, campos, lista, abre) {
+  const t = tabela(campos, lista, abre), tr = t.querySelector('thead tr'); tr.textContent = '';
+  campos.forEach((k, ix) => tr.append(thReg(c, k, ix, campos.length)));
+  return t;
+}
+function thReg(c, k, ix, n) {
+  const th = el('th', { scope: 'col', class: 'thReg' });
+  if (colEd && colEd.c === c && colEd.n === k.n) {
+    const inp = el('input', { type: 'text', value: k.n, maxlength: '200', 'aria-label': 'Novo nome da coluna ' + k.n }); let feito = false;
+    const fim = ok => { if (feito) return; feito = true; colEd = null; if (ok && inp.value !== k.n) renomearCampo(c, k.n, inp.value); else render(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') { e.preventDefault(); fim(false); } };
+    inp.onblur = () => fim(true); inp.onclick = e => e.stopPropagation();
+    th.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
+    return th;
+  }
+  const bt = (lab, txt, fn, off) => { const b = el('button', { type: 'button', class: 'colBt', 'aria-label': lab, title: lab, text: txt, onclick: e => { e.stopPropagation(); fn(); } }); b.disabled = !!off; return b; };
+  th.append(el('div', { class: 'thLin' }, bt('Mover para a esquerda', '◀', () => moverCampo(c, k.n, -1), ix === 0), el('span', { class: 'thNome', text: k.n }),
+    bt('Mover para a direita', '▶', () => moverCampo(c, k.n, 1), ix === n - 1), k.t === 'codigo' ? null : bt('Tirar coluna', '×', () => tirarCampo(c, k.n))));
+  th.title = 'Toque no nome para renomear. Arraste para mudar de lugar.'; th.tabIndex = 0; th.draggable = true;
+  const edita = () => { colEd = { c, n: k.n }; render(); };
+  th.onclick = e => { if (!e.target.closest('button')) edita(); };
+  th.onkeydown = e => { if ((e.key === 'Enter' || e.key === 'F2') && e.target === th) { e.preventDefault(); edita(); } };
+  th.ondragstart = e => { colArr = { c, n: k.n }; try { e.dataTransfer.setData('text/plain', k.n); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* segue */ } };
+  th.ondragover = e => { if (colArr && colArr.c === c) { e.preventDefault(); th.classList.add('alvo'); } };
+  th.ondragleave = () => th.classList.remove('alvo');
+  th.ondrop = e => { e.preventDefault(); th.classList.remove('alvo'); const a = colArr; colArr = null; if (a && a.c === c && a.n !== k.n) moverPara(c, a.n, k.n); };
+  th.ondragend = () => { colArr = null; };
+  return th;
 }
 // F-89 (E1 M-1, E3 B-2): máximo e mínimo por laço (sem spread: o Safari recusa mais de ~65 mil argumentos) e só com valores finitos
 const maxPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v > m) m = v; } return m; };
@@ -1373,7 +1475,7 @@ function render() {
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
   if (!conjs[F.conjunto]) F.conjunto = cs[0];
-  const c = F.conjunto, camposC = conjs[c].campos;
+  const c = F.conjunto, camposC = camposVis(c);
   fillSel($('#fConj'), cs.map(x => [x, x]), c); $('#lConj').hidden = cs.length < 2;
   const ds = camposDe(c, 'data'), cats = camposDe(c, 'categoria');
   fillSel($('#fCD'), ds.map(x => [x.n, x.n]), F.cd); F.cd = $('#fCD').value; $('#lCD').hidden = ds.length < 2;
@@ -1411,7 +1513,9 @@ function render() {
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
   const campos = camposC, vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-  $('#tabReg').textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); $('#tabReg').append(tabela(campos, vis.slice(0, mostrar), abreR));
+  const tw = $('#tabReg'), sx = tw.scrollLeft; tw.textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); tw.append(tabelaReg(c, campos, vis.slice(0, mostrar), abreR)); tw.scrollLeft = sx;
+  const tir = conjs[c].campos.filter(k => k.x); $('#regTiradas').hidden = !tir.length; $('#regTiradas').textContent = 'Mostrar colunas tiradas (' + tir.length + ')'; $('#regTiradas').title = tir.map(k => k.n).join(', '); $('#regTiradas').onclick = () => mostrarTiradas(c);
+
   $('#maisReg').hidden = vis.length <= mostrar; $('#infoReg').textContent = 'Mostrando ' + Math.min(mostrar, vis.length) + ' de ' + vis.length;
   $('#maisReg').onclick = () => { mostrar += 100; render(); };
   renderHist();
@@ -1499,7 +1603,7 @@ const cartao = (b, ...kids) => {
 
 // catálogo de indicadores possíveis do conjunto: só entram os que dá para calcular (ex() devolve null quando não dá)
 function catalogo(c, soIds) {
-  const todos = doConj(c), campos = (conjs[c] || {}).campos || [], cs = camposDe(c, 'categoria'), ns = camposDe(c, 'numero'), ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao');
+  const todos = doConj(c), campos = camposVis(c), cs = camposDe(c, 'categoria'), ns = camposDe(c, 'numero'), ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao');
   const abrir = (t, l) => abrirJanela(t, l, c), SEP = '\u0001', out = [];
   out.push({ id: 'total', grupo: 'num', nome: 'Total de registros', oque: 'quantos registros há', conta: 'contagem de todos os registros', campos: 'nenhum campo específico, conta os registros',
     ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') : null,
@@ -1948,7 +2052,7 @@ function ctxPedido(c) {
   const L = doConj(c), valores = nulo(), meses = new Set(); let hoje = '';
   camposDe(c, 'categoria').forEach(k => { const s = new Set(); L.forEach(r => { const v = r.v[k.n]; if (v) s.add(v); }); valores[k.n] = [...s].slice(0, 500); });
   camposDe(c, 'data').forEach(k => L.forEach(r => { const v = r.v[k.n]; if (v) { if (v.slice(0, 10) > hoje) hoje = v.slice(0, 10); meses.add(v.slice(0, 7)); } }));   // "hoje" = maior data dos registros, nunca o relógio
-  return { campos: ((conjs[c] || {}).campos || []).map(k => ({ n: k.n, t: k.t })), valores, hoje: hoje || null, meses: [...meses], sin: sinMap() };
+  return { campos: camposVis(c).map(k => ({ n: k.n, t: k.t })), valores, hoje: hoje || null, meses: [...meses], sin: sinMap() };
 }
 const achaConj = nome => { if (conjs[nome]) return nome; const n = Core.norm(nome || ''); return Object.keys(conjs).find(k => Core.norm(k) === n) || F.conjunto; };
 function entenderPed(frase, c) {
@@ -2105,7 +2209,7 @@ function abrirPedido(frase, c) {
 
 /* Config → Sinônimos (raiox_sin): apelido -> medida ou campo do conjunto atual */
 function renderSin() {
-  const c = F.conjunto, sel = $('#sinSig'), campos = ((conjs[c] || {}).campos || []).filter(k => k.t !== 'codigo' && k.t !== 'ignorar');
+  const c = F.conjunto, sel = $('#sinSig'), campos = camposVis(c).filter(k => k.t !== 'codigo' && k.t !== 'ignorar');
   const ops = Object.keys(MED_SIN).map(m => [MED_SIN[m], MED_SIN[m]]).concat(campos.map(k => [k.n, k.n])), chave = JSON.stringify(ops);
   if (sel.dataset.ops !== chave) { sel.dataset.ops = chave; fillSel(sel, ops, sel.value); }
   const l = $('#listaSin'); l.textContent = ''; const m = sinMap(), ks = Object.keys(m);
@@ -2142,7 +2246,7 @@ function salvarConta() {
 /* ---------- janelas flutuantes ---------- */
 let nJan = 0;
 function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro só (F-100: botão Exibir histórico)
-  const campos = conjs[c].campos, cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
+  const campos = camposVis(c), cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
   const filtrada = (exc) => lista.filter(r => cats.every(k => k === exc || !sel[k.n] || !sel[k.n].size || sel[k.n].has(r.v[k.n])));
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' }), info = el('p', { class: 'muted' });
   const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (70 + (nJan % 8) * 28) + 'px'; nJan++;
@@ -2476,7 +2580,7 @@ async function gerarExcel() {
   const msg = $('#xMsg');
   if (!window.ExcelJS) { msg.textContent = 'O gerador de Excel não carregou. Recarregue a página.'; return; }
   const cs = Object.keys(conjs).filter(c => doConj(c).length), fm = $('#xFmt').value, data = hojeISO(), comHist = $('#xHist').checked;   // F-100: aba Histórico só marcada (⚖️ D-164)
-  const grupos = cs.map(c => ({ c, campos: conjs[c].campos, lista: filtrar(c) }));
+  const grupos = cs.map(c => ({ c, campos: camposVis(c), lista: filtrar(c) }));
   msg.textContent = 'Gerando…';
   try {
     const novo = () => { const wb = new ExcelJS.Workbook(); wb.creator = 'Raio X do Relatório'; wb.title = 'Raio X do Relatório' + (ORG() ? ' · ' + ORG() : ''); wb.created = new Date(); return wb; };
@@ -2564,7 +2668,7 @@ const tiraH3 = card => { const h = card.querySelector('h3'); if (h) h.remove(); 
 
 // todas as partes que o relatório tem hoje (ordem padrão da 9c.3); cada uma: { id, tit, frase, desenha(ctx) }
 function relDefs(c, L) {
-  const ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao'), ns = camposDe(c, 'numero'), gs = (conjs[c].campos || []).filter(k => k.t === 'categoria'), cd = campoData(c), sit = ss[0] && ss[0].n;
+  const ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao'), ns = camposDe(c, 'numero'), gs = camposVis(c).filter(k => k.t === 'categoria'), cd = campoData(c), sit = ss[0] && ss[0].n;
   const h0 = new Date(), hoje0 = new Date(h0.getFullYear(), h0.getMonth(), h0.getDate()).getTime(), agora = Date.now(), abre = (t, l) => abrirJanela(t, l, c);
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
@@ -2686,7 +2790,7 @@ function relDefs(c, L) {
   } });
   defs.push({ id: 'reg', tit: 'Registros', frase: 'A lista dos registros considerados.', desenha: () => {
     const vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-    return [el('div', { class: 'tw' }, tabela(conjs[c].campos, vis.slice(0, 100))), el('p', { class: 'muted', text: L.length > 100 ? 'Mostrando 100 de ' + fmtI(L.length) + ' registros. No Excel vão todos.' : 'Mostrando os ' + fmtI(L.length) + ' registros.' })];
+    return [el('div', { class: 'tw' }, tabela(camposVis(c), vis.slice(0, 100))), el('p', { class: 'muted', text: L.length > 100 ? 'Mostrando 100 de ' + fmtI(L.length) + ' registros. No Excel vão todos.' : 'Mostrando os ' + fmtI(L.length) + ' registros.' })];
   } });
   return defs;
 }
@@ -2698,7 +2802,7 @@ function relAchados(c, L) {
   if (tx && L.length > 1) pares = Core.repetidos(base, r => r.v[tx.n] || '', Core.lerSinonimos(cfg.sinonimos)).slice(0, 100);
   const parIx = []; { const vistos = new Set(); pares.forEach(p => [p[0], p[1]].forEach(i => { if (!vistos.has(i)) { vistos.add(i); parIx.push(i); } })); }
   const par = ds.length >= 2 ? parTempo(ds) : null;
-  const res = Core.achadosDe({ regs: L, campos: conjs[c].campos || [], cd, sit, aberto: r => emAberto(r, sit), hoje: hojeISO(), hojeMs, par, pares: pares.length, parIx, fmtN, fmtP });
+  const res = Core.achadosDe({ regs: L, campos: camposVis(c), cd, sit, aberto: r => emAberto(r, sit), hoje: hojeISO(), hojeMs, par, pares: pares.length, parIx, fmtN, fmtP });
   return res.map(a => { const ix = a.ix, base2 = a.regra === 'A9' ? base : L; return { regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, get codigos() { return ix.map(i => base2[i].codigo); }, get lista() { return ix.map(i => base2[i]); } }; });
 }
 window.__achados = nome => { const c = achaConj(nome); if (!c || !conjs[c]) return []; return JSON.parse(JSON.stringify(relAchados(c, filtrar(c)).map(a => ({ regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, codigos: a.codigos })))); };
@@ -2800,7 +2904,10 @@ async function editarFormato(k) {
   const rs = await telaColunas([{ arquivo: fm.conjunto, rows, hi0: 0, nome: fm.conjunto, m0: null }], fm), r = rs && rs[0];
   if (!r) return;
   fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
-  if (conjs[fm.conjunto]) { conjs[fm.conjunto].campos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })); salvaConjs(); }
+  // V2.16: a ordem guardada continua e as colunas tiradas voltam (Config → Editar é um dos caminhos de volta, ⚖️ D-180)
+  const cj = conjs[fm.conjunto];
+  if (cj) { const novos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })), pos = k => { const i = cj.campos.findIndex(y => y.n === k.n); return i < 0 ? 1e9 : i; };
+    cj.campos = novos.map((k, i) => [k, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(x => x[0]); salvaConjs(); ordemAuto(fm.conjunto); sincFmt(fm.conjunto); }
   renderConfig(); render(); toast('Formato atualizado.');
 }
 // Config → "O que o Raio X aprendeu": contagem, "Regras que aprendi" (frase, provisória/firme, acertos, Apagar). Frase e rótulos entram sempre como texto.
@@ -2997,6 +3104,7 @@ async function cliCarregar() {
   try { regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
   regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
   hist = []; try { hist = await IDB.histAll(); } catch (e) { toast('Não consegui abrir o histórico de alterações deste cliente.'); }   // F-100
+  Object.keys(conjs).forEach(ordemAuto);   // V2.16: dados de antes também ganham a ordem automática (a manual fica)
   await carregaMemoria();
   F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
   iniciaCfgCampos(); topo(); cliRender(); render(); renderConfig();

@@ -2213,8 +2213,24 @@ var Core = (function () {
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
     return { pensar: pensar, guardar: guardar, aprender: aprender, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
       vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
-      livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; } };
+      livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; },
+      // V2.16 (F-115): papel de uma data pelo nome da coluna (raízes do livro) e a posição dele na ordem natural do tempo
+      papelDoNome: function (nome) { if (!livro()) return null; var ts = tokens(nome); for (var i = 0; i < ts.length; i++) { var r = raizDe(ts[i]); if (r) return r[1]; } return null; },
+      ordemDoPapel: function (p) { var lv = livro(); return lv && p != null && lv.ORDEM.has(p) ? lv.ORDEM.get(p) : 999; } };
   })();
+
+  /* ===== V2.16 (F-115): ORDEM AUTOMÁTICA DAS COLUNAS. cols = [{ n, t, papel?, cheio (0..1 preenchido) }]; devolve os índices na ordem:
+     1º o código; depois as datas (abertura/pedido primeiro, as outras na ordem natural do tempo, as sem papel conhecido no fim delas);
+     depois o resto na ordem do arquivo; por último as mais vazias (⚖️ D-182: mais de 50% sem valor), da mais cheia para a mais vazia. ===== */
+  function ordemColunas(cols) {
+    var info = (cols || []).map(function (k, i) {
+      var cheio = typeof k.cheio === 'number' && isFinite(k.cheio) ? k.cheio : 1, cod = k.t === 'codigo', vazia = !cod && cheio < 0.5;
+      var data = k.t === 'data', papel = data ? (k.papel || cerebro.papelDoNome(k.n)) : null;
+      return { i: i, g: cod ? 0 : vazia ? 3 : data ? 1 : 2, r: data ? cerebro.ordemDoPapel(papel) : 0, cheio: cheio };
+    });
+    info.sort(function (a, b) { return a.g - b.g || (a.g === 1 ? a.r - b.r : 0) || (a.g === 3 ? b.cheio - a.cheio : 0) || a.i - b.i; });
+    return info.map(function (x) { return x.i; });
+  }
 
   /* ===== V2 (F-96, E2): MEMÓRIA DO USO no aparelho. Um objeto só (o `uso` do cérebro). Quem guarda no IndexedDB, por cliente, é o app
      (liga() recebe a função que grava); no Node e nos testes de núcleo fica só em memória. Nada sai do aparelho. ===== */
@@ -2234,6 +2250,6 @@ var Core = (function () {
   return { entender: entender, decode: decode, parseCSV: parseCSV, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro, memoria: memoria };
+    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
