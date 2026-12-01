@@ -89,3 +89,15 @@
 ## Dublês (Método 1.8)
 
 Não se aplica: o projeto não tem dublês, serviço externo, IA paga nem Secret (regra do projeto, 25/11/2026). Dados de teste só fictícios.
+
+## Correções (F-113)
+
+Todas com teste que falhava antes (`tests/test_f113.py`, 10 testes).
+- **M-10:** `carregar` liga a trava `lendo` (seletor e abas desativados; `cliTrocar` recusa com aviso) e guarda o cliente do início; se `CLI` mudar antes de gravar, descarta com aviso e nada é gravado (D-158).
+- **B-24:** nome de reserva calculado depois, evitando clientes do aparelho e nomes do próprio backup (D-159).
+- **B-25:** `cliCarregar` limpa `#status` (D-159).
+- **B-26:** `cliApagar` chama `IDB.memSobras()` depois de tirar o cliente da lista (D-159).
+- **B-27:** `Object.assign({}, x, { cli: c.id })` (D-159).
+- **B-28:** botão "Apagar tudo do aparelho" com confirmação digitada (D-160).
+- **B-29:** `cliCria` pula números ocupados (`cliOcupado`) e `cliListaLimpa` recusa `mem` repetida (D-161).
+- **B-30:** cópia da v1 compactada (`index_v1.html.gz`); `test_v2_e5` descompacta e continua provando a migração (D-162).
