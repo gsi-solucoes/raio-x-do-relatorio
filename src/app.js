@@ -151,7 +151,7 @@ const TIPOS4 = [['numero', 'Número'], ['data', 'Data'], ['categoria', 'Grupo'],
 function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
   return new Promise(ok => {
     const d = $('#dlgCol'), f = $('#fCol'); let hi = hi0, escolhendo = false, ini = null;
-    const nomeRel = el('input', { type: 'text', id: 'colRel', value: nome || arquivo.replace(/\.[^.]+$/, '') });
+    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: nome || arquivo.replace(/\.[^.]+$/, '') });
     const monta = () => {
       f.textContent = '';
       const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
@@ -319,9 +319,10 @@ function respostasDaTela(cols) {
   });
   return por;
 }
-async function aprenderDaTela(cols, arquivo) {
+// F-109 (B-15, B-16): `linhas` = o arquivo inteiro sem a linha do cabeçalho: palavra que aparece em qualquer célula nunca vai para a memória
+async function aprenderDaTela(cols, arquivo, linhas) {
   const por = respostasDaTela(cols); if (!por.size) return;
-  try { let u = Core.memoria.uso(); por.forEach((rs, mp) => { u = Core.cerebro.aprender(u, mp, rs, arquivo); }); await Core.memoria.salvar(u); }
+  try { let u = Core.memoria.uso(); por.forEach((rs, mp) => { u = Core.cerebro.aprender(u, mp, rs, arquivo, linhas); }); await Core.memoria.salvar(u); }
   catch (e) { toast('Não consegui guardar o que aprendi com as suas respostas.'); }
 }
 function telaColunas(arquivo, rows, hi0, nome, m0) {
@@ -329,7 +330,7 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
     const S = { hi: hi0, modo: jeitoDeMontar(rows, hi0, m0), escolhendo: false, vazAberta: false, idSel: -1, sitSel: -1 };
-    const nomeRel = el('input', { type: 'text', id: 'colRel', value: nome || arquivo.replace(/\.[^.]+$/, '') });
+    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: nome || arquivo.replace(/\.[^.]+$/, '') });
     nomeRel.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Enter não fecha a janela sem resposta
     let M;
     const reinicia = () => {
@@ -458,7 +459,7 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
               return S.modo === 'formula' ? { n, t, g: c.g || '' } : { n, t };
             });
             d.close();
-            await aprenderDaTela(C, arquivo);
+            if (S.hi === hi0 || S.modo === 'formula') await aprenderDaTela(C, arquivo, rows.filter((r, i) => i !== hi0 && i !== S.hi));   // B-16: cabeçalho escolhido à mão (linha de dados) não ensina a memória
             ok(S.modo === 'formula' ? { conjunto: Core.t(nomeRel.value) || 'Relatório', cols: cols.filter(x => x.g), modo: 'formula' } : { conjunto: Core.t(nomeRel.value) || 'Relatório', cols, hi: S.hi, branco: M.branco });
           } }),
           el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
@@ -742,7 +743,9 @@ async function lerImagens(fila) {   // R-133: mesmo cabeçalho = uma janela; dev
   for (const g of gr.values()) { const rows = await conferir(g.nomes.join(', '), g.rows, g.baixas, g.imgs); if (!rows) continue; const r = await processar(g.nomes.join(', '), semExt(g.nomes[0]), rows); if (r) res.push(r); }
   return res;
 }
+const TETO_LINHAS_FICHA = 150000;   // F-109 (M-7): a fórmula roda no arquivo inteiro na thread principal (300 mil linhas = 15 s e ~500 MB); acima disso, aviso em vez de travar
 const AMOSTRA = 5001;   // F-97: linhas que a tela de colunas manda à fórmula (100 mil linhas levam ~2 s); a importação no jeito "formula" lê tudo
+const avisoGrande = (arq, n) => arq + ': arquivo grande demais para o jeito ficha (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_LINHAS_FICHA.toLocaleString('pt-BR') + ').';
 async function processar(arq, nome, rows) {
   const hi = Core.acharCabecalho(rows), sig = hi >= 0 ? Core.assinatura(rows[hi].map(Core.t)) : '';
   let fm = sig ? fmts[sig] : null, m = null;
@@ -754,11 +757,21 @@ async function processar(arq, nome, rows) {
     fm = sigF ? fmts[sigF] : null;
     if (!fm) {
       const r = await telaColunas(arq, rows, hi, nome, m); if (!r) return null;
+      if (r.modo === 'formula' && rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length)); return null; }   // F-109 (M-7): antes de gravar o formato, para não repetir
       fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
       fmts[r.modo === 'formula' || hi < 0 ? sigF : sig] = fm; store.set('raiox_fmt', fmts);
     }
   }
-  if (fm.modo === 'formula') { if (!m || rows.length > AMOSTRA) { try { m = Core.formula(rows, arq); } catch (e) { m = null; } } return m ? await importar(fm, null, m) : null; }
+  if (fm.modo === 'formula') {
+    if (rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length) + ' Se o formato lembrado atrapalha, toque em Esquecer nele, em Configurações.'); return null; }
+    if (!m || rows.length > AMOSTRA) { try { m = Core.formula(rows, arq); } catch (e) { m = null; } }
+    if (!m) return null;
+    if (rows.length > AMOSTRA) {   // nota da revisão F-97: grupo que só aparece depois da amostra da tela não tem coluna no formato e sairia calado
+      const tem = new Set(fm.cols.map(x => x.g)), novos = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length && !tem.has(g.nome)).length;
+      if (novos) toast(novos + (novos === 1 ? ' campo só aparece' : ' campos só aparecem') + ' depois da linha ' + AMOSTRA + ' de ' + arq + ' e ficou de fora. Para incluir, toque em Esquecer no formato, em Configurações.');
+    }
+    return await importar(fm, null, m);
+  }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
   return await importar(fm, corpo);

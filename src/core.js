@@ -1903,6 +1903,22 @@ var Core = (function () {
           F.tokens(x).forEach(function (tk) { v.delete(tk); });
         }
       });
+      // F-109 (B-15, B-16): o arquivo INTEIRO (linhas passadas só pelo app, ao Confirmar): palavra que aparece em qualquer célula sai também
+      var L = mapa.linhas_do_arquivo;
+      if (Array.isArray(L)) {
+        for (var a = 0; a < L.length && v.size; a++) {
+          var ln = L[a];
+          if (!Array.isArray(ln)) continue;
+          for (var b = 0; b < ln.length && v.size; b++) {
+            var y = ln[b];
+            if (y == null || typeof y === 'object') continue;
+            y = String(y);
+            if (vistos.has(y) || !TEM_LETRA.test(y)) continue;
+            if (vistos.size < 200000) vistos.add(y);
+            F.tokens(y).forEach(function (tk) { v.delete(tk); });
+          }
+        }
+      }
       return v;
     }
     // pista que pode ir para a memória: rot:/viz: só com palavra do vocabulário; raiz:/vizraiz: são raízes do livro
@@ -2082,16 +2098,16 @@ var Core = (function () {
     }
     // Core.cerebro.aprender(uso, mapa, respostas, arquivo) -> uso NOVO (o de entrada não muda).
     // respostas = [{parte, grupo, conceito, origem: 'pessoa'|'app', antes?}]; 'pessoa' = confirmou ou corrigiu (firme), 'app' = concluiu sozinho (provisório).
-    function aprender(uso, mapa, respostas, arquivo) {
+    function aprender(uso, mapa, respostas, arquivo, linhas) {   // linhas (F-109, opcional): todas as linhas do arquivo, para o filtro de palavra de célula
       var u = usoLimpo(uso);
       if (!livro() || !ehObj(mapa) || !Array.isArray(mapa.grupos) || !Array.isArray(respostas)) return u;
-      var cs = pensar(mapa, { uso: u }), vocab = vocabularioGuardavel(mapa, true), marca = marcaDe(arquivo);
+      var cs = pensar(mapa, { uso: u }), mapaV = Array.isArray(linhas) ? Object.assign({}, mapa, { linhas_do_arquivo: linhas }) : mapa, vocab = vocabularioGuardavel(mapaV, true), marca = marcaDe(arquivo);
       respostas.slice(0, 500).forEach(function (r) {
         if (!ehObj(r) || (r.parte !== 'tipo' && r.parte !== 'data') || (r.origem !== 'pessoa' && r.origem !== 'app')) return;
         var conhecidos = conhecidosDe(r.parte), conc = cs.filter(function (c) { return c.parte === r.parte && c.grupo === r.grupo; })[0];
         if (!conc || conhecidos.indexOf(r.conceito) < 0) return;
         var pessoa = r.origem === 'pessoa', antes = typeof r.antes === 'string' && conhecidos.indexOf(r.antes) >= 0 ? r.antes : conc.conceito;
-        u = guardarUso(u, { parte: r.parte, conceito: antes, sinais: conc.sinais }, r.conceito, pessoa, mapa, true, PASSO_USO);
+        u = guardarUso(u, { parte: r.parte, conceito: antes, sinais: conc.sinais }, r.conceito, pessoa, mapaV, true, PASSO_USO);
         u.respostas = (u.respostas || 0) + 1;
         if (pessoa) aprendeRegra(u, r.parte, conc.sinais, r, marca, vocab);
       });
