@@ -91,8 +91,9 @@ FALHA = "() => { IDB.memPut = () => Promise.reject(new Error('sem espaço')); }"
 
 
 def _backup_com_memoria(pg):
-    carregar(pg, "vendas.csv")
+    # F-99: "Alfa" agora é um cliente novo (vazio); os registros entram depois, no próprio Alfa
     aprende_cliente(pg, "Alfa")
+    carregar(pg, "vendas.csv")
     _, b = backup(pg)
     return b
 

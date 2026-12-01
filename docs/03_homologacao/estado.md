@@ -170,3 +170,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - B-20 teto de 200 MB conta o que o zip vira; B-21 arquivo sozinho com mais de 600 mil linhas entra (o teto de linhas é da soma); B-22 `mapaIds` escolhe o identificador pela amostra; I-1 ficha irregular não derruba a fórmula (mesma correção no protótipo); I-2 (3.000 × 1.000 células distintas, ~86 s) fica como limite conhecido. B-23 da revisão: arquivo sozinho tem teto de 1 milhão de linhas, com aviso. ⚖️ D-148 a D-150 no POP.
 - Testes: `tests/test_f112.py` 7/7. Suíte do Construtor 647 verdes (só os de tempo e de porta conhecidos).
 - Revisão `docs/04_seguranca/revisao-f112.md`: 0 Crítico/Alto/Médio; o único Baixo (B-23) corrigido na hora.
+
+## V2 etapa E5: clientes separados (F-99, 01/12/2026) — publicada no `main`
+- Seletor "Cliente ▾" com abas de cor própria; novo, renomear e apagar cliente (pede o nome digitado); cada cliente com registros, formatos, Config, sinônimos e memória próprios; backup de um cliente e "Baixar backup de todos". Migração da v1 e da V2 sem clientes: nada é copiado, o que existe vira o cliente 1, sem perder nem duplicar. ⚖️ D-151 a D-157 no POP (revêem D-113, D-119, D-120).
+- Testes: `tests/test_v2_e5.py` 17/17 (CA-340 a 342, com o app v1 congelado em `tests/congelado/`); `tests/test_f99.py`; ajustados `test_etapa1.backup` (botão exato), `test_f107` M-6/B-8 e `test_f108` B-12 ao modelo de clientes. Suíte 675 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão (`docs/04_seguranca/revisao-f99.md`, entra com a F-113): 0 Crítico/Alto; 1 Médio (M-10: arquivo cai no cliente errado se trocar de cliente durante a leitura) e 7 Baixos (B-24 a B-30) → F-113.

@@ -45,7 +45,7 @@ def carregar(page, *arquivos):
 def backup(page):
     abrir_config(page)
     with page.expect_download() as d:
-        page.get_by_role("button", name="Baixar backup").click()
+        page.get_by_role("button", name="Baixar backup", exact=True).click()
     caminho = d.value.path()
     return d.value.suggested_filename, open(caminho, encoding="utf-8").read()
 
