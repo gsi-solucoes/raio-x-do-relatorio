@@ -1562,6 +1562,8 @@ var Core = (function () {
       var nomeDe = new Map(); ordem.forEach(function (key) { nomeDe.set(key, grupos.get(key).nome); });
       base.como = aa.como; base.recuo = recuo; base.registros = total; base.datas = notasDatas; base.sem_id = semId; base.totais = totais;
       base.notas = rg.notas.length; base.colunas_sujeira = colSuj;
+      // F-98 (E4, registro inteiro): primeira e última linha (0 = 1ª linha do arquivo) do trecho de cada registro, para a miniatura
+      base.linhas_do_registro = blocos.map(function (b) { return b.length ? [info[b[0]].i, info[b[b.length - 1]].i] : null; });
       // F-104 (M-1): linha sem protótipo, para uma coluna chamada __proto__ (ou constructor) ser coluna comum
       base.tabela = tabela.map(function (lin) { var o = Object.create(null); lin.forEach(function (v, key) { o[key === '__sem_id__' ? key : nomeDe.get(key)] = v; }); return o; });
       base.grupos = gl.map(function (g) {

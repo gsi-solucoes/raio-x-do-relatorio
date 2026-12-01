@@ -528,6 +528,7 @@ def montar(linhas, caminho):
         gl = next((info[k]['gov']['i'] for k in b if info[k].get('gov') and len(info[k]['gov']['rot']) >= 2), None)
         gov_reg.append(gl)
     base.update(blocos=blocos, gov_reg=gov_reg)
+    base['linhas_do_registro'] = [[info[b[0]]['i'], info[b[-1]]['i']] if b else None for b in blocos]   # F-98: trecho de cada registro
     base.update(como=como, recuo=recuo, registros=total, grupos=[grupos[e] for e in ordem], tabela=tabela, ordem=ordem,
                 datas=notas_datas, sem_id=sem_id, totais=totais, notas=len(notas), colunas_sujeira=col_suj, grupos_por_end=grupos)
     return base

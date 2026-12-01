@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aZpWnSZ2Q2oc9wRSW1IphEP72RnxGZhzPsddDolL0CU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ujYlIRk/4dDuhw1FF3QzTduBTCCNtsfgwrDEQPqeKl0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -59,6 +59,8 @@ th{position:sticky;top:0;background:var(--panel);font-size:12px;text-transform:u
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(760px,96vw);width:100%}
 dialog::backdrop{background:#0008}
 /* F-97: tela de colunas (E3) */
+
+.mini{border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden;max-width:100%}.miniBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px}.miniBar button{min-height:32px;padding:0 8px}.miniVista{position:relative;overflow:hidden;height:120px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:#fff}.miniFolha{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;padding:4px;color:#111}.miniFolha table{border-collapse:collapse;font-size:13px;margin:0}.miniFolha td,.miniFolha th{border:1px solid #ccc;padding:2px 6px;white-space:nowrap;color:#111;text-transform:none}.miniFolha th{background:#eef0f6;font-weight:600}.miniFolha th[data-rot]::before{content:attr(data-rot)}.miniFolha mark{background:#ffe066;color:#111;outline:2px solid #d97706}.miniFolha .igual,.miniFolha mark.igual{background:#b7ebc0}.miniArq{font-weight:600;margin:6px 0 2px}.miniFalta{color:#92400e;margin:2px 0}.np{border-left:4px solid var(--accent);padding:4px 10px;margin:6px 0}.npLista{max-height:30vh;overflow:auto}.np label.chk{display:block;margin:2px 0}.consist{border-left:4px solid #2563eb;padding:2px 10px;margin:6px 0}
 #dlgCol{max-width:min(1000px,96vw)}#dlgCol h4{margin:14px 0 6px}#colPlan th{white-space:nowrap;text-transform:none}.tirar{min-width:26px;min-height:26px;width:26px;height:26px;padding:0;margin-left:6px;border-radius:50%;line-height:1;vertical-align:middle}.tirar::after{content:'\00d7'}
 .colLista ul,.colTir ul{list-style:none;padding:0;margin:0}.colItem{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}.colItem.tirada{opacity:.6}.colItem p{margin:4px 0}.perg .opc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.perg button[aria-pressed=true]{outline:2px solid var(--accent)}.pend{border-left:4px solid #d97706;padding:4px 10px;margin:6px 0}.colVaz label.chk{display:block;margin:4px 14px}
 #cfTab input{width:100%;min-width:70px;box-sizing:border-box;font:inherit;padding:3px 5px}
@@ -1812,6 +1814,8 @@ var Core = (function () {
       var nomeDe = new Map(); ordem.forEach(function (key) { nomeDe.set(key, grupos.get(key).nome); });
       base.como = aa.como; base.recuo = recuo; base.registros = total; base.datas = notasDatas; base.sem_id = semId; base.totais = totais;
       base.notas = rg.notas.length; base.colunas_sujeira = colSuj;
+      // F-98 (E4, registro inteiro): primeira e última linha (0 = 1ª linha do arquivo) do trecho de cada registro, para a miniatura
+      base.linhas_do_registro = blocos.map(function (b) { return b.length ? [info[b[0]].i, info[b[b.length - 1]].i] : null; });
       // F-104 (M-1): linha sem protótipo, para uma coluna chamada __proto__ (ou constructor) ser coluna comum
       base.tabela = tabela.map(function (lin) { var o = Object.create(null); lin.forEach(function (v, key) { o[key === '__sem_id__' ? key : nomeDe.get(key)] = v; }); return o; });
       base.grupos = gl.map(function (g) {
@@ -2438,7 +2442,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "8e59b322f9";
+const VERSAO = "6c6eaf11e3";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2585,65 +2589,6 @@ function perguntar(tit, txt, botoes) {
     d.oncancel = () => { volta(); ok(null); }; fundo.forEach(f => f.setAttribute('aria-hidden', 'true')); d.showModal();
   });
 }
-// F-97: desde a E3 esta grade só serve a Config → Formatos lembrados → Editar (⚖️ D-125); arquivo novo abre telaColunas (abaixo).
-// tela "Esta coluna é o quê?" em prévia (F-80): colunas lado a lado, primeiras linhas reais; Aparece? / Nome / Tipo no topo de cada coluna; duas perguntas embaixo.
-// rows = linhas do arquivo (com ou sem cabeçalho); hi = linha de títulos escolhida (-1 = o arquivo não tem títulos). Devolve { conjunto, cols, hi } ou null.
-const TIPOS4 = [['numero', 'Número'], ['data', 'Data'], ['categoria', 'Grupo'], ['texto', 'Texto']];
-function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
-  return new Promise(ok => {
-    const d = $('#dlgCol'), f = $('#fCol'); let hi = hi0, escolhendo = false, ini = null;
-    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: (nome || arquivo.replace(/\.[^.]+$/, '')).slice(0, 200) });
-    const monta = () => {
-      f.textContent = '';
-      const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
-      const corpo = rows.slice(hi + 1).filter(r => r.some(x => Core.t(x))), branco = rows.slice(hi + 1).length - corpo.length, amostra = corpo.slice(0, 5);
-      const pal = edicao ? edicao.pal : Core.palpites(hdr.map((h, j) => h || 'Campo ' + (j + 1)), corpo);
-      const erro = el('p', { class: 'muted', role: 'alert' });
-      const col = hdr.map((h, j) => {
-        const nomeIn = el('input', { type: 'text', value: edicao ? edicao.nomes[j] : (h || 'Campo ' + (j + 1)), 'aria-label': 'Nome da coluna ' + (j + 1) }); if (edicao) nomeIn.readOnly = true;
-        const ap = el('select', { 'aria-label': 'Aparece? da coluna ' + (j + 1) }, [['sim', 'Sim'], ['nao', 'Não']].map(([v, t]) => el('option', { value: v, text: t }))); ap.value = pal[j] === 'ignorar' ? 'nao' : 'sim';
-        const tp = el('select', { 'aria-label': 'Tipo da coluna ' + (j + 1) }, TIPOS4.map(([v, t]) => el('option', { value: v, text: t })));
-        tp.value = pal[j] === 'codigo' || pal[j] === 'situacao' || pal[j] === 'ignorar' ? (edicao ? edicao.base[j] : 'texto') : pal[j];
-        return { nome: nomeIn, ap, tp };
-      });
-      const iCod = Math.max(0, pal.indexOf('codigo')), iSit = pal.indexOf('situacao');
-      const nomesAtuais = () => col.map((c, j) => Core.t(c.nome.value) || 'Campo ' + (j + 1));
-      const opcoes = () => nomesAtuais().map((n, j) => el('option', { value: String(j), text: n }));
-      const selCod = el('select', { id: 'colId', 'aria-label': 'Qual coluna identifica cada linha?' }, opcoes()); selCod.value = String(iCod);
-      const selSit = el('select', { id: 'colSit', 'aria-label': 'Qual coluna mostra o andamento?' }, [el('option', { value: '-1', text: '(nenhuma)' })].concat(opcoes())); selSit.value = String(iSit);
-      col.forEach(c => { c.nome.addEventListener('change', () => { const v1 = selCod.value, v2 = selSit.value; selCod.replaceChildren(...opcoes()); selSit.replaceChildren(el('option', { value: '-1', text: '(nenhuma)' }), ...opcoes()); selCod.value = v1; selSit.value = v2; }); });
-      const th = (t, extra) => el('th', { scope: 'row', class: 'rot' }, t, extra || null);
-      const linha = (rot, fn, extra) => el('tr', null, th(rot, extra), col.map(c => el('td', null, fn(c))));
-      const tbl = el('table', { id: 'colTab' }, el('tbody', null,
-        linha('Aparece?', c => c.ap), linha('Nome', c => c.nome), linha('Tipo', c => c.tp, botaoInfo('Tipo', { oque: 'O que há dentro da coluna.', como: 'Número = você quer somar ou tirar a média (valores, quantidades). Data = um dia, com ou sem hora. Grupo = valores que se repetem e separam os registros (região, cliente, setor). Texto = escrita livre (observações, nomes únicos).', ex: 'Coluna “Região” com Sul, Norte, Sul…: Grupo.' })),
-        amostra.map(r => el('tr', { class: 'amostra' }, el('th', { scope: 'row', class: 'rot muted', text: '' }), col.map((c, j) => el('td', { text: Core.t(r[j]).slice(0, 40) }))))));
-      const topo = el('div', { class: 'tw', style: 'max-height:46vh;overflow:auto;margin:10px 0' }, tbl);
-      f.append(el('h3', { text: 'Esta coluna é o quê?' }), botaoInfo('Esta coluna é o quê?', { oque: 'Antes de guardar, o programa precisa saber o que há em cada coluna do seu arquivo.', como: '1. Olhe a tabela: são as primeiras linhas do seu arquivo. 2. Em cada coluna, diga se ela Aparece, confira o Nome e o Tipo. 3. Responda as duas perguntas embaixo. 4. Toque em Confirmar.', ex: 'A coluna com o número do pedido é a que identifica cada linha.' }),
-        el('p', { class: 'muted', text: 'Arquivo: ' + arquivo + '. Confira o que o programa entendeu. Cada coluna do arquivo está de um lado; no alto dela diga se aparece, o nome e o tipo. Você só faz isso uma vez por formato.' }));
-      if (!edicao) f.append(el('label', { class: 'f' }, 'Nome do relatório', nomeRel));
-      if (branco > 0) f.append(el('p', { class: 'muted', id: 'colBranco', text: branco + (branco === 1 ? ' linha em branco será deixada de fora.' : ' linhas em branco serão deixadas de fora.') }));
-      f.append(topo);
-      if (!edicao) {
-        const tit = el('div', { class: 'row' }, el('button', { type: 'button', id: 'colCab', text: 'O cabeçalho está em outra linha', onclick: () => { escolhendo = !escolhendo; monta(); } }),
-          el('button', { type: 'button', id: 'colSemCab', text: 'O arquivo não tem cabeçalho', onclick: () => { hi = -1; escolhendo = false; monta(); } }));
-        f.append(tit);
-        if (escolhendo) f.append(el('p', { class: 'muted', text: 'Toque na linha que tem os títulos das colunas.' }), el('div', { class: 'tw', style: 'max-height:30vh;overflow:auto' }, el('table', { id: 'colLinhas' }, el('tbody', null, rows.slice(0, 15).map((r, i) => el('tr', { class: i === hi ? 'sel' : '', tabindex: 0, onclick: () => { hi = i; escolhendo = false; monta(); } }, el('td', { text: 'linha ' + (i + 1) }), Array.from({ length: nc }, (_, j) => el('td', { text: Core.t(r[j]).slice(0, 30) }))))))));
-      }
-      f.append(el('div', { class: 'grid2' }, el('label', { class: 'f' }, 'Qual coluna identifica cada linha? (obrigatório; o número do pedido, por exemplo)', selCod), el('label', { class: 'f' }, 'Qual coluna mostra o andamento? (se houver: aberto, entregue, cancelado)', selSit)), erro,
-        el('div', { class: 'row' },
-          el('button', { class: 'prim', type: 'button', id: 'colOk', text: 'Confirmar', onclick: () => {
-            const ic = +selCod.value, is = +selSit.value;
-            if (col[ic].ap.value === 'nao') { erro.textContent = 'A coluna que identifica cada linha precisa aparecer. Troque o “Aparece?” dela para Sim ou escolha outra.'; return; }
-            if (is === ic) { erro.textContent = 'A coluna do andamento precisa ser diferente da que identifica cada linha.'; return; }
-            const usados = {}, nomes = nomesAtuais(), cols = col.map((c, j) => { let n = nomes[j]; const b = n; let i = 2; while (usados[n.toLowerCase()]) n = b + ' ' + i++; usados[n.toLowerCase()] = 1;
-              return { n, t: c.ap.value === 'nao' ? 'ignorar' : j === ic ? 'codigo' : j === is ? 'situacao' : c.tp.value }; });
-            d.close(); ok({ conjunto: (Core.t(nomeRel.value) || 'Relatório').slice(0, 200), cols, hi, branco });
-          } }),
-          el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
-    };
-    monta(); d.oncancel = () => ok(null); d.showModal();
-  });
-}
 /* ---------- V2 E3 (F-97): nova tela de colunas, parte 1 (substitui a 9a; especificação V2.4, CA-320 a CA-327) ----------
    A planilha é montada a partir do cérebro: Core.formula (olhos) + Core.cerebro.pensar (conclusões e boca).
    Dois jeitos de montar (⚖️ D-123): "col" = tabela simples (os grupos da fórmula são as colunas do cabeçalho), o formato
@@ -2719,7 +2664,7 @@ function colunasDaTabela(rows, hi, m, arquivo) {
     const am = corpo.slice(0, AMOSTRA), ms = { registros: am.length, datas: [], grupos: faltam.map(j => grupoDaColuna(nomes[j], am, j, hi)), rotulos_de_coluna: faltam.map(j => nomes[j]) }, cs2 = pensarSeguro(ms);
     faltam.forEach(j => { const n = nomes[j]; cols[j] = colunaNova({ j, orig: n, grupo: n, mapa: ms, ct: cs2.find(c => c.parte === 'tipo' && c.grupo === n), cd: cs2.find(c => c.parte === 'data' && c.grupo === n), val: cols[j].val }); });
   }
-  return { cols, total: corpo.length, branco: rows.slice(hi + 1).length - corpo.length };
+  return { cols, total: corpo.length, branco: rows.slice(hi + 1).length - corpo.length, corpo, hdr };
 }
 // colunas no jeito "formula": uma por grupo da fórmula; as linhas são os registros (mapa.tabela)
 function colunasDaFormula(rows, hi, m) {
@@ -2767,23 +2712,104 @@ async function aprenderDaTela(cols, arquivo, linhas) {
   try { let u = Core.memoria.uso(); por.forEach((rs, mp) => { u = Core.cerebro.aprender(u, mp, rs, arquivo, linhas); }); await Core.memoria.salvar(u); }
   catch (e) { toast('Não consegui guardar o que aprendi com as suas respostas.'); }
 }
-function telaColunas(arquivo, rows, hi0, nome, m0) {
+// F-98 (E4): Config → Formatos lembrados → Editar abre esta mesma tela (⚖️ D-137). O app não guarda o arquivo: a planilha
+// é montada com os registros já guardados do formato; os nomes ficam fixos (os registros são guardados por nome).
+function colunasDaEdicao(rows, fm) {
+  const corpo = rows.slice(1), TIPO_DE = { codigo: ID_TIPO, situacao: 'Categoria', categoria: 'Categoria', data: 'Data', numero: 'Número', texto: 'Texto' };
+  const cols = fm.cols.map((x, j) => {
+    const c = colunaNova({ j, orig: x.n, g: x.g, ct: { parte: 'tipo', conceito: TIPO_DE[x.t] || 'Texto', boca: SOZ, prova: [] }, val: i => Core.t((corpo[i] || [])[j]) });
+    c.tirada = x.t === 'ignorar'; c.fixo = true; return c;
+  });
+  return { cols, total: corpo.length, branco: 0, corpo, hdr: rows[0].map(Core.t) };
+}
+/* ---------- V2 E4 (F-98): registro inteiro, lupa, vários arquivos, cruzamento, consistência, caixas e "Não pertence?" ----------
+   partes = um arquivo (tabela) por parte; a parte que tem a mesma assinatura de uma anterior "segue" a primeira (mesmo
+   formato: não pergunta de novo, mas as linhas dela entram na planilha montada). Devolve uma resposta por parte (null nas
+   que seguem) ou null (Cancelar). */
+const isoDe = v => { try { return Core.dataISO(Core.t(v)) || ''; } catch (e) { return ''; } };
+const tiraDp = s => String(s).replace(/:+$/, '').trim();
+function telaColunas(entrada, edicao) {
+  const partes = (Array.isArray(entrada) ? entrada : [entrada]).map((p, k) => Object.assign({ k, segue: -1 }, p));
   return new Promise(ok => {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
-    const S = { hi: hi0, modo: jeitoDeMontar(rows, hi0, m0), escolhendo: false, vazAberta: false, idSel: -1, sitSel: -1 };
-    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: (nome || arquivo.replace(/\.[^.]+$/, '')).slice(0, 200) });
-    nomeRel.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Enter não fecha a janela sem resposta
-    let M;
-    const reinicia = () => {
-      M = S.modo === 'col' ? colunasDaTabela(rows, S.hi, S.hi === hi0 ? m0 : null, arquivo) : colunasDaFormula(rows, S.hi, m0);
-      const vis = M.cols.map((c, i) => [c, i]).filter(([c]) => !c.vazia);
-      const id = vis.find(([c]) => c.tipo === ID_TIPO) || vis.find(([c]) => /^(COD|CODIGO|ID|NUMERO|NUM|NR|N|PROTOCOLO|PEDIDO|CHAMADO|REGISTRO)\b/.test(Core.norm(c.orig))) || vis[0] || M.cols.map((c, i) => [c, i]).find(([c]) => !c.oculta);
-      S.idSel = id ? id[1] : 0;
-      const sit = vis.find(([c, i]) => i !== S.idSel && c.tipo === 'Categoria' && /(SITUA|STATUS|ESTADO)/.test(Core.norm(c.orig)));
-      S.sitSel = sit ? sit[1] : -1;
+    const lideres = partes.filter(P => P.segue < 0), varios = partes.length > 1;
+    const abertas = {}, cacheIds = new Map();
+    let ajustes = [];
+    partes.forEach(P => {
+      P.S = { hi: P.hi0, modo: edicao ? 'col' : jeitoDeMontar(P.rows, P.hi0, P.m0), escolhendo: false, idSel: -1, sitSel: -1 };
+      if (P.segue < 0 && !edicao) {
+        P.nomeRel = el('input', { type: 'text', maxlength: '200', value: (P.nome || P.arquivo.replace(/\.[^.]+$/, '')).slice(0, 200) });
+        if (P.k === 0) P.nomeRel.id = 'colRel';
+        P.nomeRel.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Enter não fecha a janela sem resposta
+      }
+    });
+    // valor "cru" da coluna (antes de "Não pertence?")
+    const cru = (c, i) => Core.t(c.val0 ? c.val0(i) : c.val(i));
+    const marcaMesmo = c => {   // caixas "Mesmo valor em todas as linhas" e "Quase vazios" (V2.4, req. 5 e 26)
+      const tot = c.parte.M.total; let ch = 0, v0 = null, igual = true;
+      for (let i = 0; i < tot; i++) { const v = Core.t(c.val(i)); if (!v) { igual = false; continue; } ch++; if (v0 === null) v0 = v; else if (v !== v0) igual = false; }
+      c.mesmo = !c.vazia && tot >= 2 && igual && ch === tot; c.quase = !c.vazia && ch > 0 && ch / tot < 0.05;
     };
-    reinicia();
+    const reinicia = P => {
+      const m0 = P.S.hi === P.hi0 ? P.m0 : null;
+      P.M = edicao ? colunasDaEdicao(P.rows, edicao) : P.S.modo === 'col' ? colunasDaTabela(P.rows, P.S.hi, m0, P.arquivo) : colunasDaFormula(P.rows, P.S.hi, P.m0);
+      P.M.cols.forEach(c => { c.parte = P; c.np = { aberto: false, marcados: new Set() }; marcaMesmo(c); });
+      if (edicao) { P.S.idSel = Math.max(0, edicao.cols.findIndex(x => x.t === 'codigo')); P.S.sitSel = edicao.cols.findIndex(x => x.t === 'situacao'); }
+      else {
+        const vis = P.M.cols.map((c, i) => [c, i]).filter(([c]) => !c.vazia);
+        const id = vis.find(([c]) => c.tipo === ID_TIPO) || vis.find(([c]) => /^(COD|CODIGO|ID|NUMERO|NUM|NR|N|PROTOCOLO|PEDIDO|CHAMADO|REGISTRO|ORDEM)\b/.test(Core.norm(c.orig))) || vis[0] || P.M.cols.map((c, i) => [c, i]).find(([c]) => !c.oculta);
+        P.S.idSel = id ? id[1] : 0;
+        const sit = vis.find(([c, i]) => i !== P.S.idSel && c.tipo === 'Categoria' && /(SITUA|STATUS|ESTADO)/.test(Core.norm(c.orig)));
+        P.S.sitSel = sit ? sit[1] : -1;
+      }
+      if (P.segue >= 0) { const L = partes[P.segue]; P.M.cols.forEach(c => { c.lider = L.M ? L.M.cols.find(x => !x.nova && x.orig === c.orig && (x.g || '') === (c.g || '')) || null : null; }); }
+      cacheIds.clear();
+    };
+    partes.filter(P => P.segue < 0).forEach(reinicia); partes.filter(P => P.segue >= 0).forEach(reinicia);
+    // ---- o mesmo registro nos outros arquivos (pelo identificador) ----
+    const idDe = (P, i) => { const c = P.M.cols[P.S.idSel]; return c ? cru(c, i) : ''; };
+    function mapaIds(Q, P) {   // registros de Q pela coluna de Q que mais tem os identificadores de P
+      const k = P.k + '>' + Q.k; if (cacheIds.has(k)) return cacheIds.get(k);
+      const ids = new Set(); for (let i = 0; i < P.M.total; i++) { const v = idDe(P, i); if (v) ids.add(v); }
+      let best = null, bq = 0;
+      Q.M.cols.forEach(c => {
+        if (c.vazia || c.nova) return;
+        const vistos = new Set(); for (let j = 0; j < Q.M.total; j++) { const v = cru(c, j); if (v && ids.has(v)) vistos.add(v); }
+        if (vistos.size > bq) { bq = vistos.size; best = c; }
+      });
+      let r = null;
+      if (best && bq >= Math.min(3, ids.size)) { const idx = new Map(); for (let j = 0; j < Q.M.total; j++) { const v = cru(best, j); if (v && !idx.has(v)) idx.set(v, j); } r = { col: best, idx, comuns: bq }; }
+      cacheIds.set(k, r); return r;
+    }
+    const registroEm = (Q, P, i) => { const mp = mapaIds(Q, P), v = idDe(P, i); return mp && v && mp.idx.has(v) ? mp.idx.get(v) : -1; };
+    // ---- CA-332: cruzamento. Grupo de um arquivo igual (≥ 80% dos registros que aparecem nos dois) a um grupo com nome de um arquivo anterior ----
+    function cruzar() {
+      lideres.forEach(P => P.M.cols.forEach(c => { c.cruz = null; }));
+      lideres.forEach((Pk, a) => {
+        if (!a) return;
+        lideres.slice(0, a).forEach(Pj => {
+          const mp = mapaIds(Pk, Pj); if (!mp) return;
+          const pares = []; for (let i = 0; i < Pj.M.total; i++) { const v = idDe(Pj, i); if (v && mp.idx.has(v)) pares.push([i, mp.idx.get(v)]); }
+          const M = pares.length; if (M < 3) return;
+          const colsJ = Pj.M.cols.filter(c => !c.vazia && !c.oculta && !c.nova && !semNomeDe(c.orig)).map(c => [c, pares.map(([i]) => Core.norm(cru(c, i)))]);
+          Pk.M.cols.forEach(cb => {
+            if (cb.vazia || cb.oculta || cb.nova) return;
+            const vb = pares.map(([, j]) => Core.norm(cru(cb, j)));
+            colsJ.forEach(([ca, va]) => {
+              let n = 0; for (let p = 0; p < M; p++) if (va[p] && va[p] === vb[p]) n++;
+              if (n / M >= 0.8 && (!cb.cruz || n / M > cb.cruz.n / cb.cruz.m)) cb.cruz = { ca, n, m: M, P: Pj };
+            });
+          });
+        });
+      });
+      lideres.forEach(P => P.M.cols.forEach(c => {
+        if (!c.cruz || c.resp.tipo || c.resp.data) return;
+        c.boca = SOZ; c.tipo = c.cruz.ca.tipo; c.papel = c.cruz.ca.papel;
+        if (c.cruz.P.M.cols.indexOf(c.cruz.ca) === c.cruz.P.S.idSel) P.S.idSel = P.M.cols.indexOf(c);   // ⚖️ D-139: identificador igual = identificador
+      }));
+    }
+    if (!edicao) cruzar();
     const aplicaNome = (c, v) => {
       v = Core.t(v);
       c.nomeAuto = false;
@@ -2791,27 +2817,155 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
       if (v.split(/\s+/).length > 6) { c.expl = v; c.nome = nomeCurto(v); } else { c.nome = v; c.expl = ''; }   // CA-327
       c.digitado = true;
     };
+    const conceitoTxt = c => c.tipo === 'Data' && c.papel ? 'Data (' + papelTxt(c.papel) + ')' : c.tipo;
+    const contraCruz = c => c.cruz && conceitoTxt(c) !== conceitoTxt(c.cruz.ca) ? c.orig + ' é igual a ' + c.cruz.ca.orig + ' (' + c.cruz.P.arquivo + ') em ' + c.cruz.n + ' de ' + c.cruz.m + ' registros, que está como ' + conceitoTxt(c.cruz.ca) + '.' : null;
     const escolheTipo = (c, t) => {
       c.tipo = t; c.resp.tipo = true;
       if (t === 'Data') { if (!c.papel) c.papel = c.cd ? c.cd.conceito : 'Outra'; } else { c.papel = null; c.pend = null; if (c.nomeAuto) { c.nome = c.orig; c.nomeAuto = false; } }
-      if (t === ID_TIPO) S.idSel = M.cols.indexOf(c);
+      if (t === ID_TIPO) c.parte.S.idSel = c.parte.M.cols.indexOf(c);
+      const pc = contraCruz(c); c.pend = pc || (t === 'Data' ? c.pend : null); c.pendCruz = !!pc;
     };
     const escolhePapel = (c, p) => {
       c.tipo = 'Data'; c.papel = p; c.resp.tipo = c.resp.data = true;
       if (!c.digitado) { c.nome = papelTxt(p); c.nomeAuto = true; }
-      c.pend = contraProva(M.cols, c, p);
+      const pc = contraCruz(c); c.pend = pc || contraProva(c.parte.M.cols, c, p); c.pendCruz = !!pc;
     };
-    const conceitoTxt = c => c.tipo === 'Data' && c.papel ? 'Data (' + papelTxt(c.papel) + ')' : c.tipo;
+    // ---- miniatura do registro inteiro (CA-330, CA-331, CA-334) ----
+    function trechoDe(Q, j) {   // linhas do registro j de Q, no desenho original: { linhas: [[texto]], col0, cab, l0 }
+      if (Q.S.modo === 'col' || edicao) {
+        const row = (Q.M.corpo[j] || []).map(Core.t), nc = Math.max(row.length, Q.M.hdr.length);
+        return { linhas: [Array.from({ length: nc }, (_, x) => row[x] || '')], cab: Array.from({ length: nc }, (_, x) => Q.M.hdr[x] || ''), l0: -1, col0: 0 };
+      }
+      const lr = (Q.m0.linhas_do_registro || [])[j]; if (!lr) return { linhas: [], col0: 0, l0: 0 };
+      let ls = Q.rows.slice(lr[0], Math.min(lr[1], lr[0] + 39) + 1).map(r => (r || []).map(Core.t));
+      while (ls.length > 1 && !ls[ls.length - 1].some(Boolean)) ls.pop();
+      let a = Infinity, b = -1; ls.forEach(r => r.forEach((x, y) => { if (x) { a = Math.min(a, y); b = Math.max(b, y); } }));
+      if (b < 0) { a = 0; b = 0; }
+      return { linhas: ls.map(r => Array.from({ length: b - a + 1 }, (_, y) => r[a + y] || '')), col0: a, l0: lr[0] };
+    }
+    function celulasDe(c, i) {   // posições "linha,coluna" (no arquivo) da célula perguntada no registro i
+      const P = c.parte, s = new Set(), base = c.de || c;
+      if (P.S.modo === 'col' || edicao) { s.add('-1,' + base.j); return s; }
+      if (!base._porReg) { base._porReg = new Map(); const g = (P.m0.grupos || []).find(x => x.nome === base.g); (g ? g.cel : []).forEach(x => { if (x[1] == null) return; if (!base._porReg.has(x[0])) base._porReg.set(x[0], []); base._porReg.get(x[0]).push(x); }); }
+      (base._porReg.get(i) || []).forEach(x => { if (!c.nova || c.vals.has(Core.t(x[3]))) s.add((x[1] - 1) + ',' + (x[2] - 1)); });
+      return s;
+    }
+    function folhaDe(Q, j, marcar, verdeIso) {   // <table> do registro; marcar = Set de posições; verdeIso = data a pintar de verde
+      const tr = trechoDe(Q, j); let achou = 0;
+      const tb = el('tbody', null, tr.linhas.map((r, li) => el('tr', null, r.map((x, y) => {
+        const pos = (tr.l0 < 0 ? -1 : tr.l0 + li) + ',' + (tr.col0 + y), td = el('td');
+        const igual = verdeIso && x && isoDe(x) === verdeIso;
+        if (marcar && marcar.has(pos)) { const mk = el('mark', { text: x, 'aria-current': 'true' }); td.append(mk); td._mk = mk; }
+        else { td.textContent = x; if (igual) { td.className = 'igual'; achou++; } }
+        return td;
+      }))));
+      const t = el('table', { class: 'miniTab' }, tr.cab ? el('thead', null, el('tr', null, tr.cab.map(h => el('th', { 'data-rot': h })))) : null, tb);
+      return { t, achou };
+    }
+    const nomeRegistro = (P, i) => { const c = P.M.cols[P.S.idSel], v = idDe(P, i); return c && v && !semNomeDe(c.orig) ? tiraDp(c.orig) + ' ' + v : 'Registro ' + (i + 1); };
+    function exemplosDe(c) {   // V2.4: 3 por pergunta; primeiro os que desempatam (a data bate com uma só data do outro arquivo)
+      const P = c.parte, tot = P.M.total, outras = partes.filter(Q => Q !== P), ehData = c.tipo === 'Data';
+      const A = [], B = [], R = [];
+      for (let i = 0; i < tot && i < 3000 && (A.length < 2 || B.length < 1 || R.length < 3); i++) {
+        const v = Core.t(c.val(i)); if (!v) continue;
+        if (!outras.length) { R.push(i); if (R.length >= 3) break; continue; }
+        let ausente = false, bate = false; const iso = ehData ? isoDe(v) : '';
+        outras.forEach(Q => {
+          const j = registroEm(Q, P, i); if (j < 0) { ausente = true; return; }
+          if (iso) { let n = 0; trechoDe(Q, j).linhas.forEach(r => r.forEach(x => { if (x && isoDe(x) === iso) n++; })); if (n === 1) bate = true; }
+        });
+        (bate ? A : ausente ? B : R).push(i);
+      }
+      const esc = A.slice(0, 2).concat(B.slice(0, 1));
+      R.concat(A, B).forEach(i => { if (esc.length < 3 && esc.indexOf(i) < 0) esc.push(i); });
+      return esc.sort((x, y) => x - y);
+    }
+    function miniatura(c, i) {
+      const P = c.parte, v = Core.t(c.val(i)), iso = c.tipo === 'Data' ? isoDe(v) : '';
+      const folha = el('div', { class: 'miniFolha', 'aria-label': 'Folha' }), vista = el('div', { class: 'miniVista' }, folha);
+      const meu = folhaDe(P, i, celulasDe(c, i), null), outrasPartes = [];
+      let verde = 0;
+      partes.forEach(Q => {
+        if (Q === P) return;
+        const j = registroEm(Q, P, i);
+        if (j < 0) { outrasPartes.push(el('div', { class: 'miniParte' }, el('p', { class: 'miniArq', text: Q.arquivo }), el('p', { class: 'miniFalta', text: 'Este registro não aparece em ' + Q.arquivo + '.' }))); return; }
+        const o = folhaDe(Q, j, null, iso); verde += o.achou;
+        outrasPartes.push(el('div', { class: 'miniParte' }, el('p', { class: 'miniArq', text: Q.arquivo }), o.t));
+      });
+      if (verde) meu.t.querySelectorAll('mark').forEach(m => { if (isoDe(m.textContent) === iso) m.className = 'igual'; });
+      folha.append(el('div', { class: 'miniParte' }, varios ? el('p', { class: 'miniArq', text: P.arquivo }) : null, meu.t), ...outrasPartes);
+      const z = { k: 1, k0: 1, x: 0, y: 0 }, aplica = () => { folha.style.transform = 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.k + ')'; };
+      const encaixa = () => {
+        const w = folha.offsetWidth, h = folha.offsetHeight, vw = vista.clientWidth; if (!w || !vw) return false;
+        z.k0 = Math.min(1, vw / w, 220 / h); z.k = z.k0; z.x = 0; z.y = 0; vista.style.height = Math.max(120, Math.ceil(h * z.k0) + 2) + 'px'; aplica(); return true;
+      };
+      const lupa = f2 => { const cx = vista.clientWidth / 2, cy = vista.clientHeight / 2, k = Math.max(z.k0 / 2, Math.min(z.k0 * 8, z.k * f2)); z.x = cx - (cx - z.x) * k / z.k; z.y = cy - (cy - z.y) * k / z.k; z.k = k; aplica(); };
+      let arr = null;
+      vista.onpointerdown = e => { arr = { px: e.clientX, py: e.clientY, x: z.x, y: z.y }; try { vista.setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ } e.preventDefault(); };
+      vista.onpointermove = e => { if (!arr) return; z.x = arr.x + e.clientX - arr.px; z.y = arr.y + e.clientY - arr.py; aplica(); };
+      vista.onpointerup = vista.onpointercancel = () => { arr = null; };
+      ajustes.push(encaixa);
+      return el('div', { class: 'mini', role: 'group', 'aria-label': 'Registro inteiro' },
+        el('div', { class: 'miniBar' }, el('b', { text: nomeRegistro(P, i) }),
+          el('button', { type: 'button', text: '🔍+', title: 'Aproximar', onclick: () => lupa(1.5) }),
+          el('button', { type: 'button', text: '🔍−', title: 'Afastar', onclick: () => lupa(1 / 1.5) }),
+          el('button', { type: 'button', text: 'Ver o registro inteiro', onclick: () => encaixa() })), vista);
+    }
+    const exemplos = c => c.parte.M.total ? el('div', { class: 'miniLista' }, exemplosDe(c).map(i => miniatura(c, i))) : null;
+    // ---- "Não pertence?" (V2.4, req. 3) ----
+    function valoresDe(c) {   // valores diferentes do grupo (com os arquivos que seguem), os de formato raro primeiro
+      const P = c.parte, cont = new Map(), mas = new Map(), forma = v => v.replace(/\p{L}+/gu, 'a').replace(/\d+/g, '9');
+      const junta = (cc, tot) => { for (let i = 0; i < tot; i++) { const v = Core.t(cc.val(i)); if (v) cont.set(v, (cont.get(v) || 0) + 1); } };
+      junta(c, P.M.total);
+      partes.forEach(Q => { if (Q.segue === P.k) Q.M.cols.forEach(x => { if (x.lider === c) junta(x, Q.M.total); }); });
+      cont.forEach((q, v) => { const k = forma(v); mas.set(k, (mas.get(k) || 0) + q); });
+      return Array.from(cont.keys()).sort((a, b) => mas.get(forma(a)) - mas.get(forma(b)) || (a < b ? -1 : 1)).slice(0, 300);
+    }
+    function separa(c, para, redesenha) {
+      const P = c.parte, vals = new Set(c.np.marcados);
+      if (!c.val0) { c.val0 = c.val; c.fora = new Set(); c.val = i => { const v = c.val0(i); return c.fora.has(Core.t(v)) ? '' : v; }; }
+      vals.forEach(v => c.fora.add(v));
+      if (para) {
+        if (!para.val0) { para.val0 = para.val; para.junta = []; para.val = i => { const vs = [Core.t(para.val0(i))]; para.junta.forEach(([o, s]) => { const v = Core.t(o.val0(i)); if (s.has(v)) vs.push(v); }); return vs.filter(Boolean).join('; '); }; }
+        para.junta.push([c, vals]);
+      } else {
+        const ms = { registros: P.M.total, datas: [], grupos: [], rotulos_de_coluna: [] }, nome = 'Separado de ' + tiraDp(c.nome);
+        const am = []; for (let i = 0; i < P.M.total && am.length < AMOSTRA; i++) { const v = Core.t(c.val0(i)); am.push([vals.has(v) ? v : '']); }
+        ms.grupos.push(grupoDaColuna(nome, am, 0, 0));
+        const cs = pensarSeguro(ms), nc = colunaNova({ orig: nome, nova: true, de: c, vals, mapa: null, ct: cs.find(x => x.parte === 'tipo'), val: i => { const v = Core.t(c.val0(i)); return vals.has(v) ? v : ''; } });
+        nc.boca = AJU; nc.parte = P; nc.np = { aberto: false, marcados: new Set() }; P.M.cols.push(nc); marcaMesmo(nc);
+      }
+      c.np = { aberto: false, marcados: new Set() }; marcaMesmo(c); if (para) marcaMesmo(para);
+      redesenha();
+    }
+    function naoPertence(c, redesenha) {
+      const decide = el('div', { class: 'npDecide' }), P = c.parte;
+      const outras = P.M.cols.filter(x => x !== c && !x.vazia && !x.oculta && !x.tirada);
+      const atualiza = () => {
+        decide.textContent = ''; if (!c.np.marcados.size) return;
+        const forma = v => v.replace(/\p{L}+/gu, 'a').replace(/\d+/g, '9'), fm1 = new Set(Array.from(c.np.marcados).map(forma));
+        let X = null, bx = -1;
+        outras.forEach(o => { let q = 0; for (let i = 0; i < Math.min(P.M.total, 500); i++) { const v = Core.t(o.val(i)); if (v && fm1.has(forma(v))) q++; } if (q > bx) { bx = q; X = o; } });
+        decide.append(el('p', { text: 'O que você marcou vai para o grupo ' + (X ? X.nome : 'novo') + ' ou para um grupo novo?' }),
+          el('div', { class: 'row' }, X ? el('button', { type: 'button', text: 'Para o grupo ' + X.nome, onclick: () => separa(c, X, redesenha) }) : null,
+            el('button', { type: 'button', text: 'Grupo novo', onclick: () => separa(c, null, redesenha) })));
+      };
+      const box = el('div', { class: 'np', role: 'group', 'aria-label': 'Valores de ' + c.nome },
+        el('p', { class: 'muted', text: 'Marque os valores que não pertencem a ' + c.nome + '.' }),
+        el('div', { class: 'npLista' }, valoresDe(c).map(v => { const cb = el('input', { type: 'checkbox' }); cb.checked = c.np.marcados.has(v); cb.onchange = () => { if (cb.checked) c.np.marcados.add(v); else c.np.marcados.delete(v); atualiza(); }; return el('label', { class: 'chk' }, cb, v); })), decide);
+      atualiza();
+      return box;
+    }
     const pergunta = (c, redesenha) => {
       const sug = c.cd && (c.cd.boca === AJU || !c.ct || c.ct.boca === SOZ) ? c.cd : c.ct;
       const X = sug ? (sug.parte === 'data' ? papelTxt(sug.conceito) : sug.conceito) : 'Texto';
-      const kids = [el('p', { text: 'Parece ' + X + ', porque ' + provaCurta(sug) + '. Confere?' }),
+      const kids = [el('p', { text: 'Parece ' + X + ', porque ' + provaCurta(sug) + '. Confere?' }), exemplos(c),
         el('div', { class: 'row' },
           el('button', { type: 'button', text: 'Sim', 'aria-pressed': String(!c.opcoes && (c.resp.tipo || c.resp.data)), onclick: () => {
             if (c.ct) { c.tipo = c.ct.conceito; c.resp.tipo = true; }
             if (c.cd && c.tipo === 'Data') { c.papel = c.cd.conceito; c.resp.data = true; }
             if (c.nomeAuto) { c.nome = c.tipo === 'Data' && c.papel && semNomeDe(c.orig) ? papelTxt(c.papel) : c.orig; c.nomeAuto = c.nome !== c.orig; }
-            if (c.tipo === ID_TIPO) S.idSel = M.cols.indexOf(c);
+            if (c.tipo === ID_TIPO) c.parte.S.idSel = c.parte.M.cols.indexOf(c);
             c.pend = null; c.opcoes = false; redesenha();
           } }),
           el('button', { type: 'button', text: 'Não, é…', 'aria-expanded': String(c.opcoes), onclick: () => { c.opcoes = !c.opcoes; redesenha(); } }))];
@@ -2823,95 +2977,141 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
       }
       if (c.pend) kids.push(el('div', { class: 'pend', role: 'alert' }, el('p', null, el('b', { text: 'Quer manter mesmo assim?' })), el('p', { class: 'muted', text: c.pend }),
         el('div', { class: 'row' },
-          el('button', { type: 'button', text: 'Manter minha resposta', onclick: () => { c.pend = null; redesenha(); } }),
-          el('button', { type: 'button', text: 'Usar a sugestão', onclick: () => { c.papel = c.cd.conceito; if (c.nomeAuto) c.nome = papelTxt(c.papel); c.pend = null; redesenha(); } }))));
-      const campo = el('input', { type: 'text', value: c.nome, maxlength: '200', 'data-f': 'nome' + M.cols.indexOf(c) });
+          el('button', { type: 'button', text: 'Manter minha resposta', onclick: () => { c.pend = null; c.pendCruz = false; redesenha(); } }),
+          el('button', { type: 'button', text: 'Usar a sugestão', onclick: () => {
+            if (c.pendCruz) { c.tipo = c.cruz.ca.tipo; c.papel = c.cruz.ca.papel; } else c.papel = c.cd.conceito;
+            if (c.nomeAuto) c.nome = c.papel ? papelTxt(c.papel) : c.orig; c.pend = null; c.pendCruz = false; redesenha();
+          } }))));
+      const campo = el('input', { type: 'text', value: c.nome, maxlength: '200', 'data-f': 'nome' + c.parte.k + '_' + c.parte.M.cols.indexOf(c) });
+      if (c.fixo) campo.readOnly = true;
       campo.onchange = () => { aplicaNome(c, campo.value); redesenha(); };
       campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); campo.onchange(); } };
       kids.push(el('label', { class: 'f' }, 'Entra na planilha como:', campo));
       if (c.expl) kids.push(el('p', { class: 'muted', text: 'Explicação: ' + c.expl }));
       return el('div', { class: 'perg' }, kids);
     };
+    const chaveDe = c => Core.norm(Core.t(c.nome) || c.orig) || ('#' + c.orig);
     const monta = () => {
       const topo = d.scrollTop, foco = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-f');
       const redesenha = monta;
+      ajustes = [];
       f.textContent = '';
-      const C = M.cols, idx = c => C.indexOf(c), naPlanilha = C.filter(c => !c.oculta && !c.tirada), tiradas = C.filter(c => c.tirada && !c.oculta);
-      f.append(el('h3', { text: 'Esta coluna é o quê?' }), botaoInfo('Esta coluna é o quê?', { oque: 'Antes de guardar, o programa mostra a planilha que vai montar com o seu arquivo e o que entendeu de cada coluna.', como: '1. Olhe a planilha montada no alto. 2. Confira “Já identifiquei sozinho” (Corrigir, se precisar). 3. Responda “Preciso da sua ajuda” com Sim ou Não, é…. 4. O × tira uma coluna. 5. Toque em Confirmar.', ex: 'Uma coluna de datas: “Parece Abertura / pedido”. Se for a data da compra, toque em Não, é… e escolha Compra de material.' }),
-        el('p', { class: 'muted', text: 'Arquivo: ' + arquivo + '. Confira o que o programa entendeu. A planilha abaixo é como os dados vão entrar; embaixo dela, o que eu identifiquei sozinho e onde preciso da sua ajuda. Você só faz isso uma vez por formato.' }),
-        el('label', { class: 'f' }, 'Nome do relatório', nomeRel));
-      if (M.branco > 0) f.append(el('p', { class: 'muted', id: 'colBranco', text: M.branco + (M.branco === 1 ? ' linha em branco será deixada de fora.' : ' linhas em branco serão deixadas de fora.') }));
+      lideres.forEach(P => P.M.cols.forEach(c => { if (c.cruz && !c.resp.tipo && !c.resp.data) { c.tipo = c.cruz.ca.tipo; c.papel = c.cruz.ca.papel; } }));   // o cruzado acompanha o outro
+      partes.forEach(P => { if (P.segue >= 0) P.M.cols.forEach(c => { if (c.lider) { c.tirada = c.lider.tirada; c.nome = c.lider.nome; } }); });
+      const C = [].concat(...lideres.map(P => P.M.cols)), tiradas = C.filter(c => c.tirada && !c.oculta);
+      const arqs = partes.map(P => P.arquivo).join(', ');
+      f.append(el('h3', { text: 'Esta coluna é o quê?' }), botaoInfo('Esta coluna é o quê?', { oque: 'Antes de guardar, o programa mostra a planilha que vai montar com o seu arquivo e o que entendeu de cada coluna.', como: '1. Olhe a planilha montada no alto. 2. Confira “Já identifiquei sozinho” (Corrigir, se precisar). 3. Responda “Preciso da sua ajuda” com Sim ou Não, é…; o registro inteiro aparece embaixo da pergunta (🔍+ aproxima, arraste para andar). 4. O × tira uma coluna. 5. Toque em Confirmar.', ex: 'Uma coluna de datas: “Parece Abertura / pedido”. Se for a data da compra, toque em Não, é… e escolha Compra de material.' }),
+        el('p', { class: 'muted', text: edicao ? 'Formato lembrado: ' + edicao.conjunto + '. A planilha mostra os registros já guardados. Os nomes ficam como estão; dá para trocar o tipo e tirar colunas.' : (varios ? 'Arquivos: ' : 'Arquivo: ') + arqs + '. Confira o que o programa entendeu. A planilha abaixo é como os dados vão entrar; embaixo dela, o que eu identifiquei sozinho e onde preciso da sua ajuda. Você só faz isso uma vez por formato.' }));
+      if (!edicao) lideres.forEach(P => f.append(el('label', { class: 'f' }, lideres.length > 1 ? 'Nome do relatório (' + P.arquivo + ')' : 'Nome do relatório', P.nomeRel)));
+      const branco = partes.reduce((a, P) => a + (P.M.branco || 0), 0);
+      if (branco > 0) f.append(el('p', { class: 'muted', id: 'colBranco', text: branco + (branco === 1 ? ' linha em branco será deixada de fora.' : ' linhas em branco serão deixadas de fora.') }));
       f.append(el('section', { 'aria-label': 'Colunas tiradas', class: 'colTir' }, el('h4', { text: 'Colunas tiradas' }),
         tiradas.length ? el('ul', null, tiradas.map(c => el('li', null, el('span', { text: c.nome + (c.nome !== c.orig ? ' (' + c.orig + ')' : '') + ' ' }),
           el('button', { type: 'button', text: 'Voltar', onclick: () => { c.tirada = false; redesenha(); } })))) : el('p', { class: 'muted', text: 'Nenhuma.' })));
-      const linhas = Math.min(M.total, 10);
+      // planilha montada: as colunas de todos os arquivos, juntas pelo nome (mesmo nome = mesma coluna)
+      const plan = [];
+      C.forEach(c => { if (c.oculta || c.tirada) return; const k = chaveDe(c); let x = plan.find(y => y.k === k); if (!x) plan.push(x = { k, nome: c.nome, origs: [], cs: [], expl: c.expl }); x.cs.push(c); if (x.origs.indexOf(c.orig) < 0) x.origs.push(c.orig); });
+      const total = partes.reduce((a, P) => a + P.M.total, 0), linhas = [];
+      partes.forEach(P => { for (let i = 0; i < P.M.total && linhas.length < 10; i++) linhas.push(plan.map(x => { const c = P.segue < 0 ? x.cs.find(y => y.parte === P) : P.M.cols.find(y => y.lider && x.cs.indexOf(y.lider) >= 0); return c ? c.val(i) : ''; })); });
       f.append(el('section', { 'aria-label': 'Planilha montada' }, el('h4', { text: 'Planilha montada' }),
-        el('p', { class: 'muted', text: M.total ? 'As ' + linhas + ' primeiras de ' + M.total + (M.total === 1 ? ' linha' : ' linhas') + ', como vão entrar. Passe o mouse no título para ver o nome no arquivo.' : 'Nenhuma linha com dados.' }),
+        el('p', { class: 'muted', text: total ? 'As ' + linhas.length + ' primeiras de ' + total + (total === 1 ? ' linha' : ' linhas') + ', como vão entrar. Passe o mouse no título para ver o nome no arquivo.' : 'Nenhuma linha com dados.' }),
         el('div', { class: 'tw', style: 'max-height:40vh;overflow:auto;margin:6px 0' }, el('table', { id: 'colPlan' },
-          el('thead', null, el('tr', null, naPlanilha.map(c => el('th', { scope: 'col', title: 'No arquivo: ' + c.orig + (c.expl ? '\n' + c.expl : '') }, c.nome,
-            el('button', { type: 'button', class: 'tirar', 'aria-label': 'Tirar ' + c.nome, title: 'Tirar da planilha', onclick: () => { c.tirada = true; redesenha(); } }))))),
-          el('tbody', null, Array.from({ length: linhas }, (_, i) => el('tr', null, naPlanilha.map(c => el('td', { text: c.val(i) })))))))));
+          el('thead', null, el('tr', null, plan.map(x => el('th', { scope: 'col', title: 'No arquivo: ' + x.origs.join(' / ') + (x.expl ? '\n' + x.expl : '') }, x.nome,
+            el('button', { type: 'button', class: 'tirar', 'aria-label': 'Tirar ' + x.nome, title: 'Tirar da planilha', onclick: () => { x.cs.forEach(c => { c.tirada = true; }); redesenha(); } }))))),
+          el('tbody', null, linhas.map(r => el('tr', null, r.map(v => el('td', { text: v })))))))));
       const item = c => {
-        const li = el('li', { class: 'colItem' + (c.tirada ? ' tirada' : '') });
+        const li = el('li', { class: 'colItem' + (c.tirada ? ' tirada' : '') }), arq = lideres.length > 1 ? ' · ' + c.parte.arquivo : '';
         if (c.boca === SOZ) {
-          li.append(el('p', null, el('b', { text: c.orig }), ' = ' + conceitoTxt(c) + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '')),
-            el('p', { class: 'muted', text: 'Porque ' + provaCurta(c.cd && c.tipo === 'Data' ? c.cd : c.ct) + '.' }));
-          if (!c.aberta) li.append(el('button', { type: 'button', text: 'Corrigir', onclick: () => { c.aberta = true; redesenha(); } }));
-          else li.append(pergunta(c, redesenha));
-        } else {
-          li.append(el('p', null, el('b', { text: c.orig }), (c.resp.tipo || c.resp.data ? ' = ' + conceitoTxt(c) : '') + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '')), pergunta(c, redesenha));
+          li.append(el('p', null, el('b', { text: c.orig }), ' = ' + conceitoTxt(c) + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '') + arq),
+            el('p', { class: 'muted', text: 'Porque ' + (c.cruz && !c.resp.tipo && !c.resp.data ? 'é igual a ' + c.cruz.ca.orig + ' em ' + c.cruz.n + ' de ' + c.cruz.m + ' registros que aparecem nos dois arquivos' : provaCurta(c.cd && c.tipo === 'Data' ? c.cd : c.ct)) + '.' }));
+        } else li.append(el('p', null, el('b', { text: c.orig }), (c.resp.tipo || c.resp.data ? ' = ' + conceitoTxt(c) : '') + (c.nome !== c.orig ? ' · entra como “' + c.nome + '”' : '') + (c.tirada ? ' · tirada da planilha' : '') + arq));
+        // CA-333: mesma informação (cruzamento) com nome ou tipo diferente no outro relatório
+        if (c.cruz) {
+          const ca = c.cruz.ca, difs = [];
+          if (chaveDe(c) !== chaveDe(ca)) difs.push('chamou de ' + ca.nome);
+          if (conceitoTxt(c) !== conceitoTxt(ca)) difs.push('tratou como ' + conceitoTxt(ca));
+          if (difs.length) li.append(el('div', { class: 'consist' }, el('p', { text: 'No outro relatório você ' + difs.join(' e ') + '. Usar o mesmo?' }),
+            el('button', { type: 'button', text: 'Usar o mesmo', onclick: () => { c.nome = ca.nome; c.expl = ca.expl; c.digitado = true; c.nomeAuto = false; c.tipo = ca.tipo; c.papel = ca.papel; c.pend = null; redesenha(); } })));
+        }
+        if (c.boca === SOZ && !c.aberta) li.append(el('button', { type: 'button', text: 'Corrigir', onclick: () => { c.aberta = true; redesenha(); } }));
+        else li.append(pergunta(c, redesenha));
+        if (!edicao) {
+          li.append(el('button', { type: 'button', text: 'Não pertence?', 'aria-expanded': String(c.np.aberto), onclick: () => { c.np.aberto = !c.np.aberto; c.np.marcados = new Set(); redesenha(); } }));
+          if (c.np.aberto) li.append(naoPertence(c, redesenha));
         }
         return li;
       };
       const lista = (rot, boca) => { const cs = C.filter(c => c.boca === boca); return el('section', { 'aria-label': rot, class: 'colLista' }, el('h4', { text: rot + ' (' + cs.length + ')' }), cs.length ? el('ul', null, cs.map(item)) : el('p', { class: 'muted', text: 'Nenhuma coluna.' })); };
       f.append(lista(SOZ, SOZ), lista(AJU, AJU));
-      const vaz = C.filter(c => c.vazia && !c.oculta);
-      if (vaz.length) {
-        const det = el('details', { 'aria-label': 'Vazias ou só sujeira', class: 'fbox colVaz' }, el('summary', { text: 'Vazias ou só sujeira (' + vaz.length + ')' }),
-          el('p', { class: 'muted', text: 'Colunas só com traço, asterisco, pontuação, um caractere repetido ou nada. Marque e toque em Excluir para tirá-las da planilha.' }),
-          vaz.map(c => { const cb = el('input', { type: 'checkbox' }); cb.checked = c.marcada; cb.onchange = () => { c.marcada = cb.checked; }; return el('label', { class: 'chk' }, cb, ' ' + c.nome + (c.tirada ? ' (tirada)' : '')); }),
-          el('div', { class: 'row' }, el('button', { type: 'button', text: 'Selecionar todas', onclick: () => { vaz.forEach(c => { c.marcada = true; }); redesenha(); } }),
-            el('button', { type: 'button', text: 'Excluir', onclick: () => { vaz.forEach(c => { if (c.marcada) { c.tirada = true; c.marcada = false; } }); redesenha(); } })));
-        det.open = S.vazAberta; det.ontoggle = () => { S.vazAberta = det.open; };
+      // caixas que abrem para baixo (V2.4, req. 5 e 26)
+      const caixa = (rot, cs, txt) => {
+        if (!cs.length) return;
+        const mk = 'm_' + rot, det = el('details', { 'aria-label': rot, class: 'fbox colVaz' }, el('summary', { text: rot + ' (' + cs.length + ')' }), el('p', { class: 'muted', text: txt }),
+          cs.map(c => { const cb = el('input', { type: 'checkbox' }); cb.checked = !!c[mk]; cb.onchange = () => { c[mk] = cb.checked; }; return el('label', { class: 'chk' }, cb, ' ' + c.nome + (c.tirada ? ' (tirada)' : '')); }),
+          el('div', { class: 'row' }, el('button', { type: 'button', text: 'Selecionar todas', onclick: () => { cs.forEach(c => { c[mk] = true; }); redesenha(); } }),
+            el('button', { type: 'button', text: 'Excluir', onclick: () => { cs.forEach(c => { if (c[mk]) { c.tirada = true; c[mk] = false; } }); redesenha(); } })));
+        det.open = !!abertas[rot]; det.ontoggle = () => { abertas[rot] = det.open; };
         f.append(det);
-      }
-      f.append(el('div', { class: 'row' }, el('button', { type: 'button', id: 'colCab', text: 'O cabeçalho está em outra linha', onclick: () => { S.escolhendo = !S.escolhendo; redesenha(); } }),
-        el('button', { type: 'button', id: 'colSemCab', text: 'O arquivo não tem cabeçalho', onclick: () => { S.hi = -1; S.modo = 'col'; S.escolhendo = false; reinicia(); redesenha(); } })));
-      if (S.escolhendo) {
-        const nc = maxPor(rows.slice(0, 60), r => r.length, 1);
-        f.append(el('p', { class: 'muted', text: 'Toque na linha que tem os títulos das colunas.' }), el('div', { class: 'tw', style: 'max-height:30vh;overflow:auto' }, el('table', { id: 'colLinhas' }, el('tbody', null,
-          rows.slice(0, 15).map((r, i) => el('tr', { class: i === S.hi ? 'sel' : '', tabindex: 0, onclick: () => { S.hi = i; S.modo = 'col'; S.escolhendo = false; reinicia(); redesenha(); } },
-            el('td', { text: 'linha ' + (i + 1) }), Array.from({ length: nc }, (_, j) => el('td', { text: Core.t(r[j]).slice(0, 30) }))))))));
-      }
-      const visiveis = C.map((c, i) => [c, i]).filter(([c]) => !c.oculta);
-      const ops = () => visiveis.map(([c, i]) => el('option', { value: String(i), text: c.nome }));
-      const selCod = el('select', { id: 'colId', 'aria-label': 'Qual coluna identifica cada linha?' }, ops()); selCod.value = String(S.idSel); selCod.onchange = () => { S.idSel = +selCod.value; };
-      const selSit = el('select', { id: 'colSit', 'aria-label': 'Qual coluna mostra o andamento?' }, el('option', { value: '-1', text: '(nenhuma)' }), ops()); selSit.value = String(S.sitSel); selSit.onchange = () => { S.sitSel = +selSit.value; };
+      };
+      caixa('Vazias ou só sujeira', C.filter(c => c.vazia && !c.oculta), 'Colunas só com traço, asterisco, pontuação, um caractere repetido ou nada. Marque e toque em Excluir para tirá-las da planilha.');
+      caixa('Mesmo valor em todas as linhas', C.filter(c => c.mesmo && !c.oculta), 'Colunas que têm o mesmo valor em todos os registros: não separam nada. Marque e toque em Excluir para tirá-las da planilha.');
+      caixa('Quase vazios', C.filter(c => c.quase && !c.oculta), 'Colunas preenchidas em menos de 5% dos registros. Marque e toque em Excluir para tirá-las da planilha.');
       const erro = el('p', { class: 'muted', role: 'alert' });
-      f.append(el('div', { class: 'grid2' }, el('label', { class: 'f' }, 'Qual coluna identifica cada linha? (obrigatório; o número do pedido, por exemplo)', selCod), el('label', { class: 'f' }, 'Qual coluna mostra o andamento? (se houver: aberto, entregue, cancelado)', selSit)), erro,
-        el('div', { class: 'row' },
-          el('button', { class: 'prim', type: 'button', id: 'colOk', text: 'Confirmar', onclick: async () => {
-            const ic = S.idSel, is = S.sitSel;
-            if (!C[ic] || C[ic].tirada || (S.modo === 'formula' && !C[ic].g)) { erro.textContent = 'A coluna que identifica cada linha precisa aparecer. Toque em Voltar nela (em Colunas tiradas) ou escolha outra.'; return; }
-            if (is === ic) { erro.textContent = 'A coluna do andamento precisa ser diferente da que identifica cada linha.'; return; }
-            if (C.some(c => c.pend)) { erro.textContent = 'Responda “Quer manter mesmo assim?” antes de confirmar.'; return; }
-            const usados = {}, cols = C.map((c, i) => {
-              let n = Core.t(c.nome) || c.orig; const b = n; let k = 2; while (usados[n.toLowerCase()]) n = b + ' ' + k++; usados[n.toLowerCase()] = 1;
-              const t = c.tirada || c.oculta ? 'ignorar' : i === ic ? 'codigo' : i === is ? 'situacao' : c.tipo === ID_TIPO ? 'texto' : (TIPO_INT[c.tipo] || 'texto');
-              return S.modo === 'formula' ? { n, t, g: c.g || '' } : { n, t };
-            });
-            d.close();
+      lideres.forEach(P => {
+        if (edicao) return;
+        const sfx = lideres.length > 1 ? ' (' + P.arquivo + ')' : '', S = P.S, prim = P.k === 0;
+        f.append(el('div', { class: 'row' }, el('button', { type: 'button', id: prim ? 'colCab' : null, text: 'O cabeçalho está em outra linha' + sfx, onclick: () => { S.escolhendo = !S.escolhendo; redesenha(); } }),
+          el('button', { type: 'button', id: prim ? 'colSemCab' : null, text: 'O arquivo não tem cabeçalho' + sfx, onclick: () => { S.hi = -1; S.modo = 'col'; S.escolhendo = false; reinicia(P); cruzar(); redesenha(); } })));
+        if (S.escolhendo) {
+          const nc = maxPor(P.rows.slice(0, 60), r => r.length, 1);
+          f.append(el('p', { class: 'muted', text: 'Toque na linha que tem os títulos das colunas' + sfx + '.' }), el('div', { class: 'tw', style: 'max-height:30vh;overflow:auto' }, el('table', { id: prim ? 'colLinhas' : null }, el('tbody', null,
+            P.rows.slice(0, 15).map((r, i) => el('tr', { class: i === S.hi ? 'sel' : '', tabindex: 0, onclick: () => { S.hi = i; S.modo = 'col'; S.escolhendo = false; reinicia(P); cruzar(); redesenha(); } },
+              el('td', { text: 'linha ' + (i + 1) }), Array.from({ length: nc }, (_, j) => el('td', { text: Core.t(r[j]).slice(0, 30) }))))))));
+        }
+      });
+      lideres.forEach(P => {
+        const S = P.S, sfx = lideres.length > 1 ? ' (' + P.arquivo + ')' : '', prim = P.k === 0;
+        const visiveis = P.M.cols.map((c, i) => [c, i]).filter(([c]) => !c.oculta && !c.nova);
+        const ops = () => visiveis.map(([c, i]) => el('option', { value: String(i), text: c.nome }));
+        const selCod = el('select', { id: prim ? 'colId' : null, 'aria-label': 'Qual coluna identifica cada linha?' + sfx }, ops()); selCod.value = String(S.idSel); selCod.onchange = () => { S.idSel = +selCod.value; cacheIds.clear(); };
+        const selSit = el('select', { id: prim ? 'colSit' : null, 'aria-label': 'Qual coluna mostra o andamento?' + sfx }, el('option', { value: '-1', text: '(nenhuma)' }), ops()); selSit.value = String(S.sitSel); selSit.onchange = () => { S.sitSel = +selSit.value; };
+        f.append(el('div', { class: 'grid2' }, el('label', { class: 'f' }, 'Qual coluna identifica cada linha? (obrigatório; o número do pedido, por exemplo)' + sfx, selCod), el('label', { class: 'f' }, 'Qual coluna mostra o andamento? (se houver: aberto, entregue, cancelado)' + sfx, selSit)));
+      });
+      f.append(erro, el('div', { class: 'row' },
+        el('button', { class: 'prim', type: 'button', id: 'colOk', text: 'Confirmar', onclick: () => {
+          for (const P of lideres) {
+            const Cp = P.M.cols, ic = P.S.idSel, is = P.S.sitSel, sfx = lideres.length > 1 ? ' (' + P.arquivo + ')' : '';
+            if (!Cp[ic] || Cp[ic].tirada || (P.S.modo === 'formula' && !Cp[ic].g)) { erro.textContent = 'A coluna que identifica cada linha precisa aparecer' + sfx + '. Toque em Voltar nela (em Colunas tiradas) ou escolha outra.'; return; }
+            if (is === ic) { erro.textContent = 'A coluna do andamento precisa ser diferente da que identifica cada linha' + sfx + '.'; return; }
+          }
+          if (C.some(c => c.pend)) { erro.textContent = 'Responda “Quer manter mesmo assim?” antes de confirmar.'; return; }
+          d.close();
+          ok(partes.map(P => {
+            if (P.segue >= 0) return null;
+            const S = P.S, Cp = P.M.cols, ic = S.idSel, is = S.sitSel, modoF = S.modo === 'formula', usados = {};
+            const tipoDe = (c, i) => c.tirada || c.oculta ? 'ignorar' : i === ic ? 'codigo' : i === is ? 'situacao' : c.tipo === ID_TIPO ? 'texto' : (TIPO_INT[c.tipo] || 'texto');
+            const nomes = Cp.map(c => { let n = Core.t(c.nome) || c.orig; const b = n; let k = 2; while (usados[n.toLowerCase()]) n = b + ' ' + k++; usados[n.toLowerCase()] = 1; return n; });
+            const reais = Cp.map((c, i) => [c, i]).filter(([c]) => !c.nova && (!modoF || c.g));
+            const cols = reais.map(([c, i]) => modoF ? { n: edicao ? c.orig : nomes[i], t: tipoDe(c, i), g: c.g || '' } : { n: edicao ? c.orig : nomes[i], t: tipoDe(c, i) });
+            if (edicao) return { cols };
+            const pos = c => reais.findIndex(([x]) => x === c), ext = [];   // "Não pertence?" vale para esta importação (⚖️ D-141)
+            Cp.forEach((c, i) => { if (c.nova && pos(c.de) >= 0) ext.push({ n: nomes[i], t: c.tirada ? 'ignorar' : (TIPO_INT[c.tipo] || 'texto'), de: pos(c.de), vals: c.vals }); });
+            Cp.forEach(c => { if (c.junta && pos(c) >= 0) c.junta.forEach(([o, s]) => { if (pos(o) >= 0) ext.push({ de: pos(o), vals: s, para: pos(c) }); }); });
+            Cp.forEach(c => { if (c.fora && pos(c) >= 0 && !Cp.some(x => x.nova && x.de === c) && !Cp.some(x => x.junta && x.junta.some(([o]) => o === c))) ext.push({ de: pos(c), vals: c.fora, para: -1 }); });
+            const nomeF = (Core.t(P.nomeRel.value) || 'Relatório').slice(0, 200);
             // B-17: a memória só aprende depois que a importação for aceita (quem chama roda `ensina`). B-16: cabeçalho escolhido à mão não ensina.
             // Jeito ficha: as "palavras de célula" são só as células de VALOR do arquivo inteiro (registros da fórmula), nunca os rótulos (D-134).
-            const modoF = S.modo === 'formula', nomeF = (Core.t(nomeRel.value) || 'Relatório').slice(0, 200);
-            const ensina = S.hi === hi0 || modoF ? mFull => aprenderDaTela(C, arquivo, modoF ? valoresDosRegistros(mFull) : rows.filter((r, i) => i !== hi0 && i !== S.hi)) : null;
-            ok(modoF ? { conjunto: nomeF, cols: cols.filter(x => x.g), modo: 'formula', ensina } : { conjunto: nomeF, cols, hi: S.hi, branco: M.branco, ensina });
-          } }),
-          el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
+            const ensina = S.hi === P.hi0 || modoF ? mFull => aprenderDaTela(Cp, P.arquivo, modoF ? valoresDosRegistros(mFull) : P.rows.filter((r, i) => i !== P.hi0 && i !== S.hi)) : null;
+            return modoF ? { conjunto: nomeF, cols, modo: 'formula', ensina, ext } : { conjunto: nomeF, cols, hi: S.hi, branco: P.M.branco, ensina, ext };
+          }));
+        } }),
+        el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
       d.scrollTop = topo;
       if (foco) { const x = f.querySelector('[data-f="' + foco + '"]'); if (x) x.focus(); }
+      if (d.open) encaixar();
     };
-    monta(); d.oncancel = () => ok(null); if (!d.open) d.showModal();
+    const encaixar = () => { const a = ajustes; ajustes = []; a.forEach(fn => { if (!fn()) ajustes.push(fn); }); };
+    monta(); d.oncancel = () => ok(null); if (!d.open) d.showModal(); encaixar();
   });
 }
 /* ---- leitores por tipo (etapa 7a): cada um devolve [{nome, rows}] ---- */
@@ -3191,23 +3391,21 @@ async function lerImagens(fila) {   // R-133: mesmo cabeçalho = uma janela; dev
 const TETO_LINHAS_FICHA = 150000;   // F-109 (M-7): a fórmula roda no arquivo inteiro na thread principal (300 mil linhas = 15 s e ~500 MB); acima disso, aviso em vez de travar
 const AMOSTRA = 5001;   // F-97: linhas que a tela de colunas manda à fórmula (100 mil linhas levam ~2 s); a importação no jeito "formula" lê tudo
 const avisoGrande = (arq, n) => arq + ': arquivo grande demais para o jeito ficha (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_LINHAS_FICHA.toLocaleString('pt-BR') + ').';
-async function processar(arq, nome, rows) {
+// F-98 (E4): a tabela é preparada (cabeçalho, assinatura, fórmula da amostra) antes; as de formato novo vão juntas para uma tela só
+function prepararTabela(arq, nome, rows) {
   const hi = Core.acharCabecalho(rows), sig = hi >= 0 ? Core.assinatura(rows[hi].map(Core.t)) : '';
-  let fm = sig ? fmts[sig] : null, m = null, ensina = null;
+  let fm = sig ? fmts[sig] : null, m = null, sigF = '';
   if (!fm) {   // F-97 (E3): formato novo -> o cérebro olha o arquivo antes da tela de colunas
     try { m = Core.formula(rows.length > AMOSTRA ? rows.slice(0, AMOSTRA) : rows, arq); } catch (e) { m = null; }   // arquivo grande: a tela olha as primeiras linhas
     const gs = m && m.registros ? m.grupos.filter(g => !g.ctx && g.cel && g.cel.length) : [];
     if (hi < 0 && !gs.length) { toast('Não achei o cabeçalho em ' + arq + '.'); return null; }
-    const sigF = gs.length ? 'formula|' + Core.assinatura(gs.map(g => g.nome)) : '';   // ficha / sem cabeçalho: o formato é lembrado pelos grupos da fórmula
+    sigF = gs.length ? 'formula|' + Core.assinatura(gs.map(g => g.nome)) : '';   // ficha / sem cabeçalho: o formato é lembrado pelos grupos da fórmula
     fm = sigF ? fmts[sigF] : null;
-    if (!fm) {
-      const r = await telaColunas(arq, rows, hi, nome, m); if (!r) return null;
-      if (r.modo === 'formula' && rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length)); return null; }   // F-109 (M-7): antes de gravar o formato, para não repetir
-      ensina = r.ensina || null;
-      fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
-      fmts[r.modo === 'formula' || hi < 0 ? sigF : sig] = fm; store.set('raiox_fmt', fmts);
-    }
   }
+  return { arquivo: arq, nome, rows, hi0: hi, hi, sig, sigF, m0: m, m, fm };
+}
+async function concluir(p, ensina, ext) {
+  const { arquivo: arq, rows, hi, fm } = p; let m = p.m;
   if (fm.modo === 'formula') {
     if (rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length) + ' Se o formato lembrado atrapalha, toque em Esquecer nele, em Configurações.'); return null; }
     if (!m || rows.length > AMOSTRA) { try { m = Core.formula(rows, arq); } catch (e) { m = null; } }
@@ -3216,41 +3414,77 @@ async function processar(arq, nome, rows) {
       const tem = new Set(fm.cols.map(x => x.g)), novos = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length && !tem.has(g.nome)).length;
       if (novos) toast(novos + (novos === 1 ? ' campo só aparece' : ' campos só aparecem') + ' depois da linha ' + AMOSTRA + ' de ' + arq + ' e ficou de fora. Para incluir, toque em Esquecer no formato, em Configurações.');
     }
-    const res = await importar(fm, null, m); if (res && ensina) await ensina(m); return res;
+    const res = await importar(fm, null, m, ext); if (res && ensina) await ensina(m); return res;
   }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
-  const res = await importar(fm, corpo); if (res && ensina) await ensina(null); return res;
+  const res = await importar(fm, corpo, null, ext); if (res && ensina) await ensina(null); return res;
 }
-async function lerBuf(buf, arq, res, fila) {   // um arquivo (ou um de dentro do zip) -> uma ou mais tabelas, cada uma pelo caminho de sempre
+// várias tabelas de uma vez (V2.4, req. 15 e 19): as de formato lembrado entram direto; as novas, numa tela só (cruzamento antes das perguntas)
+async function processarVarios(tabs) {
+  const res = [], novos = [];
+  for (const t of tabs) {
+    const p = prepararTabela(t.arq, t.nome, t.rows); if (!p) continue;
+    if (p.fm) { const r = await concluir(p); if (r) res.push(r); } else novos.push(p);
+  }
+  if (!novos.length) return res;
+  novos.forEach((p, i) => { p.k = i; const j = novos.findIndex(q => q.sig === p.sig && q.sigF === p.sigF); p.segue = j < i ? j : -1; });   // mesmo formato: segue a primeira
+  const rs = await telaColunas(novos); if (!rs) return res;
+  for (let i = 0; i < novos.length; i++) {
+    const p = novos[i], lider = p.segue >= 0 ? novos[p.segue] : p, r = rs[lider.k]; if (!r) continue;
+    if (r.modo === 'formula' && p.rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(p.arquivo, p.rows.length)); continue; }   // F-109 (M-7): antes de gravar o formato, para não repetir
+    if (p.segue < 0) {
+      p.fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
+      fmts[r.modo === 'formula' || p.hi < 0 ? p.sigF : p.sig] = p.fm; store.set('raiox_fmt', fmts);
+    } else if (lider.fm) p.fm = lider.fm; else continue;
+    const x = await concluir(p, p.segue < 0 ? r.ensina || null : null, r.ext); if (x) res.push(x);
+  }
+  return res;
+}
+async function processar(arq, nome, rows) { const r = await processarVarios([{ arq, nome, rows }]); return r[0] || null; }
+async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro do zip) -> uma ou mais tabelas; F-98: elas vão juntas para processarVarios
   if (IMGS.includes(extDe(arq))) { fila.push({ nome: arq, buf }); return; }   // imagens do envio vão juntas para o OCR
   if (extDe(arq) === 'pdf') {
     let t; try { t = await lerPdf(buf); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
     if (!t) { if (pdfSemTexto) fila.push({ nome: arq, buf, pdf: true }); else toast('Não encontrei uma tabela neste arquivo'); return; }
     const rows = await conferir(arq, t.rows, t.baixas); if (!rows) return;
-    const r = await processar(arq, semExt(arq), rows); if (r) res.push(r); if (pdfAviso) toast(pdfAviso); return;
+    tabs.push({ arq, nome: semExt(arq), rows }); if (pdfAviso) toast(pdfAviso); return;
   }
   let ts; try { ts = await tabelasDe(buf, arq); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
   if (!ts.length) { toast('Não achei o cabeçalho em ' + arq + '.'); return; }
-  for (const t of ts) { const r = await processar(arq, t.nome, t.rows); if (r) res.push(r); }
+  for (const t of ts) tabs.push({ arq, nome: t.nome, rows: t.rows });
 }
-async function lerArquivo(f, fila) {
-  const res = [], e = extDe(f.name);
-  if (!EXTS.includes(e)) { toast(f.name + ': formato não suportado.'); return res; }
-  if (f.size > LIM.csv) { toast(f.name + ': arquivo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.csv) + ').'); return res; }
+async function lerArquivo(f, fila, tabs) {
+  const e = extDe(f.name);
+  if (!EXTS.includes(e)) { toast(f.name + ': formato não suportado.'); return; }
+  if (f.size > LIM.csv) { toast(f.name + ': arquivo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.csv) + ').'); return; }
   const buf = await f.arrayBuffer();
-  if (e !== 'zip') { await lerBuf(buf, f.name, res, fila); return res; }
-  let L; try { L = await lerZip(buf, f.name); } catch (x) { toast(x === 'grande' ? f.name + ': zip grande demais.' : 'Não consegui ler ' + f.name + '.'); return res; }
+  if (e !== 'zip') { await lerBuf(buf, f.name, tabs, fila); return; }
+  let L; try { L = await lerZip(buf, f.name); } catch (x) { toast(x === 'grande' ? f.name + ': zip grande demais.' : 'Não consegui ler ' + f.name + '.'); return; }
   for (const x of L) {
     if (x.ign) toast(x.p + ': formato não suportado (ignorado).');
     else if (x.grande) toast(x.p + ': arquivo grande demais (o limite é ' + mb(LIM.csv) + ').');
-    else await lerBuf(x.buf, x.p, res, fila);
+    else await lerBuf(x.buf, x.p, tabs, fila);
   }
-  return res;
 }
-async function importar(fm, corpo, mf) {
+async function importar(fm, corpo, mf, ext) {
   // F-97: formato "formula" -> as linhas são os registros da fórmula, cada coluna pelo seu grupo (g); o resto é o caminho de sempre
   if (mf) corpo = (mf.tabela || []).map(rec => fm.cols.map(x => x.g && Array.isArray(rec[x.g]) ? rec[x.g].join('; ') : ''));
+  // F-98 ("Não pertence?"): valores marcados saem da coluna de origem e vão para a coluna nova (ou para outra), só nesta importação (⚖️ D-141)
+  if (ext && ext.length) {
+    const nc = fm.cols.length, novas = ext.filter(x => x.para === undefined);
+    corpo = corpo.map(r => {
+      const r2 = r.slice(0, nc); while (r2.length < nc) r2.push('');
+      novas.forEach(() => r2.push(''));
+      ext.forEach(x => {
+        const v = Core.t(r2[x.de]); if (!v || !x.vals.has(v)) return;
+        r2[x.de] = '';
+        if (x.para === undefined) r2[nc + novas.indexOf(x)] = v; else if (x.para >= 0) r2[x.para] = Core.t(r2[x.para]) ? Core.t(r2[x.para]) + '; ' + v : v;
+      });
+      return r2;
+    });
+    fm = { conjunto: fm.conjunto, cols: fm.cols.concat(novas.map(x => ({ n: x.n, t: x.t }))) };
+  }
   let c = fm.conjunto; const icod = fm.cols.findIndex(x => x.t === 'codigo'), campos = fm.cols.filter(x => x.t !== 'ignorar' && x.t !== 'codigo');
   const cod = fm.cols[icod].n;
   const noArq = new Map();
@@ -3277,10 +3511,12 @@ async function importar(fm, corpo, mf) {
 }
 async function carregar(files) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
+  const tabs = [];
   for (const f of files) {
-    try { for (const r of await lerArquivo(f, fila)) reg(r); }
+    try { await lerArquivo(f, fila, tabs); }
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
   }
+  try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }
   try { for (const r of await lerImagens(fila)) reg(r); } catch (e) { toast('Não consegui ler as imagens.'); }
   $('#status').textContent = msgs.join(' · ');
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
@@ -4757,9 +4993,10 @@ function topo() {
 // Config → Formatos lembrados → Editar: reabre a mesma tela com os dados já guardados (os nomes ficam; muda Aparece?, Tipo e as duas perguntas)
 async function editarFormato(k) {
   const fm = fmts[k]; if (!fm) return;
-  const amostra = regs.filter(r => r.conjunto === fm.conjunto).slice(0, 5).map(r => fm.cols.map(x => x.t === 'codigo' ? r.codigo : (r.v[x.n] || '')));
+  // F-98 (E4): a tela nova, com os registros já guardados deste formato (o app não guarda o arquivo) ⚖️ D-137
+  const amostra = regs.filter(r => r.conjunto === fm.conjunto).slice(0, 500).map(r => fm.cols.map(x => x.t === 'codigo' ? r.codigo : (r.v[x.n] || '')));
   const rows = [fm.cols.map(x => x.n)].concat(amostra);
-  const r = await perguntarColunas(fm.conjunto, rows, 0, fm.conjunto, { pal: fm.cols.map(x => x.t === 'data' || x.t === 'numero' || x.t === 'categoria' || x.t === 'texto' ? x.t : x.t), nomes: fm.cols.map(x => x.n), base: fm.cols.map(() => 'texto') });
+  const rs = await telaColunas([{ arquivo: fm.conjunto, rows, hi0: 0, nome: fm.conjunto, m0: null }], fm), r = rs && rs[0];
   if (!r) return;
   fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
   if (conjs[fm.conjunto]) { conjs[fm.conjunto].campos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })); salvaConjs(); }
