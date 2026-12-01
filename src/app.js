@@ -84,6 +84,7 @@ function cliListaLimpa(o) {
     const nome = cliNome(x.nome); if (!cliNomeOk(nome) || l.some(y => cliIgual(y.nome, nome))) return null;
     const cor = Number.isInteger(x.cor) && x.cor >= 0 && x.cor < CLI_CORES.length ? x.cor : 0;
     const mem = typeof x.mem === 'string' && x.mem.length <= 210 ? x.mem : '\u0001' + x.id;
+    if (l.some(y => y.mem === mem)) return null;   // F-113 (B-29): duas memórias iguais = lista adulterada
     ids.add(x.id); l.push({ id: x.id, nome, cor, mem });
   }
   const seq = Math.max(Number.isInteger(o.seq) && o.seq < 1e7 ? o.seq : 0, ...l.map(x => +x.id.slice(1)));
@@ -132,7 +133,7 @@ const IDB = {
   // F-99 (V2 E5): c = cliente (padrão: o ativo); o cliente 1 fica na loja 'registros' de sempre, os outros na 'regcli' (faixa [id])
   faixa(c) { return IDBKeyRange.bound([c.id], [c.id, []]); },
   all(c = CLI) { return cliLegado(c) ? this.run('registros', 'readonly', s => s.getAll()).then(x => x || []) : this.run('regcli', 'readonly', s => s.getAll(this.faixa(c))).then(x => (x || []).map(r => { delete r.cli; return r; })); },
-  put(list, c = CLI) { return cliLegado(c) ? this.run('registros', 'readwrite', s => { list.forEach(x => s.put(x)); }) : this.run('regcli', 'readwrite', s => { list.forEach(x => s.put(Object.assign({ cli: c.id }, x))); }); },
+  put(list, c = CLI) { return cliLegado(c) ? this.run('registros', 'readwrite', s => { list.forEach(x => s.put(x)); }) : this.run('regcli', 'readwrite', s => { list.forEach(x => s.put(Object.assign({}, x, { cli: c.id }))); }); },
   clear(c = CLI) { return cliLegado(c) ? this.run('registros', 'readwrite', s => s.clear()) : this.run('regcli', 'readwrite', s => s.delete(this.faixa(c))); },
   oldAll() { return this.run('os', 'readonly', s => s.getAll()).then(x => x || []); },
   oldKey() { return this.open().then(d => d.transaction('os').objectStore('os').keyPath); },
@@ -1153,15 +1154,24 @@ async function importar(fm, corpo, mf, ext) {
   await IDB.put(mudou);
   return { c, lidos: noArq.size, novos };
 }
+const descartou = () => toast('Você trocou de cliente durante a leitura. O arquivo foi descartado e nada foi gravado.');
 async function carregar(files) {
+  // F-113 (M-10): o arquivo é do cliente aberto AGORA; seletor e abas travam até acabar e, se mesmo assim o cliente mudar, nada é gravado
+  const alvo = CLI, mudou = () => CLI !== alvo; lendo = true; cliRender();
+  try { await carregarLer(files, alvo, mudou); } finally { lendo = false; cliRender(); }
+}
+async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
   const tabs = []; envio.bytes = 0;
   for (const f of files) {
     try { await lerArquivo(f, fila, tabs); }
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
   }
+  if (mudou()) return descartou();
   try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }   // F-110: cada tabela tem o seu try dentro de processarVarios
+  if (mudou()) return descartou();
   try { for (const r of await lerImagens(fila)) reg(r); } catch (e) { toast('Não consegui ler as imagens.'); }
+  if (mudou()) return descartou();
   $('#status').textContent = msgs.join(' · ');
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
   mostrar = 50; render(); renderConfig();
@@ -2696,6 +2706,7 @@ function iniciaConfig() {
   $('#cfgCliente').addEventListener('input', () => { const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
   $('#cfgCliente').addEventListener('change', () => { const i = $('#cfgCliente'), e = cliErroNome(cliNome(i.value), CLI); if (e) toast(e + ' O nome continua “' + CLI.nome + '”.'); i.value = CLI.nome; cfg.cliente = CLI.nome; salvaCfg(); topo(); });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
+  $('#apagarAparelho').onclick = cliApagarAparelho;
   $('#apagarTudo').onclick = async () => {
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
     if (!r) return; await IDB.clear(); if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
@@ -2735,6 +2746,7 @@ function cliRender() {
   const t = $('#cliAbas'); t.textContent = '';
   CLIS.lista.forEach(c => t.append(el('button', { type: 'button', role: 'tab', class: 'cliAba' + (c === CLI ? ' on' : ''), 'aria-selected': c === CLI ? 'true' : 'false', style: '--c:' + CLI_CORES[c.cor], text: c.nome, onclick: () => cliTrocar(c.id) })));
   $('#bkTodos').hidden = CLIS.lista.length < 2;
+  t.querySelectorAll('button').forEach(b => { b.disabled = lendo; }); $('#cliSel').disabled = lendo; if (lendo) cliMenu(false);
 }
 function cliMenu(abre) {
   const m = $('#cliMenu'), b = $('#cliSel'); if (abre == null) abre = m.hidden;
@@ -2759,11 +2771,16 @@ function cliJanela(tit, txt, okTxt, val, conferir) {
 }
 // tira do aparelho tudo o que é do cliente c (registros, chaves do localStorage, memória)
 async function cliLimpaDados(c) { await IDB.clear(c); if (cliLegado(c)) await IDB.oldClear(); await IDB.memDel(c.mem); CLI_LS.forEach(k => { try { localStorage.removeItem(cliK(k, c)); } catch (e) { /* segue */ } }); }
+async function cliOcupado(id) {
+  const c = { id };
+  try { if (CLI_LS.some(k => localStorage.getItem(cliK(k, c)) !== null)) return true; } catch (e) { /* segue */ }
+  return (await IDB.all(c)).length > 0 || (await IDB.memKeys()).indexOf('\u0001' + id) >= 0;
+}
 async function cliCria(nome) {
   if (CLIS.lista.length >= CLI_MAX) return null;
-  const c = { id: 'c' + (CLIS.seq + 1), nome, cor: cliProxCor(), mem: '' }; c.mem = '\u0001' + c.id;
-  await cliLimpaDados(c);   // começa vazio mesmo que tenha sobrado algo com o mesmo número
-  CLIS.seq++; CLIS.lista.push(c); cliSalvar(); return c;
+  let n = CLIS.seq + 1; while (await cliOcupado('c' + n)) n++;   // ⚖️ D-161 (B-29): nunca reaproveita um número que ainda tem dado no aparelho
+  const c = { id: 'c' + n, nome, cor: cliProxCor(), mem: '' }; c.mem = '\u0001' + c.id;
+  CLIS.seq = n; CLIS.lista.push(c); cliSalvar(); return c;
 }
 async function cliNovo() {
   if (CLIS.lista.length >= CLI_MAX) { toast('Limite de ' + CLI_MAX + ' clientes neste aparelho.'); return; }
@@ -2785,12 +2802,30 @@ async function cliApagar() {
   if (!n || CLIS.lista.indexOf(alvo) < 0) return;
   try { await cliLimpaDados(alvo); } catch (e) { toast('Não consegui apagar os dados deste cliente. Ele continua na lista.'); return; }
   CLIS.lista = CLIS.lista.filter(x => x !== alvo); CLIS.ativo = CLIS.lista[0].id; cliSalvar();
+  try { await IDB.memSobras(); } catch (e) { /* segue */ }   // F-113 (B-26): as memórias antigas de outros nomes também saem
   await cliTrocar(CLIS.ativo, true); toast('Cliente “' + alvo.nome + '” apagado.');
+}
+// ⚖️ D-160 (B-28): limpa o aparelho inteiro (todos os clientes, memórias e configurações), para quem vai entregar o aparelho; confirma digitando
+const FRASE_TUDO = 'APAGAR TUDO';
+async function cliApagarAparelho() {
+  if (lendo) { toast('Espere terminar a leitura.'); return; }
+  const n = await cliJanela('Apagar tudo do aparelho', 'Isso apaga TODOS os clientes (' + CLIS.lista.length + ') com relatórios, configurações e memória, e deixa o aparelho como novo. Baixe o backup de todos antes se quiser guardar. Para confirmar, digite ' + FRASE_TUDO + '.', 'Apagar', '', x => x === FRASE_TUDO ? '' : 'A frase não confere. Digite ' + FRASE_TUDO + ' para apagar tudo.');
+  if (!n) return;
+  try {
+    for (const c of CLIS.lista) await cliLimpaDados(c);
+    await IDB.run('regcli', 'readwrite', st => st.clear()); await IDB.run('registros', 'readwrite', st => st.clear()); await IDB.oldClear(); await IDB.run('memoria', 'readwrite', st => st.clear());
+    Object.keys(localStorage).filter(k => /^(gos_cfg|raiox_(fmt|conj|acomp|meus|sin|contas|layout|relatorio))(@c\d+)?$/.test(k)).forEach(k => localStorage.removeItem(k));
+  } catch (e) { toast('Não consegui apagar tudo. Tente de novo.'); return; }
+  CLIS = { v: 1, seq: 1, ativo: 'c1', lista: [{ id: 'c1', nome: CLI_PADRAO, cor: 0, mem: '' }] }; CLI = CLIS.lista[0]; cliSalvar();
+  await cliTrocar('c1', true); toast('O aparelho foi limpo.');
 }
 // troca de cliente sem recarregar a página (S6); uma troca de cada vez
 let cliFila = Promise.resolve();
+let lendo = false;   // F-113 (M-10): true enquanto um arquivo é lido; seletor e abas de cliente ficam travados
+
 function cliTrocar(id, forca) {
   cliFila = cliFila.then(async () => {
+    if (lendo) { toast('Espere terminar a leitura para trocar de cliente.'); return; }   // F-113 (M-10)
     const c = CLIS.lista.find(x => x.id === id); if (!c || (c === CLI && !forca)) return;
     CLI = c; CLIS.ativo = c.id; cliSalvar(); await cliCarregar();
   }).catch(() => toast('Não consegui abrir os dados deste cliente.'));
@@ -2802,7 +2837,7 @@ async function cliCarregar() {
   fmts = copiaNula(store.get('raiox_fmt', {})); conjs = copiaNula(store.get('raiox_conj', {})); acomp = acompLimpa(store.get('raiox_acomp', {})) || nulo();
   meus = meusLimpo(store.get('raiox_meus', {})) || nulo(); contas = contasLimpo(store.get('raiox_contas', {})) || nulo();
   layouts = layoutsLimpo(store.get('raiox_layout', {}), true) || nulo(); relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();
-  regs = []; mapa = new Map(); Core.memoria.definir(null);
+  regs = []; mapa = new Map(); Core.memoria.definir(null); $('#status').textContent = '';   // F-113 (B-25)
   document.querySelectorAll('.jan').forEach(j => j.remove()); $('#dock').textContent = '';
   modoEd = false; Object.keys(abaAb).forEach(k => { delete abaAb[k]; });
   Object.assign(F, { conjunto: '', per: 'tudo', mes: '', de: '', ate: '', cd: '', cat: '', val: '', q: '', tA: '', tB: '' }); mostrar = 50;
@@ -2817,7 +2852,9 @@ async function cliCarregar() {
 // backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-155)
 async function restaurarTodos(o) {
   const lista = [];
-  for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : 'Cliente ' + (lista.length + 1), b }); }
+  for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : '', b }); }
+  // F-113 (B-24): nome inválido ganha "Cliente N" que não é de nenhum cliente daqui nem de outro do backup
+  let nr0 = 0; lista.forEach(x => { if (x.nome) return; let nome; do { nome = 'Cliente ' + (++nr0); } while (cliPorNome(nome) || lista.some(y => y.nome && cliIgual(y.nome, nome))); x.nome = nome; });
   if (!lista.length || lista.length > CLI_MAX) { toast('Esse backup de todos está vazio ou tem clientes demais. Nada foi alterado.'); return; }
   const nr = lista.reduce((t, x) => t + x.b.registros.length, 0);
   const r = await perguntar('Restaurar backup de todos', 'O backup tem ' + lista.length + ' clientes e ' + nr + ' registros. Cliente com o mesmo nome de um que já existe aqui recebe os dados somados; os outros são criados. Continuar?', [{ t: 'Restaurar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
@@ -2855,6 +2892,7 @@ const AJUDAS = [
   ['#cliSel', 'Cliente', 'Separa os dados de cada cliente ou contrato: cada um tem a sua aba, de cor própria, com os seus relatórios, configurações, memória e backup.', '1. Toque em Cliente ▾. 2. Escolha + Novo cliente, Renomear ou Apagar cliente. 3. Toque numa aba para trocar de cliente.', 'Uma aba para o Contrato Norte e outra para o Contrato Sul.'],
   ['#bkBaixar', 'Baixar backup', 'Salva num arquivo tudo o que o programa guardou neste aparelho para o cliente aberto.', 'Toque em Baixar backup e guarde o arquivo num lugar seguro.', 'historico_RaioX_26-11-2026.json'],
   ['#apagarTudo', 'Apagar todos os dados', 'Limpa os relatórios guardados neste aparelho. Não tem volta sem um backup.', 'Faça um backup antes; depois toque e confirme.', ''],
+  ['#apagarAparelho', 'Apagar tudo do aparelho', 'Apaga todos os clientes, relatórios, configurações e memória deste aparelho. Não tem volta sem um backup.', 'Baixe o backup de todos; toque, digite APAGAR TUDO e confirme.', ''],
   ['#cfTit', 'Conferir leitura', 'Quando o arquivo é um PDF ou uma foto, o programa lê o texto e você confere se ele acertou.', '1. Olhe a tabela; as células marcadas podem estar erradas. 2. Corrija o que precisar. 3. Toque em Confirmar.', 'Trocar “1O0,50” por “100,50”.'],
   ['#painelTit', 'Seu painel', 'Explica, bloco por bloco, o que cada número do seu painel conta.', 'Leia a lista e toque em Fechar.', ''],
   ['#acompTit', 'O que você quer acompanhar?', 'Lista tudo o que o programa sabe mostrar com os seus dados, com um exemplo de cada.', 'Marque o que quer e toque em Confirmar.', '']
