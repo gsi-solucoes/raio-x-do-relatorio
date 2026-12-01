@@ -7,20 +7,28 @@ var Core = (function () {
   function t(s) { return (s == null ? '' : String(s)).replace(/\s+/g, ' ').trim(); }
 
   // CSV: separador ; , ou tab (o mais frequente nas primeiras linhas), aspas, quebras dentro de aspas
-  function parseCSV(text) {
+  function parseCSV(text) { var l = csvLeitor(text); l.passo(Infinity); return l.rows; }
+  // V2.17 (F-116): o mesmo leitor em partes; passo(n) lê até n caracteres e devolve true ao terminar (a tela respira entre as partes)
+  function csvLeitor(text) {
     var amostra = text.slice(0, 4000).split('\n').slice(0, 15).join('\n'), sep = ',', best = -1;
     [';', ',', '\t'].forEach(function (s) { var n = amostra.split(s).length - 1; if (n > best) { best = n; sep = s; } });
-    var rows = [], row = [], cell = '', q = false, i = 0, c, n = text.length;
-    for (; i < n; i++) {
-      c = text[i];
-      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
-      else if (c === '"') q = true;
-      else if (c === sep) { row.push(cell); cell = ''; }
-      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
-      else if (c !== '\r') cell += c;
-    }
-    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-    return rows;
+    var rows = [], row = [], cell = '', q = false, i = 0, n = text.length;
+    var L = { rows: rows, pos: 0, total: n, passo: function (lim) {
+      var c, fim = Math.min(n, i + lim);
+      for (; i < fim; i++) {
+        c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+        else if (c === '"') q = true;
+        else if (c === sep) { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      L.pos = i;
+      if (i < n) return false;
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); row = []; cell = ''; }
+      return true;
+    } };
+    return L;
   }
   // acha sozinho a linha do cabeçalho: a primeira com 2+ células, quase todas texto, seguida de linha preenchida
   function acharCabecalho(rows) {
@@ -2247,7 +2255,7 @@ var Core = (function () {
     };
   })();
 
-  return { entender: entender, decode: decode, parseCSV: parseCSV, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
+  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
