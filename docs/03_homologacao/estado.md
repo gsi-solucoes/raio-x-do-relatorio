@@ -137,3 +137,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 ## Baixos da revisão da memória (F-108, 30/11/2026) — publicada no `main`
 - B-10 (`usoLimpo` lê no máximo 10 mil pistas e 50 conceitos por pista), B-11 (testes do M-5 que pegam o código antigo), B-12 (aviso quando a gravação da memória falha ao Somar, ao apagar regra e no Substituir). Revisão `docs/04_seguranca/revisao-f108.md`: 0 Crítico/Alto/Médio; B-13 e B-14 (testes) corrigidos na hora.
 - Testes: `tests/test_f108.py` (10). Suíte 553 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+
+## V2 etapa E3: tela de colunas nova, parte 1 (F-97, 01/12/2026) — publicada no `main`
+- A tela de colunas é montada pelo cérebro (`Core.formula` + `Core.cerebro.pensar`): "Planilha montada", "Já identifiquei sozinho", "Preciso da sua ajuda", "Colunas tiradas" e "Vazias ou só sujeira"; ao confirmar, a memória do uso aprende (E2). Relatório em ficha (O.S. com rótulo à esquerda, caso do Galindo de 30/11) vira uma linha por registro com os campos separados. ⚖️ D-123 a D-130 no POP.
+- Testes: `tests/test_v2_e3.py` 23/23 (CA-320 a 327 + relatório em ficha); 4 testes da grade 9a ajustados à tela nova. Suíte 577 verdes, 5 skip; só o `SEG2_B2` (tempo) falhou.
+- Revisão `docs/04_seguranca/revisao-f97.md`: 0 Crítico/Alto, 1 Médio (M-7: ficha muito grande trava a aba) e 2 Baixos (B-15, B-16) → F-109.
+- Fica para a E4 (F-98): registro inteiro com lupa, vários arquivos, consistência, "Editar" da Config com a tela nova.

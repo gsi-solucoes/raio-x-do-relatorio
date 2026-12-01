@@ -214,28 +214,29 @@ def test_f79_editar_layout_faixa_alca_e_so_o_selecionado_mostra_controles(page):
 
 # ---------- F-80: tela "Esta coluna é o quê?" em prévia ----------
 def test_f80_previa_com_linhas_reais_aparece_nome_tipo_e_duas_perguntas(page):
+    # F-97 (V2 E3): a grade Aparece?/Nome/Tipo deu lugar à planilha montada e às duas listas (especificacao-v2, V2.4)
     enviar(page, "vendas.csv")
     page.get_by_text("Esta coluna é o quê?").first.wait_for(state="visible")
     d = page.locator("#dlgCol")
     t = d.inner_text()
-    for n in ["Aparece?", "Nome", "Tipo", "Qual coluna identifica cada linha?", "Qual coluna mostra o andamento?"]:
+    for n in ["Planilha montada", "Já identifiquei sozinho", "Preciso da sua ajuda", "Qual coluna identifica cada linha?", "Qual coluna mostra o andamento?"]:
         assert n.lower() in t.lower(), n
     assert VENDAS[0]["Cliente"] in t and VENDAS[0]["Código"] in t          # primeiras linhas reais
-    assert d.locator("tr.amostra").count() == 5
-    ops = d.get_by_label("Tipo da coluna 6").locator("option").all_inner_texts()
-    assert ops == ["Número", "Data", "Grupo", "Texto"]
-    assert "Ignorar" not in t and "Categoria" not in t
+    assert d.locator('[aria-label="Planilha montada"] tbody tr').count() == 10
+    assert "Ignorar" not in t
 
 
 def test_f80_aparece_nao_vira_ignorar_e_codigo_precisa_aparecer(page):
+    # F-97: o "Aparece? Não" agora é o × no título da coluna; "Voltar" devolve
     enviar(page, "vendas.csv")
     page.get_by_text("Esta coluna é o quê?").first.wait_for(state="visible")
     d = page.locator("#dlgCol")
-    d.get_by_label("Aparece? da coluna 5", exact=True).select_option(label="Não")   # Vendedor
-    d.get_by_label("Aparece? da coluna 1", exact=True).select_option(label="Não")   # Código
+    plan = d.locator('[aria-label="Planilha montada"]')
+    plan.locator("th").filter(has_text="Vendedor").get_by_role("button", name=re.compile("^Tirar")).click()
+    plan.locator("th").filter(has_text="Código").get_by_role("button", name=re.compile("^Tirar")).click()
     d.get_by_role("button", name="Confirmar", exact=True).click()
     assert "precisa aparecer" in d.inner_text()
-    d.get_by_label("Aparece? da coluna 1", exact=True).select_option(label="Sim")
+    d.locator('[aria-label="Colunas tiradas"]').get_by_role("listitem").filter(has_text="Código").get_by_role("button", name="Voltar").click()
     d.get_by_role("button", name="Confirmar", exact=True).click()
     page.wait_for_timeout(800)
     bk = page.evaluate("localStorage.getItem('raiox_fmt')")
@@ -261,9 +262,11 @@ def test_f80_cabecalho_em_outra_linha_e_sem_cabecalho(page, tmp_path):
     d = page.locator("#dlgCol")
     d.get_by_role("button", name="O cabeçalho está em outra linha").click()
     d.locator("#colLinhas tr").nth(2).click()
-    assert d.get_by_label("Nome da coluna 2", exact=True).input_value() == "Região"
+    # F-97 (V2 E3): os nomes aparecem nos títulos da planilha montada
+    titulos = lambda: [x.strip() for x in d.locator('[aria-label="Planilha montada"] th').all_inner_texts()]
+    assert titulos()[1] == "Região"
     d.get_by_role("button", name="O arquivo não tem cabeçalho").click()
-    assert d.get_by_label("Nome da coluna 1", exact=True).input_value() == "Campo 1"
+    assert titulos()[0] == "Campo 1"
 
 
 def test_f80_editar_formato_pela_config(page):
