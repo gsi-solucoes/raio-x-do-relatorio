@@ -1088,7 +1088,7 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
   if (extDe(arq) === 'pdf') {
     let t; try { t = await lerPdf(buf); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
     if (!t) { if (pdfSemTexto) fila.push({ nome: arq, buf, pdf: true }); else toast('Não encontrei uma tabela neste arquivo'); return; }
-    await Prog.fim(); const rows = await conferir(arq, t.rows, t.baixas); if (!rows) return;
+    Prog.pausa(); const rows = await conferir(arq, t.rows, t.baixas); if (!rows) return;   // F-118 (B-1): só esconde a barra; ela volta no arquivo seguinte
     tabs.push({ arq, nome: semExt(arq), rows }); if (pdfAviso) toast(pdfAviso); return;
   }
   let ts; try { ts = await tabelasDe(buf, arq); } catch (e) { toast('Não consegui ler ' + arq + '.'); return; }
@@ -1108,6 +1108,7 @@ const Prog = {
   poe(p) { p = Math.floor(Math.max(0, Math.min(100, p))); if (p > this.pct) { this.pct = p; if (this.passou()) this.mostra(); this.desenha(); } },
   mostra() { if (!this.ativo || this.vis) return; this.vis = true; this.desde = performance.now(); $('#prog').hidden = false; this.desenha(); },
   desenha() { if (!this.vis) return; const b = $('#prog'), t = 'Lendo ' + this.nome + ' — ' + this.pct + '%'; b.setAttribute('aria-valuenow', String(this.pct)); b.setAttribute('aria-label', 'Lendo ' + this.nome); $('#progTxt').textContent = t; $('#progBarra').style.width = this.pct + '%'; },
+  pausa() { if (!this.ativo) return; clearTimeout(this.tm); this.vis = false; $('#prog').hidden = true; },   // F-118 (B-1): esconde sem desligar
   async fim() {
     if (!this.ativo) return; if (this.passou()) this.mostra(); this.ativo = false; clearTimeout(this.tm);   // passou de 0,5 s: aparece, mesmo no fim
     if (this.vis) { const falta = 300 - (performance.now() - this.desde); if (falta > 0) await new Promise(ok => setTimeout(ok, falta)); this.pct = 100; this.desenha(); await new Promise(ok => setTimeout(ok, 300)); }
@@ -1563,6 +1564,9 @@ function render() {
     const ma = quadroMaisAntigo(L, c, rels); if (ma) bl.append(ma);
     quadrosSemValor(L, c, todos, rels).forEach(q => bl.append(q));
   }
+  if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
+    const qs = quadrosTempoRel(L, c, dsD, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
+  }
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -1602,7 +1606,7 @@ function unidN(c, n) {   // "O.S." não muda; palavra simples vai ao plural quan
   const u = unidade(c); if (n === 1 || /[.\d]$/.test(u) || /\s/.test(u)) return u;
   return /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
 }
-// relações do registro (⚖️ D-190): colunas de categoria com valores que se repetem; fora código único, texto longo e coluna com mais da metade vazia; até 6, as mais preenchidas primeiro
+// relações do registro (⚖️ D-197): colunas de categoria com valores que se repetem; fora código único, texto longo e coluna com mais da metade vazia; até 6, as mais preenchidas primeiro
 function relacoes(c, todos) {
   const n = todos.length; if (!n) return [];
   return camposDe(c, 'categoria').map((k, i) => {
@@ -1781,7 +1785,10 @@ function catalogo(c, soIds) {
     out.push({ id: 'conta' + SEP + x.nome, grupo: 'num', nome: x.nome, oque: 'a conta personalizada ' + x.nome, conta: x.formula, campos: cf.length ? cf.join(', ') : 'nenhum campo específico, conta os registros',
       ex: L => fmtConta(valorConta(c, x.nome, L)),
       desenha: L => cartao({ regs: L, nome: x.nome }, kpiBtn('', fmtConta(valorConta(c, x.nome, L)), '', () => abrir(x.nome, L))) }); });
-  out.forEach(b => { const d = b.desenha; b.desenha = (L, cc) => infoBloco(d(L, cc), b); });
+  out.forEach(b => { const d = b.desenha; b.desenha = (L, cc) => {   // F-118 (b): todo quadro diz a unidade contada e a coluna de origem (V2.17, item 3)
+    const e = d(L, cc), cp = String(b.campos || ''), orig = cp && cp.indexOf('nenhum') !== 0 ? ' · coluna ' + cp : '';
+    if (e && e.append && !(e.querySelector && e.querySelector('.unid'))) e.append(el('p', { class: 'muted unid', text: 'Contando ' + unidN(c, 2) + orig }));
+    return infoBloco(e, b); }; });
   return (soIds ? out.filter(x => soIds.indexOf(x.id) >= 0) : out).filter(x => x.ex(todos) != null);
 }
 // blocos escolhidos do conjunto, na ordem da especificação: números, gráficos (cada grupo na ordem em que foram marcados); [] = painel da etapa 1
@@ -3056,7 +3063,7 @@ function renderAprendeu() {
 function renderConfig() {
   const l = $('#listaFmt'); l.textContent = '';
   const ks = Object.keys(fmts); if (!ks.length) l.append(el('p', { class: 'muted', text: 'Nenhum formato lembrado ainda.' }));
-  ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: fmts[k].conjunto + ' (' + fmts[k].cols.length + ' colunas)' }), el('button', { type: 'button', text: 'Editar', onclick: () => editarFormato(k) }), el('button', { type: 'button', text: 'Esquecer', onclick: () => { delete fmts[k]; store.set('raiox_fmt', fmts); renderConfig(); } }))));
+  ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: fmts[k].conjunto + ' (' + fmts[k].cols.length + ' colunas)' }), el('button', { type: 'button', text: 'Editar', onclick: () => { if (!ocupado()) editarFormato(k); } }), el('button', { type: 'button', text: 'Esquecer', onclick: () => { if (ocupado()) return; delete fmts[k]; store.set('raiox_fmt', fmts); renderConfig(); } }))));
   renderSin(); renderContas(); renderAprendeu(); renderUnid();
   $('#infoDados').textContent = regs.length + ' registros guardados neste aparelho.';
 }

@@ -1,5 +1,5 @@
 """F-116 / V2.17: aceite da barra de progresso e dos tempos relacionados ao registro, CA-390 a CA-393
-(especificacao-v2.md, V2.17, D-190 a D-192). Escrito SÓ a partir da especificação. Não lê src/.
+(especificacao-v2.md, V2.17, D-197, D-191 e D-192). Escrito SÓ a partir da especificação. Não lê src/.
 
 CONTRATO (a especificação não define; os testes localizam por texto/rótulo, nunca por id ou classe)
  B1  Barra de progresso: elemento role="progressbar" com `aria-valuenow` (0 a 100) OU texto "Lendo <arquivo> — NN%".

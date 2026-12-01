@@ -339,7 +339,7 @@ Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Va
    título da coluna que identifica e pode ser renomeado na Config.
 - CA-394: no relatório de O.S. fictício, o quadro "Sem valor em Localidade" diz "O.S." e, ao abrir, cada linha traz o
   código da O.S. e o Funcionário, a Especialidade e o Setor dela; "Mais antigo em aberto" mostra o código da O.S.
-- ⚖️ D-190 relação = colunas de categoria do mesmo registro (até 6 por tempo, as mais preenchidas primeiro);
+- ⚖️ D-197 relação = colunas de categoria do mesmo registro (até 6 por tempo, as mais preenchidas primeiro);
   ⚖️ D-191 barra só depois de 0,5 s; ⚖️ D-192 tempo negativo (data final antes da inicial) não entra na média e aparece
   contado como "datas invertidas".
 - CA-390: arquivo de 200 mil linhas → durante a leitura aparece uma barra com "%" que cresce até 100 e some ao fim;

@@ -1,0 +1,45 @@
+"""F-118: pendências da F-116 (V2.17): B-1 (PDF não desliga a barra), B-2 (Esquecer/Editar respeitam a trava),
+quadros de tempo por categoria com indicadores escolhidos, unidade e coluna de origem em todo quadro do catálogo."""
+import pytest
+from test_etapa1 import enviar, mapear_se_preciso, abrir_painel
+from test_v2_17 import gerar_os, abrir_ate_painel
+
+
+def test_B1_pausa_esconde_a_barra_sem_desligar(page):
+    r = page.evaluate("""() => { Prog.inicio([{ name: 'a.pdf', size: 1000 }, { name: 'b.csv', size: 1000 }]); Prog.pausa();
+        const ativo = Prog.ativo; Prog.arquivo('b.csv', 1000); Prog.parte(0.5); const pct = Prog.pct; Prog.ativo = false; return { ativo, pct }; }""")
+    assert r["ativo"] is True and r["pct"] > 0, r
+
+
+def test_B2_esquecer_e_editar_respeitam_a_trava(page, tmp_path):
+    enviar(page, "vendas.csv"); mapear_se_preciso(page); page.wait_for_timeout(500)
+    r = page.evaluate("""async () => { const antes = JSON.stringify(Object.keys(fmts)); lendo = true; renderConfig();
+        const bs = [...document.querySelectorAll('button')].filter(b => b.textContent === 'Esquecer' || b.textContent === 'Editar');
+        bs.forEach(b => b.click()); const dep = JSON.stringify(Object.keys(fmts)); lendo = false; return { n: bs.length, antes, dep }; }""")
+    assert r["n"] >= 2 and r["antes"] == r["dep"], r
+
+
+@pytest.fixture()
+def os_painel(page, tmp_path):
+    p = tmp_path / "os.csv"; gerar_os(str(p))
+    abrir_ate_painel(page, p)
+    return page
+
+
+def test_c_tempo_por_categoria_com_indicadores_escolhidos(os_painel):
+    page = os_painel
+    antes = page.evaluate("() => document.querySelectorAll('#blocos [aria-label^=\"Tempo\"]').length")
+    assert antes >= 1
+    page.evaluate("""() => { const c = Object.keys(conjs)[0]; acomp[c] = ['total']; salvaAcomp(); render(); }""")
+    page.wait_for_timeout(500)
+    depois = page.evaluate("() => { const b = document.querySelector('#blocos'); return { vis: !b.hidden, n: b.querySelectorAll('[aria-label^=\"Tempo\"]').length }; }")
+    assert depois["vis"] and depois["n"] >= 1, depois
+
+
+def test_b_quadro_do_catalogo_diz_a_unidade_e_a_coluna(os_painel):
+    page = os_painel
+    page.evaluate("""() => { const c = Object.keys(conjs)[0]; acomp[c] = catalogo(c).map(x => x.id); salvaAcomp(); render(); }""")
+    page.wait_for_timeout(500)
+    r = page.evaluate("""() => { const c = Object.keys(conjs)[0]; return catalogo(c).map(b => { const e = b.desenha(doConj(c), c); const u = e.querySelector('.unid'); return u ? u.textContent : null; }); }""")
+    assert r and all(x and x.startswith("Contando ") for x in r), r
+    assert any("coluna " in x for x in r), r
