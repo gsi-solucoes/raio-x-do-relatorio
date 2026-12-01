@@ -64,3 +64,11 @@ A tela nova monta tudo com `el()`. Esse helper usa `textContent` para `text`, cr
 ## Notas (sem nível)
 - A tela decide os grupos pela amostra (5001 linhas), e a importação em ficha roda a fórmula no arquivo todo. Um grupo que só aparece depois da linha 5001 não tem `g` no formato e sai calado. Isso é integridade, não segurança; vale um aviso na tela ou no POP.
 - O campo "Nome do relatório" (`#colRel`) não tem `maxlength`, assim como a grade antiga. O efeito fica só no próprio aparelho (quota do `localStorage`).
+
+## Correções (F-109)
+
+- Data: 01/12/2026. Corrigido pela Fábrica, cada achado com o teste escrito antes (`tests/test_f109.py`; 9 dos 11 testes falhavam antes).
+- **M-7**: teto de 150 mil linhas (`TETO_LINHAS_FICHA`) no jeito ficha / sem cabeçalho. Acima dele, `processar` avisa na tela ("arquivo grande demais para o jeito ficha (N linhas; o limite é 150.000)") e devolve `null` antes de gravar o formato, então não há laço. Formato já gravado: o mesmo aviso, com a saída (Esquecer, em Configurações). Escolhido o teto em vez do Worker por ser o mais simples e robusto (POP D-131).
+- **B-15**: `Core.cerebro.aprender(uso, mapa, respostas, arquivo, linhas)` aceita as linhas do arquivo inteiro; `vocabularioGuardavel` também tira a palavra que aparece nelas. O app manda `rows` (sem a linha do cabeçalho) ao Confirmar, nos dois caminhos (grupos da fórmula e `faltam`). O parâmetro é opcional: a saída do cérebro sem ele não muda.
+- **B-16**: com o cabeçalho escolhido à mão (`S.hi` diferente do achado pelo app) a tela não ensina a memória, e as linhas acima do cabeçalho também entram no filtro (POP D-133).
+- **Notas**: campo que só aparece depois da linha 5001 agora gera aviso na importação (D-132); `#colRel` ganhou `maxlength` 200.
