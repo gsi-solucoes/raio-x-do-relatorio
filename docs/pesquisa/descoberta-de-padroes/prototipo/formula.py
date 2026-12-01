@@ -137,14 +137,32 @@ def analisar(linhas):
     for t, q in sozinho.items():
         if q >= 3 and not acompanhado[t] and titulo_ok[t] == q and t not in rot and tipo(t) in ('termo', 'frase'):
             rot.add(t)
+    # F-111 (D-147): ficha SEM dois-pontos; linhas com o mesmo 1º rótulo e o mesmo número (par) de células, 3+ delas,
+    # rótulo igual nas posições pares em 90%+ e alguma posição ímpar variando: o que vem depois do rótulo é valor
+    par_valor, gr_par = set(), {}
+    for i, cel in enumerate(cheias):
+        if len(cel) < 2 or len(cel) % 2 or cel[0][1] not in rot: continue
+        gr_par.setdefault((cel[0][1], len(cel)), []).append(i)
+    for (_, L), ids in gr_par.items():
+        if len(ids) < 3: continue
+        modas = []
+        for p in range(0, L, 2):
+            t, q = Counter(cheias[i][p][1] for i in ids).most_common(1)[0]
+            if q < 0.9 * len(ids) or t not in rot: break
+            modas.append(t)
+        else:
+            if any(len({cheias[i][p][1] for i in ids}) >= 2 for p in range(1, L, 2)):
+                for i in ids:
+                    if all(cheias[i][q][1] == modas[q // 2] for q in range(0, L, 2)): par_valor.add(i)
     info = []
     for i, cel in enumerate(cheias):
         linha_rot = bool(cel) and cel[0][1] in rot                                     # R7
         r, v = [], []
+        eh_par = i in par_valor
         for n, (j, c) in enumerate(cel):
             # F-110: o que vem logo depois de um rótulo com ":" é o valor dele, mesmo que o texto se repita
             depois_dp = n > 0 and cel[n - 1][1].endswith(':') and not c.endswith(':')
-            (r if linha_rot and c in rot and not depois_dp else v).append((j, c))
+            (r if linha_rot and c in rot and not depois_dp and not (eh_par and n % 2) else v).append((j, c))
         nums = [c for _, c in v if tipo(c) in ('numero', 'valor')]
         outros = [c for _, c in v if tipo(c) not in ('numero', 'valor')]
         total = len(nums) == 1 and len(outros) <= 2 and all(cara_de_rotulo(c) or c in rot for c in outros)  # R8 candidato
