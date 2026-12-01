@@ -282,7 +282,7 @@ Aparece depois de carregar um formato que o app ainda não conhece, ou quando o 
 | E7 | Compartilhar aprendizado | CA-360 a 361 | normal |
 | E8 | OCR em outros idiomas e câmera | CA-370 a 372 | normal |
 | E5b | Tabelas e colunas pelo uso (V2.16, pedido do Galindo 01/12) | CA-380 a 383 | normal |
-| E5c | Barra de progresso e tempos relacionados ao registro (V2.17, Galindo 01/12) | CA-390 a 393 | forte |
+| E5c | Barra de progresso e tempos relacionados ao registro (V2.17, Galindo 01/12) | CA-390 a 394 | forte |
 Cada uma segue a ordem: Testador → Construtor → suíte → Revisor → main → POP. A V2 entra na linha depois das F-85 a
 F-89 (combinado na concepção), salvo ordem do Galindo.
 
@@ -330,6 +330,15 @@ Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Va
    - categoria = coluna de texto com valores que se repetem (o cérebro já sabe o tipo); coluna de código único,
      descrição longa e coluna quase vazia (>50% sem valor) não viram relação;
    - os nomes vêm das colunas (renomeáveis, V2.16), e o título do quadro também pode ser renomeado.
+3. **Toda informação ligada ao registro (não só tempo; Galindo 01/12):** todo quadro, número, barra ou gráfico do
+   painel e do relatório diz **a que se refere**: a unidade contada ("O.S." = nome do registro, que vem da coluna que
+   identifica) e a coluna de origem — ex.: "51 O.S. sem valor em Localidade", "Por Tipo (contando O.S.)",
+   "Mais antigo em aberto: O.S. 279074, Data Pedido 02/10/2026". Ao abrir qualquer quadro, a lista traz o código do
+   registro e as colunas de categoria dele (as mesmas relações do item 2), para a pessoa ver de qual O.S., de quem, de
+   qual especialidade e de qual setor é cada valor. O nome do registro ("O.S.", "pedido", "contrato") é tirado do
+   título da coluna que identifica e pode ser renomeado na Config.
+- CA-394: no relatório de O.S. fictício, o quadro "Sem valor em Localidade" diz "O.S." e, ao abrir, cada linha traz o
+  código da O.S. e o Funcionário, a Especialidade e o Setor dela; "Mais antigo em aberto" mostra o código da O.S.
 - ⚖️ D-190 relação = colunas de categoria do mesmo registro (até 6 por tempo, as mais preenchidas primeiro);
   ⚖️ D-191 barra só depois de 0,5 s; ⚖️ D-192 tempo negativo (data final antes da inicial) não entra na média e aparece
   contado como "datas invertidas".
