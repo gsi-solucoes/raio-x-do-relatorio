@@ -54,7 +54,7 @@ function validarBackup(b) {
     if (b.contas != null) { co = contasLimpo(b.contas); if (!co) return null; }
     let la = nulo(); if (b.layout != null) { la = layoutsLimpo(b.layout); if (!la) return null; }
     let re = nulo(); if (b.relatorio != null) { re = relatoriosLimpo(b.relatorio); if (!re) return null; }
-    let hi = []; if (b.historico != null) { hi = histLimpo(b.historico); if (!hi) return null; }   // F-100: backup antigo não tem histórico
+    let hi = []; if (b.historico != null) { hi = histLimpo(b.historico, cj); if (!hi) return null; }   // F-100: backup antigo não tem histórico
     let me = null; if (b.memoria != null) { if (typeof b.memoria !== 'object' || Array.isArray(b.memoria)) return null; me = Core.cerebro.usoLimpo(b.memoria); }   // E2: memória do uso (backup antigo não tem)
     return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re, memoria: me, historico: hi };
   } catch (e) { return null; }
@@ -1207,7 +1207,11 @@ async function carregar(files) {
   const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
   lendo = true; alvoLeitura = alvo; cliRender();
   cargaP = new Promise(ok => { cargaFim = ok; });
-  try { await carregarLer(files, alvo, mudou); } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
+  let tocados = [];
+  try { tocados = await carregarLer(files, alvo, mudou) || []; } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
+  // F-117 (a): a janela "O que você quer acompanhar?" abre com a trava já solta (dá para carregar outro arquivo); a resposta só vale para o cliente que leu
+  if (mudou()) return;
+  for (const c of tocados) { if (mudou()) break; if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c, alvo); } }
 }
 async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
@@ -1226,15 +1230,14 @@ async function carregarLer(files, alvo, mudou) {
   if (mudou()) return descartou();
   $('#status').textContent = msgs.concat(histAvisos).join(' · ');   // F-100: o aviso do limite do histórico (D-104) fica escrito
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
-  mostrar = 50; render(); renderConfig(); cargaFim();   // F-100: gravado; a janela D-09 abaixo não segura o backup
-  // D-09: conjunto ainda sem escolha salva abre a janela "O que você quer acompanhar?" sozinha
-  for (const c of tocados) { if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c); } }
+  mostrar = 50; render(); renderConfig(); cargaFim();   // F-100: gravado
+  return tocados;   // D-09: quem abre a janela "O que você quer acompanhar?" é carregar(), depois de soltar a trava (F-117)
 }
 
 /* ---------- V2 E6 (F-100): histórico de alterações (V2.6). Dado do cliente: só no aparelho dele e no backup dele ---------- */
 // um lote por tabela carregada: { n, quando (ISO), arquivo, conjunto, linhas: [[código, campo, antigo, novo]] }; campo null = registro novo
 const HIST_MAX = 200000;   // ⚖️ D-104: 200 mil linhas por cliente; passou, saem as mais antigas, com aviso
-let hist = [];
+let hist = [], histIndisp = false;   // F-117 (B-36): histIndisp = a leitura do histórico falhou; nada é gravado até recarregar
 const histAvisos = [];
 let histCache = null;   // conjunto -> Set dos códigos com histórico; refeito quando o histórico muda
 function histCods(c) { if (!histCache || histCache.n !== hist.length || histCache.ult !== hist[hist.length - 1] || histCache.t !== histTotal()) { const m = new Map(); hist.forEach(l => { const s = m.get(l.conjunto) || m.set(l.conjunto, new Set()).get(l.conjunto); l.linhas.forEach(x => s.add(x[0])); }); histCache = { n: hist.length, ult: hist[hist.length - 1], t: histTotal(), m }; } return histCache.m.get(c) || new Set(); }
@@ -1255,6 +1258,7 @@ function histAviso(saiu) {
 }
 async function histRegistrar(conjunto, arquivo, alt) {
   if (!alt || !alt.length) return;
+  if (histIndisp) { toast('O histórico de alterações deste cliente não abriu; esta carga não entra nele. Recarregue a página.'); return; }
   const l = { n: hist.length ? hist[hist.length - 1].n + 1 : 1, quando: new Date().toISOString(), arquivo: String(arquivo || '').slice(0, 300), conjunto, linhas: alt };
   hist.push(l); const k = histCorta();
   try { await IDB.histMuda(k.put.filter(x => x !== l).concat([l]), k.del); } catch (e) { toast('Não consegui guardar o histórico de alterações (sem espaço no aparelho?).'); }
@@ -1262,24 +1266,32 @@ async function histRegistrar(conjunto, arquivo, alt) {
 }
 const histBackup = () => hist.map(l => ({ quando: l.quando, arquivo: l.arquivo, conjunto: l.conjunto, linhas: l.linhas }));
 // histórico vindo de backup: estrutura conferida, valores sempre texto; null = estrutura errada
-function histLimpo(a) {
+const HIST_TXT = 300;   // F-117 (B-34): código, campo e relatório do histórico de backup passam no máximo disto; valores, do tamanho de uma célula
+function histLimpo(a, conjsOk) {
   if (!Array.isArray(a)) return null;
-  const out = [];
-  for (const l of a) {
+  let out = [], total = 0;
+  for (let i = a.length - 1; i >= 0; i--) {   // do mais novo para o mais velho: ao chegar no limite o resto nem é copiado
+    const l = a[i];
     if (!l || typeof l !== 'object' || typeof l.conjunto !== 'string' || !l.conjunto.trim() || !Array.isArray(l.linhas) || typeof l.quando !== 'string') return null;
     const ms = Date.parse(l.quando); if (!isFinite(ms)) return null;
-    const ls = [];
-    for (const x of l.linhas) {
+    const ls = [], fica = !conjsOk || !!conjsOk[l.conjunto];   // F-117 (B-35): relatório que o backup não tem não entra
+    const ini = Math.max(0, l.linhas.length - Math.max(0, HIST_MAX - total));
+    for (let j = 0; j < l.linhas.length; j++) {
+      const x = l.linhas[j];
       if (!Array.isArray(x) || !(typeof x[0] === 'string' || typeof x[0] === 'number') || String(x[0]).trim() === '') return null;
-      if (x[1] == null) ls.push([String(x[0]), null, null, null]);
-      else { if (typeof x[1] !== 'string' || !x[1]) return null; ls.push([String(x[0]), x[1], paraTexto(x[2]), paraTexto(x[3])]); }
+      if (x[1] != null && (typeof x[1] !== 'string' || !x[1])) return null;
+      if (!fica || j < ini) continue;
+      const cod = String(x[0]).slice(0, HIST_TXT);
+      if (x[1] == null) ls.push([cod, null, null, null]);
+      else ls.push([cod, x[1].slice(0, HIST_TXT), paraTexto(x[2]).slice(0, 32000), paraTexto(x[3]).slice(0, 32000)]);
     }
-    if (ls.length) out.push({ quando: new Date(ms).toISOString(), arquivo: typeof l.arquivo === 'string' ? l.arquivo.slice(0, 300) : '', conjunto: l.conjunto, linhas: ls });
+    if (ls.length) { out.push({ quando: new Date(ms).toISOString(), arquivo: typeof l.arquivo === 'string' ? l.arquivo.slice(0, 300) : '', conjunto: l.conjunto.slice(0, HIST_TXT), linhas: ls }); total += ls.length; }
   }
-  return out;
+  return out.reverse();
 }
 // restaurar backup: substituir troca o histórico; somar junta os lotes que ainda não estão aqui (mesma hora, arquivo, relatório e tamanho = o mesmo lote)
 async function histDoBackup(lotes, subst) {
+  if (histIndisp) { toast('O histórico de alterações deste cliente não abriu; o do backup não foi restaurado. Recarregue a página.'); return; }
   const k = l => l.quando + '\u0001' + l.arquivo + '\u0001' + l.conjunto + '\u0001' + l.linhas.length;
   const base = subst ? [] : hist.slice(), tem = new Set(base.map(k));
   (lotes || []).forEach(l => { if (!tem.has(k(l))) { base.push(l); tem.add(k(l)); } });
@@ -1400,7 +1412,7 @@ function tirarCampo(c, n) {
 function mostrarTiradas(c) { ((conjs[c] || {}).campos || []).forEach(k => { delete k.x; }); salvaColunas(c); }
 const trocaSeg = (id, de, para) => String(id).split('\u0001').map(x => x === de ? para : x).join('\u0001');
 // nome do campo dentro de uma conta personalizada: entre aspas ou como palavra solta (mesma comparação do Core.compilaFormula)
-const trocaNaFormula = (f, de, para) => f.replace(/["“”]([^"“”]*)["“”]|[\p{L}_][\p{L}\p{N}_]*/gu, (m, q) => Core.norm(q !== undefined ? q : m) === Core.norm(de) ? '"' + para + '"' : m);
+const trocaNaFormula = (f, de, para) => Core.trocaCampoFormula(f, de, para);   // F-117: pelo tokenizador do Core (nome de função e valor de filtro não mudam)
 // renomear em "Registros": vale em todo o app (registros, formato lembrado, filtros, painel, relatório, contas e pedidos)
 async function renomearCampo(c, de, para0) {
   const para = cliNome(para0), cj = conjs[c], k = cj && cj.campos.find(x => x.n === de);
@@ -1418,6 +1430,7 @@ async function renomearCampo(c, de, para0) {
   if (relG[c]) relG[c].partes.forEach(p => { p.id = trocaSeg(p.id, de, para); });
   if (meus[c]) meus[c].forEach(p => { p.campo = p.campo == null ? p.campo : troca(p.campo); p.agrupar = p.agrupar == null ? p.agrupar : troca(p.agrupar); p.filtros.forEach(x => { x.campo = troca(x.campo); }); });
   if (contas[c]) contas[c].forEach(x => { x.formula = trocaNaFormula(x.formula, de, para); });
+  { const sn = sinMap(); let ms = false; if (!Object.keys(conjs).some(o => o !== c && conjs[o].campos.some(x => x.n === de))) Object.keys(sn).forEach(a => { if (sn[a] === de) { sn[a] = para; ms = true; } }); if (ms) store.set('raiox_sin', sn); }   // F-117: sinônimo que aponta para a coluna acompanha
   store.set('raiox_fmt', fmts); salvaAcomp(); salvaLay(); salvaRel(); salvaMeus(); salvaContas(); salvaColunas(c);
   try { await IDB.put(mudou); } catch (e) { toast('Não consegui gravar o nome novo nos registros guardados (sem espaço no aparelho?).'); }
 }
@@ -1428,6 +1441,8 @@ const camposVis = c => ((conjs[c] || {}).campos || []).filter(k => !k.x);
 const camposDe = (c, t) => camposVis(c).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
 const doConj = c => regs.filter(r => r.conjunto === c);
 function campoData(c) { const ds = camposDe(c, 'data'); return (ds.find(x => x.n === F.cd) || ds[0] || {}).n; }
+const buscaTx = new WeakMap();   // F-117 (c): texto normalizado de cada registro, guardado por objeto de valores (troca de valores = objeto novo)
+function textoBusca(r) { let t = buscaTx.get(r.v); if (!t || t.c !== r.codigo) { t = { c: r.codigo, s: Core.norm(r.codigo + ' ' + Object.values(r.v).join(' ')) }; buscaTx.set(r.v, t); } return t.s; }
 function filtrar(c, comCat) {
   let L = doConj(c); const cd = campoData(c);
   if (F.per !== 'tudo' && cd) {
@@ -1435,21 +1450,21 @@ function filtrar(c, comCat) {
     L = L.filter(r => { const d = (r.v[cd] || '').slice(0, F.per === 'mes' ? 7 : 10); return d && (!de || d >= de) && (!ate || d <= ate); });
   } else if (F.per !== 'tudo') L = [];
   if (comCat !== false && F.cat && F.val && camposDe(c, 'categoria').some(x => x.n === F.cat)) L = L.filter(r => r.v[F.cat] === F.val);
-  if (F.q) { const q = Core.norm(F.q); L = L.filter(r => Core.norm(r.codigo + ' ' + Object.values(r.v).join(' ')).indexOf(q) >= 0); }
+  if (F.q) { const q = Core.norm(F.q); L = L.filter(r => textoBusca(r).indexOf(q) >= 0); }
   return L;
 }
 const textoFiltros = () => { const p = []; if (F.per === 'mes' && F.mes) p.push('Mês ' + F.mes); if (F.per === 'de') p.push('De ' + (F.de || '…') + ' até ' + (F.ate || '…')); if (F.cat && F.val) p.push(F.cat + ' = ' + F.val); if (F.q) p.push('Busca “' + F.q + '”'); return p.join(' · '); };
 
 /* ---------- tela ---------- */
 function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.append(el('option', { value: v, text: t }))); if (ops.some(o => o[0] === cur)) s.value = cur; }
-function tabela(campos, lista, abre) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
-  return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
+function tabela(campos, lista, abre, semCab) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
+  return el('table', null, el('thead', null, el('tr', null, semCab ? [] : campos.map(c => el('th', { text: c.n })))),
     el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
 }
 // V2.16 (F-115): "Registros" com os títulos que se arrumam: toque no nome = renomear; ◀ ▶ e arrastar = mudar de lugar; × = tirar
 let colEd = null, colArr = null;   // coluna em edição de nome { c, n } e coluna sendo arrastada (só na memória)
 function tabelaReg(c, campos, lista, abre) {
-  const t = tabela(campos, lista, abre), tr = t.querySelector('thead tr'); tr.textContent = '';
+  const t = tabela(campos, lista, abre, true), tr = t.querySelector('thead tr');   // F-117: o cabeçalho só é montado uma vez
   campos.forEach((k, ix) => tr.append(thReg(c, k, ix, campos.length)));
   return t;
 }
@@ -1799,7 +1814,7 @@ function abrirPainel(c) {
   d.showModal();
 }
 // janela "O que você quer acompanhar?"; resolve ao fechar (Confirmar salva; Cancelar não salva nada)
-function janelaAcomp(c) {
+function janelaAcomp(c, alvoCli) {
   return new Promise(ok => {
     const d = $('#dlgAcomp'), ul = $('#acompLista'), erro = $('#acompErro'); ul.textContent = ''; erro.textContent = '';
     const cat = catalogo(c), todos = doConj(c), ja = (Array.isArray(acomp[c]) ? acomp[c] : []).filter(i => cat.some(x => x.id === i)), sel = ja.slice();
@@ -1808,7 +1823,7 @@ function janelaAcomp(c) {
       cx.onchange = () => { const i = sel.indexOf(b.id); if (cx.checked && i < 0) sel.push(b.id); if (!cx.checked && i >= 0) sel.splice(i, 1); erro.textContent = ''; };
       ul.append(el('li', null, el('label', null, cx, el('span', { class: 'acNome', text: b.nome }), el('span', { class: 'acEx muted', text: b.ex(todos) }))));
     });
-    $('#acompOk').onclick = () => { if (!sel.length) { erro.textContent = 'Marque pelo menos um indicador.'; return; } acomp[c] = sel.slice(); salvaAcomp(); if (layouts[c]) { layouts[c] = layGet(c); salvaLay(); } d.close('ok'); };
+    $('#acompOk').onclick = () => { if (alvoCli && CLI !== alvoCli) { toast('O cliente aberto mudou; a escolha foi descartada.'); d.close('cancela'); return; } if (!sel.length) { erro.textContent = 'Marque pelo menos um indicador.'; return; } acomp[c] = sel.slice(); salvaAcomp(); if (layouts[c]) { layouts[c] = layGet(c); salvaLay(); } d.close('ok'); };
     $('#acompCancela').onclick = () => d.close('cancela');
     d.onclose = () => { const salvou = d.returnValue === 'ok'; d.returnValue = ''; if (salvou) { render(); abrirPainel(c); } ok(salvou); };
     d.showModal();
@@ -3065,6 +3080,8 @@ function iniciaConfig() {
   $('#sinAdd').onclick = () => { const ap = $('#sinAp').value.trim(), sg = $('#sinSig').value; if (!ap || ap.length > 100 || !sg) { toast('Escreva o apelido e escolha o que ele significa.'); return; } const n = sinMap(); if (!(ap in n) && Object.keys(n).length >= 200) { toast('Limite de 200 sinônimos atingido. Remova algum antes.'); return; } n[ap] = sg; store.set('raiox_sin', n); $('#sinAp').value = ''; renderSin(); };
   $('#bkBaixar').onclick = async () => { if (cargaP && lendo) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } } baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json'); };   // F-99: só o cliente ativo
   $('#bkTodos').onclick = async () => {   // F-99 (V2.5): um arquivo com todos os clientes, cada um no formato do backup de um cliente
+    if (restaurando) { toast('Espere terminar a restauração antes do backup.'); return; }   // F-117 (B-37)
+    if (cargaP && lendo) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } }
     try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); }
   };
   $('#bkArq').onchange = async e => {
@@ -3237,7 +3254,7 @@ async function cliCarregar() {
   $('#pedCard').hidden = true; if (relAberto) abas('painel');
   try { regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
   regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
-  hist = []; try { hist = await IDB.histAll(); } catch (e) { toast('Não consegui abrir o histórico de alterações deste cliente.'); }   // F-100
+  hist = []; histIndisp = false; try { hist = await IDB.histAll(); } catch (e) { histIndisp = true; toast('Não consegui abrir o histórico de alterações deste cliente.'); }   // F-100
   Object.keys(conjs).forEach(ordemAuto);   // V2.16: dados de antes também ganham a ordem automática (a manual fica)
   await carregaMemoria();
   F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';

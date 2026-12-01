@@ -319,6 +319,28 @@ var Core = (function () {
 
   // ---- etapa 5: contas personalizadas (interpretador próprio; nunca eval/Function) ----
   var FUNC = { quantidade: [0, 0, 1], soma: [1, 1, 1], media: [1, 1, 1], mediana: [1, 1, 1], distintos: [1, 1, 1], dias: [2, 2, 1] };   // nome: [mín campos, máx campos, aceita filtro]
+  // F-117: troca o nome de uma coluna dentro de uma conta; usa o mesmo corte em pedaços da fórmula. Nome de função (palavra seguida de "(")
+  // e valor de filtro (o que vem depois de "=") não mudam.
+  function trocaCampoFormula(txt, de, para) {
+    txt = String(txt == null ? '' : txt); var s = txt, i = 0, m, out = '', ant = null, alvo = norm(de), pedacos = [];
+    while (i < s.length) {
+      var c = s[i], ini = i, k, v = null;
+      if (/\s/.test(c)) { i++; continue; }
+      if ((m = /^\d+(\.\d+)?/.exec(s.slice(i)))) { i += m[0].length; k = 'n'; }
+      else if ((m = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i)))) { i += m[0].length; k = 'id'; v = m[0]; }
+      else if (c === '"' || c === '“' || c === '”') { var j = s.slice(i + 1).search(/["“”]/); if (j < 0) return txt; v = s.slice(i + 1, i + 1 + j); i += j + 2; k = 'str'; }
+      else { i++; k = c; }
+      pedacos.push({ k: k, v: v, ini: ini, fim: i });
+    }
+    var pos = 0;
+    pedacos.forEach(function (t, n) {
+      out += s.slice(pos, t.ini); pos = t.fim;
+      var prox = pedacos[n + 1], ante = pedacos[n - 1];
+      var troca = (t.k === 'id' || t.k === 'str') && !(t.k === 'id' && prox && prox.k === '(') && !(ante && ante.k === '=') && norm(t.v) === alvo;
+      out += troca ? '"' + para + '"' : s.slice(t.ini, t.fim);
+    });
+    return out + s.slice(pos);
+  }
   function compilaFormula(txt, campos) {
     txt = String(txt == null ? '' : txt);
     if (!txt.trim()) return { ok: false, erro: 'escreva a fórmula' };
@@ -2257,7 +2279,7 @@ var Core = (function () {
 
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
-    compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
+    compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
