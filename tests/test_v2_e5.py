@@ -3,7 +3,7 @@
 do POP (D-113, D-119, D-120). Não lê src/.
 
 MIGRAÇÃO (CA-342): a especificação não descreve o formato v1 em disco. Decisão provisória: o "estado v1" é produzido pelo
-PRÓPRIO app v1 congelado, `tests/congelado/index_v1.html` (cópia do index.html do último commit antes da V2, 0c27c0e~1).
+PRÓPRIO app v1 congelado, `tests/congelado/index_v1.html.gz` (cópia do index.html do último commit antes da V2, 0c27c0e~1).
 O teste abre esse HTML na origem do teste (roteado), carrega `vendas.csv`, grava o nome na Config, e só então troca para o
 app atual (mesma origem, mesmo IndexedDB/localStorage) e recarrega = "primeira abertura da V2". O contrato observável é o
 que a pessoa vê: um cliente só, o nome certo, a mesma contagem de registros (conferida no backup por códigos V0xxxx) e os
@@ -22,14 +22,14 @@ CONTRATO DE TELA PROPOSTO (a especificação só dá rótulos; localiza-se por p
  S5  Cliente sem dado: backup sem nenhum código V, memória vazia (`Core.memoria.uso()` sem regras).
  S6  Trocar de cliente atualiza `Core.memoria.uso()` (D-113/D-120: a memória é por cliente) sem recarregar a página.
 """
-import re, json, pathlib
+import re, json, pathlib, gzip
 import pytest
 from conftest import URL, DADOS, RAIZ
 from test_etapa1 import carregar, abrir_config, abrir_painel, backup, codigos_no_backup, le_csv, enviar
 from test_v2_e2 import (aprender, pensar, passo, arquivo_zorgado, assinatura, regra_zorgado, da_data)
 
 VENDAS = le_csv("vendas.csv")
-V1 = RAIZ / "tests" / "congelado" / "index_v1.html"
+V1 = RAIZ / "tests" / "congelado" / "index_v1.html.gz"   # F-113 (B-30): compactada, para não ser publicada como página executável
 PADRAO = "Meu cliente"
 
 
@@ -266,10 +266,10 @@ def test_CA341_memoria_de_cada_cliente_sobrevive_a_recarregar(pg):
 def v1(browser):
     """Contexto com o app v1 congelado servido na origem do teste; `abrir_v2()` troca para o app atual na mesma origem."""
     if not V1.exists():
-        pytest.skip("tests/congelado/index_v1.html ausente")
+        pytest.skip("tests/congelado/index_v1.html.gz ausente")
     c = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True, service_workers="block")
     c.set_default_timeout(4000)
-    html = V1.read_bytes()
+    html = gzip.decompress(V1.read_bytes())
     padrao = lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
     c.route(re.compile(r"^http://localhost:\d+/(index\.html)?(\?.*)?$"), padrao)
     p = c.new_page()
