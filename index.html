@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vw8cLDRtm6K+mhJQDZ/YMWqjKO9p2bV9C8Y2oyzhwds='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vOaoQkHXJ8bD7Wpw8M6H5/t9+AfqjnoAdFO/5iwsncA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2528,7 +2528,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
 })();
-const VERSAO = "f89b95fe4f";
+const VERSAO = "d1ceb43906";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5474,21 +5474,27 @@ function iniciaConfig() {
   };
   $('#bkArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (ocupado()) return;   // F-115 (M-12): nem abre o arquivo durante a leitura ou a restauração
     if (f.size > LIM.backup) { toast('Backup grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.backup) + '). Nada foi alterado.'); return; }
     let o = null; try { o = JSON.parse(await f.text()); } catch (x) { o = null; }
     if (o && o.app === 'raiox' && Array.isArray(o.clientes)) { await restaurarTodos(o); return; }
     const b = validarBackup(o);
     if (!b) { toast('Esse arquivo não é um backup do Raio X (ou está com a estrutura errada). Nada foi alterado.'); return; }
+    const alvo = CLI;
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Vai para o cliente “' + CLI.nome + '” (os outros clientes não mudam). Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
+    if (ocupado() || CLI !== alvo) { if (CLI !== alvo) toast('O cliente aberto mudou durante a pergunta. Nada foi alterado.'); return; }   // F-115 (M-12): a trava e o cliente valem também depois da pergunta
     await aplicarBackup(b, r);
   };
   $('#apagarAprendeu').onclick = async () => {
+    if (ocupado()) return; const alvo = CLI;   // F-115 (M-12)
     const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o uso do cliente “' + CLI.nome + '” e as regras que ele criou. Os registros e os outros clientes continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
+    if (!r) return;
+    if (ocupado() || CLI !== alvo) { if (CLI !== alvo) toast('O cliente aberto mudou durante a pergunta. Nada foi alterado.'); return; }
+    try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
   };
   // F-99: o campo Cliente da Config é o nome do cliente ativo; mudar aqui renomeia (a memória e os dados ficam, D-154)
-  $('#cfgCliente').addEventListener('input', () => { const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
+  $('#cfgCliente').addEventListener('input', () => { if (lendo || restaurando) return; const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
   $('#cfgCliente').addEventListener('change', () => { const i = $('#cfgCliente'), e = cliErroNome(cliNome(i.value), CLI); if (e) toast(e + ' O nome continua “' + CLI.nome + '”.'); i.value = CLI.nome; cfg.cliente = CLI.nome; salvaCfg(); topo(); });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarAparelho').onclick = cliApagarAparelho;
@@ -5610,6 +5616,8 @@ async function cliApagarAparelho() {
 let cliFila = Promise.resolve();
 let restaurando = false;   // F-114 (M-11): true enquanto o "backup de todos" é restaurado (troca de cliente só por ele)
 let lendo = false;   // F-113 (M-10): true enquanto um arquivo é lido; seletor e abas de cliente ficam travados
+// F-115 (M-12, B-33): recusa com o aviso certo (leitura ou restauração) e diz que nada mudou
+const ocupado = () => { if (!lendo && !restaurando) return false; toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. Nada foi alterado.'); return true; };
 
 // devolve (promessa de) true se o cliente pedido ficou aberto, false se a troca foi recusada ou falhou (F-114, M-11); `interno` só para a restauração
 function cliTrocar(id, forca, interno) {
@@ -5642,7 +5650,7 @@ async function cliCarregar() {
 }
 // backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-155)
 async function restaurarTodos(o) {
-  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11)
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + ' para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11); F-115 (B-33): o aviso certo
   const lista = [];
   for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : '', b }); }
   // F-113 (B-24): nome inválido ganha "Cliente N" que não é de nenhum cliente daqui nem de outro do backup
@@ -5651,19 +5659,23 @@ async function restaurarTodos(o) {
   const nr = lista.reduce((t, x) => t + x.b.registros.length, 0);
   const r = await perguntar('Restaurar backup de todos', 'O backup tem ' + lista.length + ' clientes e ' + nr + ' registros. Cliente com o mesmo nome de um que já existe aqui recebe os dados somados; os outros são criados. Continuar?', [{ t: 'Restaurar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
   if (!r) return;
-  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11): a trava vale também depois da pergunta
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + ' para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11): a trava vale também depois da pergunta
   restaurando = true; cliRender();
-  const volta = CLI.id; let avisos = '', fora = 0, parou = false;
+  const volta = CLI.id; let avisos = '', fora = 0, parou = '', voltou = false;
   try {
     for (const x of lista) {
       let c = cliPorNome(x.nome); if (!c) { try { c = await cliCria(x.nome); } catch (e) { c = null; } }
       if (!c) { fora++; continue; }
-      if (!(await cliTrocar(c.id, false, true)) || CLI !== c) { parou = true; break; }   // F-114 (M-11): só grava se o cliente certo ficou aberto
-      avisos += (await aplicarBackup(x.b, 'somar', true)) || '';
+      if (!(await cliTrocar(c.id, false, true)) || CLI !== c) { parou = 'não consegui abrir um dos clientes'; break; }   // F-114 (M-11): só grava se o cliente certo ficou aberto
+      try { avisos += (await aplicarBackup(x.b, 'somar', true)) || ''; } catch (e) { parou = 'deu erro ao gravar o cliente “' + x.nome + '” (sem espaço no aparelho?)'; break; }   // F-115 (B-32)
     }
-    await cliTrocar(volta, true, true);
-  } finally { restaurando = false; cliRender(); }
-  if (parou) { toast('A restauração parou: não consegui abrir um dos clientes. O que veio antes já foi gravado; o resto não.'); return; }
+  } finally {   // F-115 (B-32): volta ao cliente de antes mesmo com erro, e só depois solta a trava
+    try { voltou = await cliTrocar(volta, true, true); } catch (e) { voltou = false; }
+    restaurando = false; cliRender();
+  }
+  const semVolta = voltou && CLI.id === volta ? '' : ' Não consegui voltar ao cliente de antes: escolha-o nas abas.';
+  if (parou) { toast('A restauração parou: ' + parou + '. O que veio antes já foi gravado; o resto não.' + semVolta); return; }
+  if (semVolta) { toast('Backup de todos restaurado.' + semVolta); return; }
   toast('Backup de todos restaurado.' + (fora ? ' ' + fora + ' cliente(s) ficaram de fora (limite de ' + CLI_MAX + ').' : '') + (avisos ? ' Alguns itens ficaram de fora por limite.' : ''));
 }
 
