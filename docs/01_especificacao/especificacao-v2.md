@@ -281,8 +281,38 @@ Aparece depois de carregar um formato que o app ainda não conhece, ou quando o 
 | E6 | Histórico de alterações | CA-350 a 351 | normal |
 | E7 | Compartilhar aprendizado | CA-360 a 361 | normal |
 | E8 | OCR em outros idiomas e câmera | CA-370 a 372 | normal |
+| E5b | Tabelas e colunas pelo uso (V2.16, pedido do Galindo 01/12) | CA-380 a 383 | normal |
 Cada uma segue a ordem: Testador → Construtor → suíte → Revisor → main → POP. A V2 entra na linha depois das F-85 a
 F-89 (combinado na concepção), salvo ordem do Galindo.
+
+## V2.16 Tabelas e colunas pelo uso (Galindo, 01/12/2026, homologação do relatório de O.S.)
+Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Vale para a versão web.
+1. **Rolagem nas tabelas:** toda tabela do app (janela do painel ao clicar num quadro, "Registros", planilha montada,
+   miniatura, relatório na tela) fica num quadro de altura limitada com a **barra vertical e a barra horizontal sempre
+   visíveis no próprio quadro** (a horizontal não pode ficar só no fim do conteúdo). Cabeçalho fixo ao rolar.
+2. **Nome da coluna depois de confirmar:** em "Registros" o título de cada coluna pode ser renomeado (clique no título →
+   campo → Enter). O nome novo vale em todo o app (painel, relatório, Excel, PDF, filtros) e fica no formato lembrado,
+   valendo para os próximos arquivos do mesmo formato. Ex.: "Ordem de Serviço · 2" → "Descrição do serviço".
+3. **Ordem automática das colunas** (tabelas e o que é mostrado por coluna): 1º o código que identifica o registro;
+   2º a data (e hora) de abertura/pedido; depois as outras datas na ordem natural do tempo (livro de conceitos);
+   depois as demais colunas na ordem do arquivo; **as colunas mais vazias por último** (mais de 50% sem valor, da mais
+   cheia para a mais vazia). No painel, os quadros "Sem valor em …" seguem a mesma ordem das colunas (mais vazios por
+   último). A ordem que a pessoa escolher (item 4) vale mais que a automática.
+4. **Arrumar as colunas em "Registros":** arrastar o título para mudar a coluna de lugar (e botões ◀ ▶ para quem não
+   arrasta, inclusive no celular); **×** no título tira a coluna (esconde em todo o app; o dado não é apagado; volta
+   pela Config → Editar ou "Mostrar colunas tiradas"). Ordem, nomes e colunas tiradas ficam no formato lembrado, por
+   cliente, e entram no backup.
+- ⚖️ D-171 tirar coluna esconde, não apaga; ⚖️ D-172 a ordem manual vence a automática; ⚖️ D-173 "mais vazia" = mais de
+  50% sem valor.
+- CA-380: com o relatório de O.S. em ficha (fictício), a janela de um quadro do painel e "Registros" mostram as duas
+  barras de rolagem no quadro sem rolar até o fim (o quadro tem `overflow: auto` e altura limitada; a barra horizontal
+  fica dentro da área visível do quadro).
+- CA-381: renomear "Ordem de Serviço · 2" para "Descrição do serviço" em "Registros" → o nome aparece no painel, no
+  relatório e no Excel gerado; carregar outro arquivo do mesmo formato → já vem com o nome novo.
+- CA-382: arquivo com colunas na ordem [Setor, Data Final, Código, Data Pedido, Observações(90% vazia), Tipo] →
+  "Registros" mostra [Código, Data Pedido, Data Final, Setor, Tipo, Observações].
+- CA-383: arrastar (ou ◀ ▶) a coluna "Tipo" para a 2ª posição → a ordem fica e vale depois de recarregar; × em
+  "Setor" → some de "Registros", do painel e do Excel; "Mostrar colunas tiradas" → volta.
 
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
