@@ -282,6 +282,7 @@ Aparece depois de carregar um formato que o app ainda não conhece, ou quando o 
 | E7 | Compartilhar aprendizado | CA-360 a 361 | normal |
 | E8 | OCR em outros idiomas e câmera | CA-370 a 372 | normal |
 | E5b | Tabelas e colunas pelo uso (V2.16, pedido do Galindo 01/12) | CA-380 a 383 | normal |
+| E5c | Barra de progresso e tempos relacionados ao registro (V2.17, Galindo 01/12) | CA-390 a 393 | forte |
 Cada uma segue a ordem: Testador → Construtor → suíte → Revisor → main → POP. A V2 entra na linha depois das F-85 a
 F-89 (combinado na concepção), salvo ordem do Galindo.
 
@@ -313,6 +314,34 @@ Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Va
   "Registros" mostra [Código, Data Pedido, Data Final, Setor, Tipo, Observações].
 - CA-383: arrastar (ou ◀ ▶) a coluna "Tipo" para a 2ª posição → a ordem fica e vale depois de recarregar; × em
   "Setor" → some de "Registros", do painel e do Excel; "Mostrar colunas tiradas" → volta.
+
+## V2.17 Barra de progresso e tempos relacionados ao registro (Galindo, 01/12/2026)
+1. **Barra de progresso ao carregar:** enquanto um arquivo é lido (CSV, Excel, PDF, imagem com OCR, zip, vários
+   arquivos), aparece uma barra com a porcentagem e o nome do arquivo ("Lendo vendas.csv — 42%"); some ao terminar.
+   Para arquivo que lê em menos de meio segundo, pode nem aparecer. A tela não congela enquanto a barra anda.
+2. **Tempos relacionados ao registro:** toda conta de tempo entre duas datas do mesmo registro (ex.: Data Pedido →
+   Data Final, Data Inicial → Data Final) é mostrada **ligada ao registro e às colunas de categoria dele**:
+   - o título diz de onde vem: "Tempo entre Data Pedido e Data Final (por Ordem de Serviço)";
+   - o painel mostra o mesmo tempo **por cada categoria relacionada** que o registro tem (ex.: por Funcionário, por
+     Especialidade, por Setor, por Tipo): média, mediana, maior e quantos registros, em quadros com o nome da relação
+     ("Tempo de atendimento por Especialidade");
+   - ao abrir um quadro de tempo (clique), a lista mostra, para cada registro: o código, as duas datas, o tempo e as
+     colunas de categoria daquele registro (quem, qual especialidade, qual setor);
+   - categoria = coluna de texto com valores que se repetem (o cérebro já sabe o tipo); coluna de código único,
+     descrição longa e coluna quase vazia (>50% sem valor) não viram relação;
+   - os nomes vêm das colunas (renomeáveis, V2.16), e o título do quadro também pode ser renomeado.
+- ⚖️ D-190 relação = colunas de categoria do mesmo registro (até 6 por tempo, as mais preenchidas primeiro);
+  ⚖️ D-191 barra só depois de 0,5 s; ⚖️ D-192 tempo negativo (data final antes da inicial) não entra na média e aparece
+  contado como "datas invertidas".
+- CA-390: arquivo de 200 mil linhas → durante a leitura aparece uma barra com "%" que cresce até 100 e some ao fim;
+  a página continua respondendo (um clique em outra aba funciona durante a leitura).
+- CA-391: relatório de O.S. fictício com Data Pedido, Data Final, Funcionário, Especialidade, Setor → o painel tem
+  "Tempo entre Data Pedido e Data Final" e os quadros por Funcionário, por Especialidade e por Setor, com média,
+  mediana, maior e contagem certas (oráculo calculado no teste).
+- CA-392: clicar no quadro de tempo → a lista traz, por O.S., o código, as duas datas, o tempo e o Funcionário, a
+  Especialidade e o Setor daquela O.S.
+- CA-393: coluna "Descrição" (texto longo, quase sem repetição) e coluna 90% vazia não aparecem como relação;
+  registro com data final antes da inicial não entra na média e é contado em "datas invertidas".
 
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
