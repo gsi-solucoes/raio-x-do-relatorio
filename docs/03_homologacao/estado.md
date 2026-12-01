@@ -185,3 +185,14 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - M-11: restaurar o "backup de todos" é recusado durante uma leitura, e ler, trocar de cliente e apagar são recusados durante uma restauração (trava `restaurando`, solta no `finally`). B-31: `importar` confere o cliente antes de gravar. ⚖️ D-170 a D-172 no POP.
 - Testes: `tests/test_f114.py` 5/5 (4 falhavam antes); 32 verdes nos testes de clientes; suíte do Construtor 686 verdes (só os de tempo e de porta conhecidos).
 - Revisão `docs/04_seguranca/revisao-f114.md`: 0 Crítico/Alto; 1 Médio (M-12: backup de um cliente e "Apagar o que aprendeu" fora da trava) e 2 Baixos (B-32, B-33) → junto com a F-115.
+
+## V2 etapa E6: histórico de alterações (F-100, 01/12/2026) — publicada no `main`
+- Histórico por cliente no IndexedDB (loja `hist`, banco versão 5): a primeira carga é a base; depois, cada campo mudado vira uma linha e cada código novo "(registro novo)". Janela "Histórico de alterações" com filtros Campo e Período; "Exibir histórico" no registro; cartão no Painel com os registros mudados na última carga; aba "Histórico" no Excel com "Incluir histórico" (desmarcado por padrão); backup leva e restaura; os apagar limpam; limite de 200 mil linhas com aviso. ⚖️ D-163 a D-169 no POP.
+- Testes: `tests/test_v2_e6.py` 13/13 (CA-350, CA-351, D-104; o D-104 corrigido pelo coordenador para contar só o histórico do backup e esperar a 1ª leitura acabar). Suíte 702 verdes, 5 skip; falharam o `SEG2_B2` (tempo) e o D-104 antes da correção do teste.
+- Desempenho com 100.500 linhas: carga de 6,0 s para 5,6 a 6,6 s; abrir o histórico 0,14 s.
+- Revisão `docs/04_seguranca/revisao-f100.md`: 0 Crítico/Alto/Médio; 4 Baixos (B-34 a B-37) → F-117.
+
+## V2.16 Tabelas e colunas pelo uso (F-115, 01/12/2026) — publicada no `main`
+- Pedido do Galindo ao homologar com o relatório real de O.S.: toda tabela num quadro com as duas barras de rolagem e cabeçalho fixo; renomear coluna clicando no título de "Registros" (vale em todo o app e no formato lembrado); ordem automática (código, data de abertura, outras datas, resto, mais vazias por último); ◀ ▶, arrastar e × em "Registros" (tirar esconde; volta por "Mostrar colunas tiradas"); painel sem quadros quando o cliente não tem registros (print de 01/12). Travas M-12, B-32, B-33 da revisão da F-114. ⚖️ D-180 a D-190 no POP (P-p).
+- Testes: `tests/test_v2_16.py` 19/19 (o CA-380 rola até o quadro antes de medir); `tests/test_f115.py` 8/8. Suíte (já junto com a F-100) 726 verdes, 5 skip; só os conhecidos de tempo e de porta.
+- Revisão `docs/04_seguranca/revisao-f115.md`: 0 Crítico/Alto/Médio; 3 Baixos (renomear troca nome de função nas contas; sinônimos não acompanham o renomear; `scrollLeft` e `comDado` custam ~12 ms por tecla na busca) → F-117.

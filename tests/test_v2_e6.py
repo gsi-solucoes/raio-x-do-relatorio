@@ -247,11 +247,17 @@ def test_D104_acima_de_200_mil_saem_as_mais_antigas_com_aviso(ctx, tmp_path):
     novo = ["Código;Cliente;Alfa;Beta"] + [f"V{i:05d};Cli {i};NV{2*i-1:07d};NV{2*i:07d}" for i in range(1, N + 1)]
     p1 = tmp_path / "base.csv"; p1.write_text("\n".join(base), encoding="utf-8")
     p2 = tmp_path / "mudado.csv"; p2.write_text("\n".join(novo), encoding="utf-8")
-    carregar(pg, p1)
-    carregar(pg, p2)
+    def ate_acabar():   # F-113: o app recusa leitura sobreposta; com 100 mil linhas a janela "O que você quer acompanhar?" chega depois do helper
+        pg.wait_for_function("() => !lendo || document.getElementById('dlgAcomp').open", timeout=240000)
+        if pg.evaluate("document.getElementById('dlgAcomp').open"):
+            pg.locator("#acompCancela").click()
+        pg.wait_for_function("() => !lendo", timeout=240000)
+    carregar(pg, p1); ate_acabar()
+    carregar(pg, p2); ate_acabar()
     pg.wait_for_timeout(2000)
     _, b = backup(pg)
-    marcas = re.findall(r"NV\d{7}", b)
+    # o backup leva também os registros com os valores atuais: conta só no histórico (correção do coordenador, F-100)
+    marcas = re.findall(r"NV\d{7}", json.dumps(json.loads(b)["historico"]))
     assert len(marcas) == 200000, len(marcas)
     assert "NV0000001" not in marcas  # a mais antiga saiu
     assert f"NV{2*N:07d}" in marcas  # a mais recente ficou

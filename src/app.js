@@ -36,8 +36,8 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => ({ n: y.n, t: y.t })) }; } }
-    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }) }; if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }) }; if (x.manual === true) cj[k].manual = true; } }
+    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
       if (!(typeof x.codigo === 'string' || typeof x.codigo === 'number') || String(x.codigo).trim() === '') return null;
@@ -54,8 +54,9 @@ function validarBackup(b) {
     if (b.contas != null) { co = contasLimpo(b.contas); if (!co) return null; }
     let la = nulo(); if (b.layout != null) { la = layoutsLimpo(b.layout); if (!la) return null; }
     let re = nulo(); if (b.relatorio != null) { re = relatoriosLimpo(b.relatorio); if (!re) return null; }
+    let hi = []; if (b.historico != null) { hi = histLimpo(b.historico); if (!hi) return null; }   // F-100: backup antigo não tem histórico
     let me = null; if (b.memoria != null) { if (typeof b.memoria !== 'object' || Array.isArray(b.memoria)) return null; me = Core.cerebro.usoLimpo(b.memoria); }   // E2: memória do uso (backup antigo não tem)
-    return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re, memoria: me };
+    return { conjs: cj, fmts: fm, registros: rg, cfg: b.cfg ? cfgLimpa(b.cfg, {}) : null, acomp: ac, sin: sn, meus: mu, contas: co, layout: la, relatorio: re, memoria: me, historico: hi };
   } catch (e) { return null; }
 }
 // nome de conta/aba: sem controle, invisíveis nem marcas de direção do texto
@@ -123,8 +124,8 @@ const IDB = {
   db: null,
   open() {
     if (!this.db) this.db = new Promise((ok, no) => {
-      const r = indexedDB.open('gos_hist', 4);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('memoria')) d.createObjectStore('memoria', { keyPath: 'k' }); if (!d.objectStoreNames.contains('regcli')) d.createObjectStore('regcli', { keyPath: ['cli', 'conjunto', 'codigo'] }); };   // F-99: 'regcli' = registros dos clientes 2 em diante
+      const r = indexedDB.open('gos_hist', 5);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('os')) d.createObjectStore('os', { keyPath: 'os' }); if (!d.objectStoreNames.contains('registros')) d.createObjectStore('registros', { keyPath: ['conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('memoria')) d.createObjectStore('memoria', { keyPath: 'k' }); if (!d.objectStoreNames.contains('regcli')) d.createObjectStore('regcli', { keyPath: ['cli', 'conjunto', 'codigo'] }); if (!d.objectStoreNames.contains('hist')) d.createObjectStore('hist', { keyPath: ['cli', 'n'] }); };   // F-100: 'hist' = histórico de alterações, um lote por carga, de todos os clientes   // F-99: 'regcli' = registros dos clientes 2 em diante
       r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
     });
     return this.db;
@@ -142,7 +143,12 @@ const IDB = {
   memDel(k) { return this.run('memoria', 'readwrite', s => s.delete(k)); },
   memKeys() { return this.run('memoria', 'readonly', s => s.getAllKeys()).then(x => x || []); },
   memSobras() { return this.memKeys().then(ks => { const vale = new Set(CLIS.lista.map(c => c.mem)), fora = ks.filter(k => !vale.has(k)); return fora.length ? this.run('memoria', 'readwrite', s => { fora.forEach(k => s.delete(k)); }) : null; }); },
-  memPut(k, uso) { return this.run('memoria', 'readwrite', s => { s.put({ k, uso }); }); }
+  memPut(k, uso) { return this.run('memoria', 'readwrite', s => { s.put({ k, uso }); }); },
+  // F-100 (V2.6): histórico do cliente c, em lotes {n, quando, arquivo, conjunto, linhas}; put e del numa transação só
+  histAll(c = CLI) { return this.run('hist', 'readonly', s => s.getAll(this.faixa(c))).then(x => (x || []).map(l => { delete l.cli; return l; })); },
+  histMuda(put, del, c = CLI) { return this.run('hist', 'readwrite', s => { del.forEach(n => s.delete([c.id, n])); put.forEach(l => s.put(Object.assign({}, l, { cli: c.id }))); }); },
+  histConta(c) { return this.run('hist', 'readonly', s => s.count(this.faixa(c))); },
+  histClear(c = CLI) { return this.run('hist', 'readwrite', s => s.delete(this.faixa(c))); }
 };
 
 /* ---------- memória do uso (V2, E2): o que o Raio X aprendeu; só neste navegador, uma por cliente (F-99: a chave é do cliente, não do nome) ---------- */
@@ -332,6 +338,7 @@ function telaColunas(entrada, edicao) {
   const partes = (Array.isArray(entrada) ? entrada : [entrada]).map((p, k) => Object.assign({ k, segue: -1 }, p));
   return new Promise(ok => {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
+    d.onclose = () => { if (!d.open) f.textContent = ''; };   // F-115: fechada, a tela não guarda a planilha montada (nem os valores do arquivo)
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
     const lideres = partes.filter(P => P.segue < 0), varios = partes.length > 1;
     const abertas = {}, cacheIds = new Map(), cacheEx = new Map(), cacheIso = new Map();
@@ -633,6 +640,12 @@ function telaColunas(entrada, edicao) {
       // planilha montada: as colunas de todos os arquivos, juntas pelo nome (mesmo nome = mesma coluna)
       const plan = [];
       C.forEach(c => { if (c.oculta || c.tirada) return; const k = chaveDe(c); let x = plan.find(y => y.k === k); if (!x) plan.push(x = { k, nome: c.nome, origs: [], cs: [], expl: c.expl }); x.cs.push(c); if (x.origs.indexOf(c.orig) < 0) x.origs.push(c.orig); });
+      { // V2.16 (F-115): a planilha montada já sai na ordem automática (código, datas na ordem natural, resto, mais vazias no fim)
+        const cheio = c => { if (c._chV !== c.val) { const tot = c.parte.M.total, k = Math.max(1, Math.ceil(tot / 1000)); let ch = 0, n = 0; for (let i = 0; i < tot; i += k) { n++; if (Core.t(c.val(i))) ch++; } c._ch = n ? ch / n : 1; c._chV = c.val; } return c._ch; };   // amostra de até 1000 linhas
+        const ehCod = c => c.parte.M.cols[c.parte.S.idSel] === c;
+        const ix = Core.ordemColunas(plan.map(x => { const c = x.cs[0]; return { n: x.nome, t: x.cs.some(ehCod) ? 'codigo' : TIPO_INT[c.tipo] === 'data' ? 'data' : 'texto', papel: c.papel || null, cheio: cheio(c) }; }));
+        const ord = ix.map(i => plan[i]); plan.length = 0; ord.forEach(x => plan.push(x));
+      }
       const total = partes.reduce((a, P) => a + P.M.total, 0), linhas = [];
       partes.forEach(P => { for (let i = 0; i < P.M.total && linhas.length < 10; i++) linhas.push(plan.map(x => { const c = P.segue < 0 ? x.cs.find(y => y.parte === P) : P.M.cols.find(y => y.lider && x.cs.indexOf(y.lider) >= 0); return c ? c.val(i) : ''; })); });
       f.append(el('section', { 'aria-label': 'Planilha montada' }, el('h4', { text: 'Planilha montada' }),
@@ -847,7 +860,7 @@ async function lerZip(buf, arq) {
 /* ---- conferência da leitura (PDF e, na 7c, OCR): conferir(arquivo, rows, baixas) -> rows editadas ou null ---- */
 function conferir(arquivo, rows, baixas, imgs) {
   return new Promise(ok => {
-    const d = $('#dlgConf'), tb = $('#cfTab'), ba = new Set((baixas || []).map(b => b[0] + ',' + b[1])), nc = rows[0].length, hdr = rows[0].map(Core.t), cel = [];
+    const d = $('#dlgConf'), tw = $('#cfTw'), tb = el('table', { id: 'cfTab' }), ba = new Set((baixas || []).map(b => b[0] + ',' + b[1])), nc = rows[0].length, hdr = rows[0].map(Core.t), cel = [];
     const ci = $('#cfImgs'); ci.textContent = ''; ci.hidden = !(imgs && imgs.length); (imgs || []).forEach(m => ci.append(el('img', { src: m.src, alt: 'Imagem lida: ' + m.nome })));
     $('#cfArq').textContent = 'Arquivo: ' + arquivo + '.'; $('#cfCont').textContent = 'Linhas lidas: ' + (rows.length - 1) + ' · Células marcadas: ' + ba.size;
     const frag = document.createDocumentFragment(), cab = el('tr'), lin = (r, i) => { const tr = el('tr'), v = []; for (let j = 0; j < nc; j++) { const x = el('input', { type: 'text', value: Core.t(r[j]), 'aria-label': i ? 'Linha ' + i + ', ' + (hdr[j] || 'coluna ' + (j + 1)) : 'Cabeçalho, coluna ' + (j + 1) }); if (ba.has(i + ',' + j)) x.setAttribute('data-baixa', 'true'); v.push(x); tr.append(el('td', null, x)); } cel.push(v); return tr; };
@@ -856,8 +869,8 @@ function conferir(arquivo, rows, baixas, imgs) {
     const corpo = el('tbody'), passo = Math.max(100, Math.floor(30000 / Math.max(1, nc))); let prox = 1;
     const mais = () => { const fim = Math.min(rows.length, prox + passo), f = document.createDocumentFragment(); for (; prox < fim; prox++) f.append(lin(rows[prox], prox)); corpo.append(f); bm.hidden = prox >= rows.length; };
     const bm = el('button', { type: 'button', id: 'cfMais', text: 'Mostrar mais linhas', onclick: mais }); frag.append(corpo);
-    tb.textContent = ''; tb.append(frag); tb.parentNode.querySelector('#cfMais') && tb.parentNode.querySelector('#cfMais').remove(); tb.after(bm); mais();
-    let res = null; d.onclose = () => { tb.textContent = ''; ci.textContent = ''; ok(res); };
+    tw.textContent = ''; tw.append(tb); tb.append(frag); tb.after(bm); mais();   // F-115: a tabela só existe com a janela aberta
+    let res = null; d.onclose = () => { tw.textContent = ''; ci.textContent = ''; ok(res); };
     $('#cfOk').onclick = () => { res = rows.map((r, i) => cel[i] ? cel[i].map(x => x.value) : r.slice()); d.close(); }; $('#cfNao').onclick = () => d.close();
     d.showModal();
   });
@@ -1038,11 +1051,11 @@ async function concluir(p, ensina, ext) {
       const tem = new Set(fm.cols.map(x => x.g)), novos = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length && !tem.has(g.nome)).length;
       if (novos) toast(novos + (novos === 1 ? ' campo só aparece' : ' campos só aparecem') + ' depois da linha ' + AMOSTRA + ' de ' + arq + ' e ficou de fora. Para incluir, toque em Esquecer no formato, em Configurações.');
     }
-    const res = await importar(fm, null, m, ext); if (res && ensina) await ensina(m); return res;
+    const res = await importarH(arq, fm, null, m, ext); if (res && ensina) await ensina(m); return res;
   }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
-  const res = await importar(fm, corpo, null, ext); if (res && ensina) await ensina(null); return res;
+  const res = await importarH(arq, fm, corpo, null, ext); if (res && ensina) await ensina(null); return res;
 }
 // várias tabelas de uma vez (V2.4, req. 15 e 19): as de formato lembrado entram direto; as novas, numa tela só (cruzamento antes das perguntas)
 async function processarVarios(tabs) {
@@ -1143,29 +1156,34 @@ async function importar(fm, corpo, mf, ext) {
   const comum = n => { for (const k of noArq.keys()) if (mapa.has(chave(n, k))) return true; return false; };
   const mesmoCod = n => (conjs[n].campos.find(y => y.t === 'codigo') || {}).n === cod;
   if (!(conjs[c] && mesmoCod(c) && comum(c))) { const alvo = Object.keys(conjs).find(n => mesmoCod(n) && comum(n)); if (alvo) c = alvo; }
-  const atual = conjs[c] || { campos: [] };
-  [{ n: cod, t: 'codigo' }].concat(campos).forEach(x => { if (!atual.campos.some(y => y.n === x.n)) atual.campos.push({ n: x.n, t: x.t }); });
+  const novoC = !conjs[c], atual = conjs[c] || { campos: [] }, tiradaNoFmt = n => fm.cols.some(y => y.n === n && y.x);   // V2.16: o formato lembrado traz as colunas tiradas e a ordem manual
+  [{ n: cod, t: 'codigo' }].concat(campos).forEach(x => { if (!atual.campos.some(y => y.n === x.n)) atual.campos.push(x.t !== 'codigo' && tiradaNoFmt(x.n) ? { n: x.n, t: x.t, x: 1 } : { n: x.n, t: x.t }); });
+  if (novoC && Array.isArray(fm.ordem) && fm.ordem.length) { const pos = n => { const i = fm.ordem.indexOf(n); return i < 0 ? 1e9 : i; }; atual.campos = atual.campos.map((k, i) => [k, i]).sort((a, b) => pos(a[0].n) - pos(b[0].n) || a[1] - b[1]).map(x => x[0]); atual.manual = true; }
   conjs[c] = atual; salvaConjs();
   const mudou = []; let novos = 0;
+  const alt = [], comHist = regs.some(r => r.conjunto === c);   // F-100 (V2.6, ⚖️ D-163): a carga que cria o relatório é a base; registro novo só entra no histórico depois dela
   noArq.forEach((v, k) => {
     const ant = mapa.get(chave(c, k));
-    if (!ant) { const o = { conjunto: c, codigo: k, v }; regs.push(o); mapa.set(chave(c, k), o); mudou.push(o); novos++; }
-    else { const nv = Core.juntar(ant.v, v); if (JSON.stringify(nv) !== JSON.stringify(ant.v)) { ant.v = nv; mudou.push(ant); } }
+    if (!ant) { const o = { conjunto: c, codigo: k, v }; regs.push(o); mapa.set(chave(c, k), o); mudou.push(o); novos++; if (comHist) alt.push([k, null, null, null]); }
+    else { const nv = Core.juntar(ant.v, v); if (JSON.stringify(nv) !== JSON.stringify(ant.v)) { for (const f in nv) if (nv[f] !== ant.v[f]) alt.push([k, f, ant.v[f] == null ? '' : ant.v[f], nv[f]]); ant.v = nv; mudou.push(ant); } }
   });
+  ordemAuto(c);   // V2.16: a ordem automática olha os registros já somados
   await IDB.put(mudou);
-  return { c, lidos: noArq.size, novos };
+  return { c, lidos: noArq.size, novos, alt };
 }
 let alvoLeitura = null;   // F-114 (B-31): cliente dono da leitura em andamento
+let cargaP = null, cargaFim = () => {};   // F-100: gravação da carga em curso; o backup espera ela terminar para levar registros e histórico juntos
 const descartou = () => toast('Você trocou de cliente durante a leitura. O arquivo foi descartado e nada foi gravado.');
 async function carregar(files) {
   // F-113 (M-10): o arquivo é do cliente aberto AGORA; seletor e abas travam até acabar e, se mesmo assim o cliente mudar, nada é gravado
   const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
   lendo = true; alvoLeitura = alvo; cliRender();
-  try { await carregarLer(files, alvo, mudou); } finally { lendo = false; alvoLeitura = null; cliRender(); }
+  cargaP = new Promise(ok => { cargaFim = ok; });
+  try { await carregarLer(files, alvo, mudou); } finally { cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
 }
 async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
-  const tabs = []; envio.bytes = 0;
+  const tabs = []; envio.bytes = 0; histAvisos.length = 0;
   for (const f of files) {
     try { await lerArquivo(f, fila, tabs); }
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
@@ -1175,15 +1193,208 @@ async function carregarLer(files, alvo, mudou) {
   if (mudou()) return descartou();
   try { for (const r of await lerImagens(fila)) reg(r); } catch (e) { toast('Não consegui ler as imagens.'); }
   if (mudou()) return descartou();
-  $('#status').textContent = msgs.join(' · ');
+  $('#status').textContent = msgs.concat(histAvisos).join(' · ');   // F-100: o aviso do limite do histórico (D-104) fica escrito
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
-  mostrar = 50; render(); renderConfig();
+  mostrar = 50; render(); renderConfig(); cargaFim();   // F-100: gravado; a janela D-09 abaixo não segura o backup
   // D-09: conjunto ainda sem escolha salva abre a janela "O que você quer acompanhar?" sozinha
   for (const c of tocados) { if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c); } }
 }
 
+/* ---------- V2 E6 (F-100): histórico de alterações (V2.6). Dado do cliente: só no aparelho dele e no backup dele ---------- */
+// um lote por tabela carregada: { n, quando (ISO), arquivo, conjunto, linhas: [[código, campo, antigo, novo]] }; campo null = registro novo
+const HIST_MAX = 200000;   // ⚖️ D-104: 200 mil linhas por cliente; passou, saem as mais antigas, com aviso
+let hist = [];
+const histAvisos = [];
+let histCache = null;   // conjunto -> Set dos códigos com histórico; refeito quando o histórico muda
+function histCods(c) { if (!histCache || histCache.n !== hist.length || histCache.ult !== hist[hist.length - 1] || histCache.t !== histTotal()) { const m = new Map(); hist.forEach(l => { const s = m.get(l.conjunto) || m.set(l.conjunto, new Set()).get(l.conjunto); l.linhas.forEach(x => s.add(x[0])); }); histCache = { n: hist.length, ult: hist[hist.length - 1], t: histTotal(), m }; } return histCache.m.get(c) || new Set(); }
+const histTotal = () => hist.reduce((n, l) => n + l.linhas.length, 0);
+async function importarH(arq, ...a) { const r = await importar(...a); if (r) await histRegistrar(r.c, arq, r.alt); return r; }
+function histCorta() {   // tira as linhas mais antigas até caber no limite; devolve o que mudou no aparelho
+  let sobra = histTotal() - HIST_MAX; const del = [], put = []; let saiu = 0;
+  while (sobra > 0 && hist.length) {
+    const l = hist[0];
+    if (l.linhas.length <= sobra) { hist.shift(); del.push(l.n); sobra -= l.linhas.length; saiu += l.linhas.length; }
+    else { l.linhas = l.linhas.slice(sobra); put.push(l); saiu += sobra; sobra = 0; }
+  }
+  return { del, put, saiu };
+}
+function histAviso(saiu) {
+  const txt = 'Histórico de alterações: passou do limite de ' + fmtI(HIST_MAX) + ' linhas deste cliente; as ' + fmtI(saiu) + ' mais antigas saíram.';
+  histAvisos.push(txt); toast(txt);
+}
+async function histRegistrar(conjunto, arquivo, alt) {
+  if (!alt || !alt.length) return;
+  const l = { n: hist.length ? hist[hist.length - 1].n + 1 : 1, quando: new Date().toISOString(), arquivo: String(arquivo || '').slice(0, 300), conjunto, linhas: alt };
+  hist.push(l); const k = histCorta();
+  try { await IDB.histMuda(k.put.filter(x => x !== l).concat([l]), k.del); } catch (e) { toast('Não consegui guardar o histórico de alterações (sem espaço no aparelho?).'); }
+  if (k.saiu) histAviso(k.saiu);
+}
+const histBackup = () => hist.map(l => ({ quando: l.quando, arquivo: l.arquivo, conjunto: l.conjunto, linhas: l.linhas }));
+// histórico vindo de backup: estrutura conferida, valores sempre texto; null = estrutura errada
+function histLimpo(a) {
+  if (!Array.isArray(a)) return null;
+  const out = [];
+  for (const l of a) {
+    if (!l || typeof l !== 'object' || typeof l.conjunto !== 'string' || !l.conjunto.trim() || !Array.isArray(l.linhas) || typeof l.quando !== 'string') return null;
+    const ms = Date.parse(l.quando); if (!isFinite(ms)) return null;
+    const ls = [];
+    for (const x of l.linhas) {
+      if (!Array.isArray(x) || !(typeof x[0] === 'string' || typeof x[0] === 'number') || String(x[0]).trim() === '') return null;
+      if (x[1] == null) ls.push([String(x[0]), null, null, null]);
+      else { if (typeof x[1] !== 'string' || !x[1]) return null; ls.push([String(x[0]), x[1], paraTexto(x[2]), paraTexto(x[3])]); }
+    }
+    if (ls.length) out.push({ quando: new Date(ms).toISOString(), arquivo: typeof l.arquivo === 'string' ? l.arquivo.slice(0, 300) : '', conjunto: l.conjunto, linhas: ls });
+  }
+  return out;
+}
+// restaurar backup: substituir troca o histórico; somar junta os lotes que ainda não estão aqui (mesma hora, arquivo, relatório e tamanho = o mesmo lote)
+async function histDoBackup(lotes, subst) {
+  const k = l => l.quando + '\u0001' + l.arquivo + '\u0001' + l.conjunto + '\u0001' + l.linhas.length;
+  const base = subst ? [] : hist.slice(), tem = new Set(base.map(k));
+  (lotes || []).forEach(l => { if (!tem.has(k(l))) { base.push(l); tem.add(k(l)); } });
+  base.sort((a, b) => a.quando < b.quando ? -1 : a.quando > b.quando ? 1 : 0);
+  const antigos = hist.map(l => l.n);
+  hist = base.map((l, i) => ({ n: i + 1, quando: l.quando, arquivo: l.arquivo, conjunto: l.conjunto, linhas: l.linhas }));
+  const c = histCorta(); await IDB.histMuda(hist, antigos); if (c.saiu) histAviso(c.saiu);
+}
+const quandoTxt = iso => { const d = new Date(iso); return isNaN(d) ? '' : z2(d.getDate()) + '/' + z2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); };   // ⚖️ D-166: dd/mm/aaaa hh:mm, hora do aparelho
+const histVal = (conj, campo, v) => { const k = ((conjs[conj] || {}).campos || []).find(x => x.n === campo); return k && k.t === 'data' ? fmtData(v) : v; };
+const HIST_NOVO = '\u0001novo';
+const HIST_COLS = ['Data e hora', 'Arquivo', 'Relatório', 'Registro', 'Campo', 'Valor antigo', 'Valor novo'];   // ⚖️ D-165: as mesmas colunas na tela e no Excel
+// linhas do histórico, da mais recente para a mais antiga, já como texto; f = { campo, per, conj, cod }
+function histLinhas(f) {
+  f = f || {}; const out = [], ult = hist.length ? hist[hist.length - 1].n : 0;
+  const desde = f.per === '7' || f.per === '30' ? Date.now() - (+f.per) * 86400000 : null;
+  for (let i = hist.length - 1; i >= 0; i--) {
+    const l = hist[i];
+    if (f.conj && (Array.isArray(f.conj) ? f.conj.indexOf(l.conjunto) < 0 : l.conjunto !== f.conj)) continue;
+    if (f.per === 'ultima' && l.n !== ult) continue;
+    if (desde != null && Date.parse(l.quando) < desde) continue;
+    const q = quandoTxt(l.quando);
+    for (let j = l.linhas.length - 1; j >= 0; j--) {
+      const x = l.linhas[j];
+      if (f.cod != null && x[0] !== f.cod) continue;
+      if (f.campo && (f.campo === HIST_NOVO ? x[1] !== null : x[1] !== f.campo)) continue;
+      out.push(x[1] === null ? [q, l.arquivo, l.conjunto, x[0], '—', '', '(registro novo)'] : [q, l.arquivo, l.conjunto, x[0], x[1], histVal(l.conjunto, x[1], x[2]), histVal(l.conjunto, x[1], x[3])]);
+    }
+  }
+  return out;
+}
+const histTabela = (cols, linhas) => el('table', null, el('thead', null, el('tr', null, cols.map(x => el('th', { text: x })))), el('tbody', null, linhas.map(l => el('tr', null, l.map(x => el('td', { text: x }))))));
+// janela flutuante simples (mesmo jeito das janelas de registros)
+function janelaSimples(titulo) {
+  const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' });
+  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; const nav = document.querySelector('nav.tabs'), y0 = Math.max(70, nav ? nav.getBoundingClientRect().bottom + 8 : 0);   // abre abaixo das abas: cliente e Painel/Config continuam ao alcance
+  j.style.top = Math.min(y0 + (nJan % 8) * 28, Math.max(70, window.innerHeight - 200)) + 'px'; nJan++;
+  j.append(el('header', null, el('b', { text: titulo }), el('button', { type: 'button', 'aria-label': 'Fechar', text: '×', onclick: () => j.remove() })), corpo);
+  j.addEventListener('pointerdown', () => { j.style.zIndex = 20 + (++abrirJanela.z || (abrirJanela.z = 1)); });
+  document.body.append(j); return { j, corpo };
+}
+// Painel -> "Histórico de alterações": tudo do cliente, com filtro de campo e de período
+function abrirHistorico() {
+  const { corpo } = janelaSimples('Histórico de alterações'), f = { campo: '', per: 'tudo' }; let lim = 500;
+  const campos = new Set(); let temNovo = false; hist.forEach(l => l.linhas.forEach(x => { if (x[1] === null) temNovo = true; else campos.add(x[1]); }));
+  const sCampo = el('select', { 'aria-label': 'Campo' }), sPer = el('select', { 'aria-label': 'Período' }), area = el('div');
+  fillSel(sCampo, [['', '(todos)']].concat([...campos].sort((a, b) => a.localeCompare(b, 'pt')).map(x => [x, x]), temNovo ? [[HIST_NOVO, '(registro novo)']] : []), '');
+  fillSel(sPer, [['tudo', 'Tudo'], ['ultima', 'Última carga'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias']], 'tudo');
+  const desenha = () => {
+    const ls = histLinhas(f); area.textContent = '';
+    area.append(el('p', { class: 'muted', text: ls.length ? fmtI(ls.length) + (ls.length === 1 ? ' alteração' : ' alterações') + (ls.length > lim ? ' (mostrando ' + fmtI(lim) + ')' : '') + '. Guardo até ' + fmtI(HIST_MAX) + ' linhas por cliente; acima disso saem as mais antigas.' : 'Nenhuma alteração guardada' + (f.campo || f.per !== 'tudo' ? ' com esse filtro.' : '. A primeira carga é a base; as cargas seguintes que mudarem um registro aparecem aqui.') }));
+    if (ls.length) area.append(el('div', { class: 'tw' }, histTabela(HIST_COLS, ls.slice(0, lim))));
+    if (ls.length > lim) area.append(el('button', { type: 'button', text: 'Mostrar mais', onclick: () => { lim += 500; desenha(); } }));
+  };
+  sCampo.onchange = () => { f.campo = sCampo.value; lim = 500; desenha(); }; sPer.onchange = () => { f.per = sPer.value; lim = 500; desenha(); };
+  corpo.append(el('div', { class: 'filters' }, el('label', { class: 'f' }, 'Campo', sCampo), el('label', { class: 'f' }, 'Período', sPer)), area); desenha();
+}
+// cartão no Painel: botão do histórico e os registros mudados na última carga (tocar abre o registro)
+function renderHist() {
+  const box = $('#histUlt'); if (!box) return; box.textContent = '';
+  const n = histTotal(), l = hist[hist.length - 1];
+  $('#histResumo').textContent = n ? fmtI(n) + (n === 1 ? ' linha guardada' : ' linhas guardadas') + ' (limite de ' + fmtI(HIST_MAX) + ' por cliente).' : 'Nenhuma alteração guardada ainda. A primeira carga é a base; as próximas que mudarem um registro aparecem aqui.';
+  if (!l) return;
+  const cods = []; for (let i = l.linhas.length - 1; i >= 0 && cods.length < 10; i--) if (cods.indexOf(l.linhas[i][0]) < 0) cods.push(l.linhas[i][0]);
+  box.append(el('span', { class: 'muted', text: 'Última carga com mudanças (' + l.arquivo + ', ' + quandoTxt(l.quando) + '):' }));
+  cods.reverse().forEach(k => { const r = mapa.get(chave(l.conjunto, k)); const b = el('button', { type: 'button', class: 'chip', text: k, onclick: () => r && abrirRegistro(r, l.conjunto) }); b.disabled = !r; box.append(b); });
+}
+const abrirRegistro = (r, c) => abrirJanela('Registro ' + r.codigo, [r], c, r);
+// "Exibir histórico" na janela do registro: só as linhas dele
+function histDoRegistro(r, c) {
+  const ls = histLinhas({ conj: c, cod: r.codigo }).map(x => [x[0], x[1], x[4], x[5], x[6]]);
+  return ls.length ? el('div', { class: 'tw' }, histTabela(['Data e hora', 'Arquivo', 'Campo', 'Valor antigo', 'Valor novo'], ls)) : el('p', { class: 'muted', text: 'Este registro não tem alterações guardadas.' });
+}
+// Excel: aba "Histórico" (só com "Incluir histórico" marcado), as mesmas colunas da tela
+function abaHistorico(wb, cs) {
+  const ls = histLinhas({ conj: cs }), ws = wb.addWorksheet(nomeAba(wb, 'Histórico'));
+  ws.columns = [18, 24, 20, 14, 18, 24, 24].map(w => ({ width: w }));
+  ws.addRow(HIST_COLS).eachCell(c => { c.font = { bold: true, color: { argb: XC.br } }; c.fill = xFill(XC.dest); c.border = xBordas; });
+  ls.forEach(l => ws.addRow(l.map(x => cortaCelula(String(x)))));
+  ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1 + ls.length, column: HIST_COLS.length } };
+}
+/* ---------- V2.16 (F-115): ordem, nomes e colunas tiradas (por conjunto; espelhados no formato lembrado) ---------- */
+// ordem automática (Core.ordemColunas) enquanto a pessoa não arrumou à mão (⚖️ D-181: a manual vence); cheio = parte dos registros com valor
+function ordemAuto(c) {
+  const cj = conjs[c]; if (!cj || cj.manual || !Array.isArray(cj.campos)) return false;
+  const L = doConj(c), tot = L.length;
+  const info = cj.campos.map(k => { if (k.t === 'codigo' || !tot) return { n: k.n, t: k.t, cheio: 1 }; let ch = 0; for (let i = 0; i < tot; i++) if (L[i].v[k.n]) ch++; return { n: k.n, t: k.t, cheio: ch / tot }; });
+  const novo = Core.ordemColunas(info).map(i => cj.campos[i]);
+  if (novo.every((k, i) => k === cj.campos[i])) return false;
+  cj.campos = novo; salvaConjs(); sincFmt(c); return true;
+}
+// espelha no formato lembrado (raiox_fmt) a ordem manual e as tiradas do conjunto (os nomes já vão pelas colunas)
+function sincFmt(c) {
+  const cj = conjs[c]; if (!cj) return; let mud = false;
+  Object.keys(fmts).forEach(f => {
+    const fm = fmts[f]; if (!fm || fm.conjunto !== c || !Array.isArray(fm.cols)) return; mud = true;
+    if (cj.manual) fm.ordem = cj.campos.map(k => k.n); else delete fm.ordem;
+    fm.cols.forEach(x => { const k = cj.campos.find(y => y.n === x.n); if (k && k.x) x.x = 1; else delete x.x; });
+  });
+  if (mud) store.set('raiox_fmt', fmts);
+}
+const salvaColunas = c => { salvaConjs(); sincFmt(c); render(); renderConfig(); };
+function moverCampo(c, n, d) {   // ◀ ▶: troca com a vizinha que aparece
+  const cj = conjs[c]; if (!cj) return; const a = cj.campos.findIndex(k => k.n === n); if (a < 0) return;
+  let j = a + d; while (j >= 0 && j < cj.campos.length && cj.campos[j].x) j += d;
+  if (j < 0 || j >= cj.campos.length) return;
+  const t = cj.campos[a]; cj.campos[a] = cj.campos[j]; cj.campos[j] = t; cj.manual = true; salvaColunas(c);
+}
+function moverPara(c, de, para) {   // arrastar: a coluna cai no lugar da outra
+  const cj = conjs[c]; if (!cj || de === para) return; const a = cj.campos.findIndex(k => k.n === de); if (a < 0 || !cj.campos.some(k => k.n === para)) return;
+  const [k] = cj.campos.splice(a, 1); let b = cj.campos.findIndex(x => x.n === para); if (b >= a) b++;
+  cj.campos.splice(b, 0, k); cj.manual = true; salvaColunas(c);
+}
+function tirarCampo(c, n) {
+  const k = ((conjs[c] || {}).campos || []).find(x => x.n === n); if (!k || k.t === 'codigo') return;
+  k.x = 1; salvaColunas(c); toast('Coluna “' + n + '” tirada. O dado continua guardado: “Mostrar colunas tiradas” traz de volta.');
+}
+function mostrarTiradas(c) { ((conjs[c] || {}).campos || []).forEach(k => { delete k.x; }); salvaColunas(c); }
+const trocaSeg = (id, de, para) => String(id).split('\u0001').map(x => x === de ? para : x).join('\u0001');
+// nome do campo dentro de uma conta personalizada: entre aspas ou como palavra solta (mesma comparação do Core.compilaFormula)
+const trocaNaFormula = (f, de, para) => f.replace(/["“”]([^"“”]*)["“”]|[\p{L}_][\p{L}\p{N}_]*/gu, (m, q) => Core.norm(q !== undefined ? q : m) === Core.norm(de) ? '"' + para + '"' : m);
+// renomear em "Registros": vale em todo o app (registros, formato lembrado, filtros, painel, relatório, contas e pedidos)
+async function renomearCampo(c, de, para0) {
+  const para = cliNome(para0), cj = conjs[c], k = cj && cj.campos.find(x => x.n === de);
+  if (!k || !para || para === de) { render(); return; }
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. O nome não mudou.'); render(); return; }
+  if (para.length > 200 || NOME_RUIM.test(para) || /["“”]/.test(para)) { toast('Esse nome não serve para coluna (sem aspas e sem caracteres invisíveis). O nome não mudou.'); render(); return; }
+  if (cj.campos.some(x => x !== k && cliIgual(x.n, para))) { toast('Já existe a coluna “' + para + '” neste relatório. O nome não mudou.'); render(); return; }
+  const troca = s => s === de ? para : s, mudou = [];
+  k.n = para;
+  Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
+  regs.forEach(r => { if (r.conjunto !== c || !(de in r.v)) return; const v = nulo(); Object.keys(r.v).forEach(q => { v[q === de ? para : q] = r.v[q]; }); r.v = v; mudou.push(r); });
+  if (F.conjunto === c) ['cd', 'cat', 'tA', 'tB'].forEach(q => { F[q] = troca(F[q]); });
+  if (Array.isArray(acomp[c])) acomp[c] = acomp[c].map(i => trocaSeg(i, de, para));
+  if (layouts[c]) layouts[c].itens.forEach(i => { i.id = trocaSeg(i.id, de, para); });
+  if (relG[c]) relG[c].partes.forEach(p => { p.id = trocaSeg(p.id, de, para); });
+  if (meus[c]) meus[c].forEach(p => { p.campo = p.campo == null ? p.campo : troca(p.campo); p.agrupar = p.agrupar == null ? p.agrupar : troca(p.agrupar); p.filtros.forEach(x => { x.campo = troca(x.campo); }); });
+  if (contas[c]) contas[c].forEach(x => { x.formula = trocaNaFormula(x.formula, de, para); });
+  store.set('raiox_fmt', fmts); salvaAcomp(); salvaLay(); salvaRel(); salvaMeus(); salvaContas(); salvaColunas(c);
+  try { await IDB.put(mudou); } catch (e) { toast('Não consegui gravar o nome novo nos registros guardados (sem espaço no aparelho?).'); }
+}
+
 /* ---------- filtros ---------- */
-const camposDe = (c, t) => ((conjs[c] || {}).campos || []).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
+// V2.16 (F-115): coluna tirada (x: 1) some de todo o app, mas o dado fica (⚖️ D-180); camposVis = as que aparecem, na ordem guardada
+const camposVis = c => ((conjs[c] || {}).campos || []).filter(k => !k.x);
+const camposDe = (c, t) => camposVis(c).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
 const doConj = c => regs.filter(r => r.conjunto === c);
 function campoData(c) { const ds = camposDe(c, 'data'); return (ds.find(x => x.n === F.cd) || ds[0] || {}).n; }
 function filtrar(c, comCat) {
@@ -1200,9 +1411,40 @@ const textoFiltros = () => { const p = []; if (F.per === 'mes' && F.mes) p.push(
 
 /* ---------- tela ---------- */
 function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.append(el('option', { value: v, text: t }))); if (ops.some(o => o[0] === cur)) s.value = cur; }
-function tabela(campos, lista) {
+function tabela(campos, lista, abre) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
   return el('table', null, el('thead', null, el('tr', null, campos.map(c => el('th', { text: c.n })))),
-    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+}
+// V2.16 (F-115): "Registros" com os títulos que se arrumam: toque no nome = renomear; ◀ ▶ e arrastar = mudar de lugar; × = tirar
+let colEd = null, colArr = null;   // coluna em edição de nome { c, n } e coluna sendo arrastada (só na memória)
+function tabelaReg(c, campos, lista, abre) {
+  const t = tabela(campos, lista, abre), tr = t.querySelector('thead tr'); tr.textContent = '';
+  campos.forEach((k, ix) => tr.append(thReg(c, k, ix, campos.length)));
+  return t;
+}
+function thReg(c, k, ix, n) {
+  const th = el('th', { scope: 'col', class: 'thReg' });
+  if (colEd && colEd.c === c && colEd.n === k.n) {
+    const inp = el('input', { type: 'text', value: k.n, maxlength: '200', 'aria-label': 'Novo nome da coluna ' + k.n }); let feito = false;
+    const fim = ok => { if (feito) return; feito = true; colEd = null; if (ok && inp.value !== k.n) renomearCampo(c, k.n, inp.value); else render(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') { e.preventDefault(); fim(false); } };
+    inp.onblur = () => fim(true); inp.onclick = e => e.stopPropagation();
+    th.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
+    return th;
+  }
+  const bt = (lab, txt, fn, off) => { const b = el('button', { type: 'button', class: 'colBt ' + txt, 'aria-label': lab, title: lab, onclick: e => { e.stopPropagation(); fn(); } }); b.disabled = !!off; return b; };
+  th.append(el('div', { class: 'thLin' }, bt('Mover para a esquerda', 'cbEsq', () => moverCampo(c, k.n, -1), ix === 0), el('span', { class: 'thNome', text: k.n }),
+    bt('Mover para a direita', 'cbDir', () => moverCampo(c, k.n, 1), ix === n - 1), k.t === 'codigo' ? null : bt('Tirar coluna', 'cbTir', () => tirarCampo(c, k.n))));
+  th.title = 'Toque no nome para renomear. Arraste para mudar de lugar.'; th.tabIndex = 0; th.draggable = true;
+  const edita = () => { colEd = { c, n: k.n }; render(); };
+  th.onclick = e => { if (!e.target.closest('button')) edita(); };
+  th.onkeydown = e => { if ((e.key === 'Enter' || e.key === 'F2') && e.target === th) { e.preventDefault(); edita(); } };
+  th.ondragstart = e => { colArr = { c, n: k.n }; try { e.dataTransfer.setData('text/plain', k.n); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* segue */ } };
+  th.ondragover = e => { if (colArr && colArr.c === c) { e.preventDefault(); th.classList.add('alvo'); } };
+  th.ondragleave = () => th.classList.remove('alvo');
+  th.ondrop = e => { e.preventDefault(); th.classList.remove('alvo'); const a = colArr; colArr = null; if (a && a.c === c && a.n !== k.n) moverPara(c, a.n, k.n); };
+  th.ondragend = () => { colArr = null; };
+  return th;
 }
 // F-89 (E1 M-1, E3 B-2): máximo e mínimo por laço (sem spread: o Safari recusa mais de ~65 mil argumentos) e só com valores finitos
 const maxPor = (a, f, ini) => { let m = ini; for (let i = 0; i < a.length; i++) { const v = f(a[i]); if (Number.isFinite(v) && v > m) m = v; } return m; };
@@ -1233,7 +1475,7 @@ function render() {
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
   if (!conjs[F.conjunto]) F.conjunto = cs[0];
-  const c = F.conjunto, camposC = conjs[c].campos;
+  const c = F.conjunto, camposC = camposVis(c);
   fillSel($('#fConj'), cs.map(x => [x, x]), c); $('#lConj').hidden = cs.length < 2;
   const ds = camposDe(c, 'data'), cats = camposDe(c, 'categoria');
   fillSel($('#fCD'), ds.map(x => [x.n, x.n]), F.cd); F.cd = $('#fCD').value; $('#lCD').hidden = ds.length < 2;
@@ -1265,15 +1507,20 @@ function render() {
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por mês (' + cd + ')' }, barras(g, (k, l) => abrirJanela('Mês ' + k, l, c))));
   }
-  if (ds.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, ds));
-  const txs = camposDe(c, 'texto');
+  // F-115 (Galindo, 01/12): quadro que depende de coluna só aparece se a coluna tem valor em algum registro guardado
+  const comDado = k => todos.some(r => r.v[k.n]), dsD = ds.filter(comDado);
+  if (dsD.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, dsD));
+  const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
   const campos = camposC, vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-  $('#tabReg').textContent = ''; $('#tabReg').append(tabela(campos, vis.slice(0, mostrar)));
+  const tw = $('#tabReg'), sx = tw.scrollLeft; tw.textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); tw.append(tabelaReg(c, campos, vis.slice(0, mostrar), abreR)); tw.scrollLeft = sx;
+  const tir = conjs[c].campos.filter(k => k.x); $('#regTiradas').hidden = !tir.length; $('#regTiradas').textContent = 'Mostrar colunas tiradas (' + tir.length + ')'; $('#regTiradas').title = tir.map(k => k.n).join(', '); $('#regTiradas').onclick = () => mostrarTiradas(c);
+
   $('#maisReg').hidden = vis.length <= mostrar; $('#infoReg').textContent = 'Mostrando ' + Math.min(mostrar, vis.length) + ' de ' + vis.length;
   $('#maisReg').onclick = () => { mostrar += 100; render(); };
+  renderHist();
   if (relAberto) renderRel();
 }
 function parTempo(ds) { if (!ds.some(x => x.n === F.tA)) F.tA = ds[0].n; if (!ds.some(x => x.n === F.tB) || F.tB === F.tA) F.tB = (ds.find(x => x.n !== F.tA) || ds[1]).n; return [F.tA, F.tB]; }
@@ -1358,7 +1605,8 @@ const cartao = (b, ...kids) => {
 
 // catálogo de indicadores possíveis do conjunto: só entram os que dá para calcular (ex() devolve null quando não dá)
 function catalogo(c, soIds) {
-  const todos = doConj(c), campos = (conjs[c] || {}).campos || [], cs = camposDe(c, 'categoria'), ns = camposDe(c, 'numero'), ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao');
+  const todos = doConj(c), comDado = k => todos.some(r => r.v[k.n]);   // F-115: coluna sem valor em nenhum registro não vira quadro
+  const campos = camposVis(c).filter(comDado), cs = camposDe(c, 'categoria').filter(comDado), ns = camposDe(c, 'numero').filter(comDado), ds = camposDe(c, 'data').filter(comDado), ss = camposDe(c, 'situacao').filter(comDado);
   const abrir = (t, l) => abrirJanela(t, l, c), SEP = '\u0001', out = [];
   out.push({ id: 'total', grupo: 'num', nome: 'Total de registros', oque: 'quantos registros há', conta: 'contagem de todos os registros', campos: 'nenhum campo específico, conta os registros',
     ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') : null,
@@ -1807,7 +2055,7 @@ function ctxPedido(c) {
   const L = doConj(c), valores = nulo(), meses = new Set(); let hoje = '';
   camposDe(c, 'categoria').forEach(k => { const s = new Set(); L.forEach(r => { const v = r.v[k.n]; if (v) s.add(v); }); valores[k.n] = [...s].slice(0, 500); });
   camposDe(c, 'data').forEach(k => L.forEach(r => { const v = r.v[k.n]; if (v) { if (v.slice(0, 10) > hoje) hoje = v.slice(0, 10); meses.add(v.slice(0, 7)); } }));   // "hoje" = maior data dos registros, nunca o relógio
-  return { campos: ((conjs[c] || {}).campos || []).map(k => ({ n: k.n, t: k.t })), valores, hoje: hoje || null, meses: [...meses], sin: sinMap() };
+  return { campos: camposVis(c).map(k => ({ n: k.n, t: k.t })), valores, hoje: hoje || null, meses: [...meses], sin: sinMap() };
 }
 const achaConj = nome => { if (conjs[nome]) return nome; const n = Core.norm(nome || ''); return Object.keys(conjs).find(k => Core.norm(k) === n) || F.conjunto; };
 function entenderPed(frase, c) {
@@ -1964,7 +2212,7 @@ function abrirPedido(frase, c) {
 
 /* Config → Sinônimos (raiox_sin): apelido -> medida ou campo do conjunto atual */
 function renderSin() {
-  const c = F.conjunto, sel = $('#sinSig'), campos = ((conjs[c] || {}).campos || []).filter(k => k.t !== 'codigo' && k.t !== 'ignorar');
+  const c = F.conjunto, sel = $('#sinSig'), campos = camposVis(c).filter(k => k.t !== 'codigo' && k.t !== 'ignorar');
   const ops = Object.keys(MED_SIN).map(m => [MED_SIN[m], MED_SIN[m]]).concat(campos.map(k => [k.n, k.n])), chave = JSON.stringify(ops);
   if (sel.dataset.ops !== chave) { sel.dataset.ops = chave; fillSel(sel, ops, sel.value); }
   const l = $('#listaSin'); l.textContent = ''; const m = sinMap(), ks = Object.keys(m);
@@ -2000,8 +2248,8 @@ function salvarConta() {
 
 /* ---------- janelas flutuantes ---------- */
 let nJan = 0;
-function abrirJanela(titulo, lista, c) {
-  const campos = conjs[c].campos, cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
+function abrirJanela(titulo, lista, c, reg) {   // reg: janela de um registro só (F-100: botão Exibir histórico)
+  const campos = camposVis(c), cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
   const filtrada = (exc) => lista.filter(r => cats.every(k => k === exc || !sel[k.n] || !sel[k.n].size || sel[k.n].has(r.v[k.n])));
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' }), info = el('p', { class: 'muted' });
   const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (70 + (nJan % 8) * 28) + 'px'; nJan++;
@@ -2021,7 +2269,7 @@ function abrirJanela(titulo, lista, c) {
         g.length > 8 ? el('button', { type: 'button', class: 'chip mais', text: todas[k.n] ? 'menos' : 'mais… (' + (g.length - vis.length) + ')', onclick: () => { todas[k.n] = !todas[k.n]; desenha(); } }) : null));
     });
     const txt = cats.map(k => sel[k.n] && sel[k.n].size ? k.n + ': ' + [...sel[k.n]].join(', ') : '').filter(Boolean).join(' · ');
-    info.textContent = (txt ? 'Seleção: ' + txt + ' · ' : '') + f.length + ' registros' + (f.length > lim ? ' (mostrando ' + lim + ')' : ''); corpo.append(info, el('div', { class: 'tw' }, tabela(campos, f.slice(0, lim))));
+    info.textContent = (txt ? 'Seleção: ' + txt + ' · ' : '') + f.length + ' registros' + (f.length > lim ? ' (mostrando ' + lim + ')' : ''); corpo.append(info, el('div', { class: 'tw' }, tabela(campos, f.slice(0, lim), reg ? null : Object.assign(x => abrirRegistro(x, c), { hc: histCods(c) }))));
     if (f.length > lim) corpo.append(el('button', { type: 'button', class: 'maisReg', text: 'Mostrar mais', onclick: () => { lim += 100; desenha(); } }));
     corpo._f = f; corpo._txt = txt;
   };
@@ -2029,8 +2277,10 @@ function abrirJanela(titulo, lista, c) {
     el('button', { type: 'button', text: 'Limpar seleção', onclick: () => { Object.keys(sel).forEach(k => delete sel[k]); desenha(); } }),
     el('button', { type: 'button', text: 'Imprimir', onclick: () => imprimir(titulo, corpo._f, campos, corpo._txt) }),
     el('button', { type: 'button', text: 'Copiar', onclick: () => copiar(corpo._f, campos) }),
+    reg && histCods(c).has(reg.codigo) ? el('button', { type: 'button', text: 'Exibir histórico', onclick: e => { const b = e.currentTarget, ab = !hb.hidden; hb.hidden = ab; b.textContent = ab ? 'Exibir histórico' : 'Esconder histórico'; if (!ab) { hb.textContent = ''; hb.append(el('h4', { text: 'Histórico de ' + reg.codigo }), histDoRegistro(reg, c)); } } }) : null,
     botaoInfo('Botões da janela', { oque: 'Limpar seleção desfaz os filtros de cima; Imprimir manda a lista para a impressora; Copiar leva a lista para colar numa planilha.', como: 'Toque no botão que quiser.', ex: '' }));
-  j.append(hd, corpo, barra); document.body.append(j); desenha();
+  const hb = el('div', { class: 'corpo histReg', hidden: true });
+  j.append(hd, corpo, hb, barra); document.body.append(j); desenha();
   j.addEventListener('pointerdown', () => { j.style.zIndex = 20 + (++abrirJanela.z || (abrirJanela.z = 1)); });
   hd.addEventListener('pointerdown', e => {
     if (e.target.closest('button') || j.classList.contains('max')) return; const r = j.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; hd.setPointerCapture(e.pointerId);
@@ -2332,19 +2582,20 @@ function aba(wb, nome, campos, linhas, comRel, grupos) {
 async function gerarExcel() {
   const msg = $('#xMsg');
   if (!window.ExcelJS) { msg.textContent = 'O gerador de Excel não carregou. Recarregue a página.'; return; }
-  const cs = Object.keys(conjs).filter(c => doConj(c).length), fm = $('#xFmt').value, data = hojeISO();
-  const grupos = cs.map(c => ({ c, campos: conjs[c].campos, lista: filtrar(c) }));
+  const cs = Object.keys(conjs).filter(c => doConj(c).length), fm = $('#xFmt').value, data = hojeISO(), comHist = $('#xHist').checked;   // F-100: aba Histórico só marcada (⚖️ D-164)
+  const grupos = cs.map(c => ({ c, campos: camposVis(c), lista: filtrar(c) }));
   msg.textContent = 'Gerando…';
   try {
     const novo = () => { const wb = new ExcelJS.Workbook(); wb.creator = 'Raio X do Relatório'; wb.title = 'Raio X do Relatório' + (ORG() ? ' · ' + ORG() : ''); wb.created = new Date(); return wb; };
     const grava = async (wb, nome) => baixar(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'RaioX_' + slug(nome) + '_' + data + '.xlsx');
     // ordem (9c.8): Capa, Como ler, Resumo/Análises de cada relatório, painéis, registros; a Capa é preenchida no fim
     const frente = (wb, gs) => { const S = capaCria(wb); comoLer(wb, gs); gs.forEach(g => xRelatorio(wb, g, gs.length > 1)); return { S, paineis: abasDoArquivo(wb, gs) }; };
-    if (fm === 'sep') { for (const g of grupos) { const wb = novo(), f = frente(wb, [g]); aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]); capa(wb, f.S, [g], f.paineis); await grava(wb, g.c); await new Promise(r => setTimeout(r, 300)); } }
+    if (fm === 'sep') { for (const g of grupos) { const wb = novo(), f = frente(wb, [g]); aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]); if (comHist) abaHistorico(wb, [g.c]); capa(wb, f.S, [g], f.paineis); await grava(wb, g.c); await new Promise(r => setTimeout(r, 300)); } }
     else {
       const nome = grupos.length === 1 ? grupos[0].c : 'Tudo', wb = novo(), f = frente(wb, grupos);
       if (fm === 'tudo') { const u = []; grupos.forEach(g => g.campos.forEach(k => { if (!u.some(x => x.n === k.n)) u.push({ n: k.n, t: k.t === 'codigo' ? 'texto' : k.t }); })); aba(wb, 'Tudo', u, grupos.flatMap(g => g.lista.map(r => ({ r: { codigo: r.codigo, v: Object.assign({ [camposDe(g.c, 'codigo')[0].n]: r.codigo }, r.v) }, c: g.c }))), true, grupos); }
       else grupos.forEach(g => aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]));
+      if (comHist) abaHistorico(wb, cs);
       capa(wb, f.S, grupos, f.paineis); await grava(wb, nome);
     }
     msg.textContent = 'Excel gerado.';
@@ -2420,7 +2671,7 @@ const tiraH3 = card => { const h = card.querySelector('h3'); if (h) h.remove(); 
 
 // todas as partes que o relatório tem hoje (ordem padrão da 9c.3); cada uma: { id, tit, frase, desenha(ctx) }
 function relDefs(c, L) {
-  const ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao'), ns = camposDe(c, 'numero'), gs = (conjs[c].campos || []).filter(k => k.t === 'categoria'), cd = campoData(c), sit = ss[0] && ss[0].n;
+  const ds = camposDe(c, 'data'), ss = camposDe(c, 'situacao'), ns = camposDe(c, 'numero'), gs = camposVis(c).filter(k => k.t === 'categoria'), cd = campoData(c), sit = ss[0] && ss[0].n;
   const h0 = new Date(), hoje0 = new Date(h0.getFullYear(), h0.getMonth(), h0.getDate()).getTime(), agora = Date.now(), abre = (t, l) => abrirJanela(t, l, c);
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
@@ -2542,7 +2793,7 @@ function relDefs(c, L) {
   } });
   defs.push({ id: 'reg', tit: 'Registros', frase: 'A lista dos registros considerados.', desenha: () => {
     const vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-    return [el('div', { class: 'tw' }, tabela(conjs[c].campos, vis.slice(0, 100))), el('p', { class: 'muted', text: L.length > 100 ? 'Mostrando 100 de ' + fmtI(L.length) + ' registros. No Excel vão todos.' : 'Mostrando os ' + fmtI(L.length) + ' registros.' })];
+    return [el('div', { class: 'tw' }, tabela(camposVis(c), vis.slice(0, 100))), el('p', { class: 'muted', text: L.length > 100 ? 'Mostrando 100 de ' + fmtI(L.length) + ' registros. No Excel vão todos.' : 'Mostrando os ' + fmtI(L.length) + ' registros.' })];
   } });
   return defs;
 }
@@ -2554,7 +2805,7 @@ function relAchados(c, L) {
   if (tx && L.length > 1) pares = Core.repetidos(base, r => r.v[tx.n] || '', Core.lerSinonimos(cfg.sinonimos)).slice(0, 100);
   const parIx = []; { const vistos = new Set(); pares.forEach(p => [p[0], p[1]].forEach(i => { if (!vistos.has(i)) { vistos.add(i); parIx.push(i); } })); }
   const par = ds.length >= 2 ? parTempo(ds) : null;
-  const res = Core.achadosDe({ regs: L, campos: conjs[c].campos || [], cd, sit, aberto: r => emAberto(r, sit), hoje: hojeISO(), hojeMs, par, pares: pares.length, parIx, fmtN, fmtP });
+  const res = Core.achadosDe({ regs: L, campos: camposVis(c), cd, sit, aberto: r => emAberto(r, sit), hoje: hojeISO(), hojeMs, par, pares: pares.length, parIx, fmtN, fmtP });
   return res.map(a => { const ix = a.ix, base2 = a.regra === 'A9' ? base : L; return { regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, get codigos() { return ix.map(i => base2[i].codigo); }, get lista() { return ix.map(i => base2[i]); } }; });
 }
 window.__achados = nome => { const c = achaConj(nome); if (!c || !conjs[c]) return []; return JSON.parse(JSON.stringify(relAchados(c, filtrar(c)).map(a => ({ regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, codigos: a.codigos })))); };
@@ -2656,7 +2907,10 @@ async function editarFormato(k) {
   const rs = await telaColunas([{ arquivo: fm.conjunto, rows, hi0: 0, nome: fm.conjunto, m0: null }], fm), r = rs && rs[0];
   if (!r) return;
   fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
-  if (conjs[fm.conjunto]) { conjs[fm.conjunto].campos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })); salvaConjs(); }
+  // V2.16: a ordem guardada continua e as colunas tiradas voltam (Config → Editar é um dos caminhos de volta, ⚖️ D-180)
+  const cj = conjs[fm.conjunto];
+  if (cj) { const novos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })), pos = k => { const i = cj.campos.findIndex(y => y.n === k.n); return i < 0 ? 1e9 : i; };
+    cj.campos = novos.map((k, i) => [k, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(x => x[0]); salvaConjs(); ordemAuto(fm.conjunto); sincFmt(fm.conjunto); }
   renderConfig(); render(); toast('Formato atualizado.');
 }
 // Config → "O que o Raio X aprendeu": contagem, "Regras que aprendi" (frase, provisória/firme, acertos, Apagar). Frase e rótulos entram sempre como texto.
@@ -2686,34 +2940,40 @@ function iniciaConfig() {
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;
   $('#sinAdd').onclick = () => { const ap = $('#sinAp').value.trim(), sg = $('#sinSig').value; if (!ap || ap.length > 100 || !sg) { toast('Escreva o apelido e escolha o que ele significa.'); return; } const n = sinMap(); if (!(ap in n) && Object.keys(n).length >= 200) { toast('Limite de 200 sinônimos atingido. Remova algum antes.'); return; } n[ap] = sg; store.set('raiox_sin', n); $('#sinAp').value = ''; renderSin(); };
-  $('#bkBaixar').onclick = () => baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json');   // F-99: só o cliente ativo
+  $('#bkBaixar').onclick = async () => { if (cargaP && lendo) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } } baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json'); };   // F-99: só o cliente ativo
   $('#bkTodos').onclick = async () => {   // F-99 (V2.5): um arquivo com todos os clientes, cada um no formato do backup de um cliente
     try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); }
   };
   $('#bkArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (ocupado()) return;   // F-115 (M-12): nem abre o arquivo durante a leitura ou a restauração
     if (f.size > LIM.backup) { toast('Backup grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.backup) + '). Nada foi alterado.'); return; }
     let o = null; try { o = JSON.parse(await f.text()); } catch (x) { o = null; }
     if (o && o.app === 'raiox' && Array.isArray(o.clientes)) { await restaurarTodos(o); return; }
     const b = validarBackup(o);
     if (!b) { toast('Esse arquivo não é um backup do Raio X (ou está com a estrutura errada). Nada foi alterado.'); return; }
+    const alvo = CLI;
     const r = await perguntar('Restaurar backup', 'O backup tem ' + b.registros.length + ' registros. Vai para o cliente “' + CLI.nome + '” (os outros clientes não mudam). Somar aos dados atuais ou substituir tudo?', [{ t: 'Somar', v: 'somar', prim: true }, { t: 'Substituir', v: 'subst' }, { t: 'Cancelar', v: null }]);
     if (!r) return;
+    if (ocupado() || CLI !== alvo) { if (CLI !== alvo) toast('O cliente aberto mudou durante a pergunta. Nada foi alterado.'); return; }   // F-115 (M-12): a trava e o cliente valem também depois da pergunta
     await aplicarBackup(b, r);
   };
   $('#apagarAprendeu').onclick = async () => {
+    if (ocupado()) return; const alvo = CLI;   // F-115 (M-12)
     const r = await perguntar('Apagar o que aprendeu', 'Isso apaga o que o Raio X aprendeu com o uso do cliente “' + CLI.nome + '” e as regras que ele criou. Os registros e os outros clientes continuam. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
+    if (!r) return;
+    if (ocupado() || CLI !== alvo) { if (CLI !== alvo) toast('O cliente aberto mudou durante a pergunta. Nada foi alterado.'); return; }
+    try { await zeraMemoria(); renderAprendeu(); toast('Apaguei o que aprendi com este cliente.'); } catch (e) { renderAprendeu(); toast('Não consegui apagar o que aprendi. Tente de novo.'); }
   };
   // F-99: o campo Cliente da Config é o nome do cliente ativo; mudar aqui renomeia (a memória e os dados ficam, D-154)
-  $('#cfgCliente').addEventListener('input', () => { const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
+  $('#cfgCliente').addEventListener('input', () => { if (lendo || restaurando) return; const n = cliNome($('#cfgCliente').value); if (!cliErroNome(n, CLI)) { CLI.nome = n; cliSalvar(); cliRender(); } });
   $('#cfgCliente').addEventListener('change', () => { const i = $('#cfgCliente'), e = cliErroNome(cliNome(i.value), CLI); if (e) toast(e + ' O nome continua “' + CLI.nome + '”.'); i.value = CLI.nome; cfg.cliente = CLI.nome; salvaCfg(); topo(); });
   $('#apagarRecarregar').onclick = () => $('#apagarTudo').click();
   $('#apagarAparelho').onclick = cliApagarAparelho;
   $('#apagarTudo').onclick = async () => {
     if (lendo || restaurando) { toast('Espere terminar a leitura ou a restauração.'); return; }   // F-114 (M-11)
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
+    if (!r) return; await IDB.clear(); await IDB.histClear(); hist = []; if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
   };
 }
 // restaura um backup (já validado) no cliente ATIVO: 'somar' ou 'subst'; quieto = sem aviso no fim (backup de todos)
@@ -2724,18 +2984,19 @@ async function aplicarBackup(b, r, quieto) {
     Object.keys(b.conjs).forEach(k => { conjs[k] = b.conjs[k]; }); Object.keys(b.fmts).forEach(k => { fmts[k] = b.fmts[k]; }); Object.keys(b.acomp).forEach(k => { acomp[k] = b.acomp[k]; }); salvaAcomp(); let cheioR = false; { let tamR = JSON.stringify(relG).length; Object.keys(b.layout).forEach(k => { if (layouts[k]) return; if (Object.keys(layouts).length >= REL_MAX) { cheioR = true; return; } layouts[k] = b.layout[k]; }); salvaLay(); Object.keys(b.relatorio).forEach(k => { if (relG[k]) return; const t = JSON.stringify(b.relatorio[k]).length + k.length + 8; if (Object.keys(relG).length >= REL_MAX || tamR + t > REL_BYTES) { cheioR = true; return; } relG[k] = b.relatorio[k]; tamR += t; }); salvaRel(); }
     { let cheioM = false; Object.keys(b.meus).forEach(k => { const at = meus[k] || [], ch = at.map(x => JSON.stringify(x)); const l = at.slice(); b.meus[k].forEach(x => { const j = JSON.stringify(x); if (ch.indexOf(j) >= 0) return; if (l.length >= 50) { cheioM = true; return; } l.push(x); ch.push(j); }); meus[k] = l; }); if (cheioM) setTimeout(() => toast('Limite de 50 indicadores: alguns do backup ficaram de fora.'), 0); } salvaMeus(); { let cheioC = false; Object.keys(b.contas).forEach(k => { const at = (contas[k] || []).slice(), ks = new Set(at.map(x => Core.norm(x.nome))); b.contas[k].forEach(x => { const nk = Core.norm(x.nome); if (ks.has(nk)) return; if (at.length < 50) { at.push(x); ks.add(nk); } else cheioC = true; }); contas[k] = at; }); salvaContas(); if (cheioC) setTimeout(() => toast('Limite de 50 contas: algumas do backup ficaram de fora.'), 0); } { const sn = sinMap(); let cheio = false; Object.keys(b.sin).forEach(k => { if (k in sn || Object.keys(sn).length < 200) sn[k] = b.sin[k]; else cheio = true; }); store.set('raiox_sin', sn); if (cheio) setTimeout(() => toast('Limite de 200 sinônimos: alguns do backup ficaram de fora.'), 0); }
     const mud = []; b.registros.forEach(x => { const a = mapa.get(chave(x.conjunto, x.codigo)); if (!a) { regs.push(x); mapa.set(chave(x.conjunto, x.codigo), x); mud.push(x); } else { a.v = Core.juntar(a.v, x.v); mud.push(a); } });
-    await IDB.put(mud); salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); const msg = (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''); if (!quieto) toast('Backup restaurado.' + msg); return msg;
+    await IDB.put(mud); try { await histDoBackup(b.historico, r === 'subst'); } catch (e) { toast('Não consegui gravar o histórico do backup (sem espaço no aparelho?).'); }   // F-100
+    salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); const msg = (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''); if (!quieto) toast('Backup restaurado.' + msg); return msg;
 }
 function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; }
 
 /* ---------- V2 E5 (F-99): seletor "Cliente ▾", abas de cliente, novo, renomear, apagar, trocar e backups ---------- */
-const backupAtual = () => ({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs });
+const backupAtual = () => ({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs, historico: histBackup() });
 // backup (formato de um cliente) lido do aparelho; o ativo sai do que está em uso
 async function backupDoCliente(c) {
   if (c === CLI) return backupAtual();
   const g = (k, d) => store.get(k, d, c), cf = cfgLimpa(g('gos_cfg', {}), CFG0); cf.cliente = c.nome;
   let mem = null; try { const m = await IDB.memGet(c.mem); mem = (m && m.uso) || null; } catch (e) { mem = null; }
-  return { app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg: cf, fmts: copiaNula(g('raiox_fmt', {})), conjs: copiaNula(g('raiox_conj', {})), acomp: acompLimpa(g('raiox_acomp', {})) || {}, sin: sinLimpo(g('raiox_sin', {})) || {}, meus: meusLimpo(g('raiox_meus', {})) || {}, contas: contasLimpo(g('raiox_contas', {})) || {}, layout: layoutsLimpo(g('raiox_layout', {}), true) || {}, relatorio: relatoriosLimpo(g('raiox_relatorio', {}), true) || {}, memoria: mem, registros: await IDB.all(c) };
+  return { app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg: cf, fmts: copiaNula(g('raiox_fmt', {})), conjs: copiaNula(g('raiox_conj', {})), acomp: acompLimpa(g('raiox_acomp', {})) || {}, sin: sinLimpo(g('raiox_sin', {})) || {}, meus: meusLimpo(g('raiox_meus', {})) || {}, contas: contasLimpo(g('raiox_contas', {})) || {}, layout: layoutsLimpo(g('raiox_layout', {}), true) || {}, relatorio: relatoriosLimpo(g('raiox_relatorio', {}), true) || {}, memoria: mem, registros: await IDB.all(c), historico: (await IDB.histAll(c)).map(l => ({ quando: l.quando, arquivo: l.arquivo, conjunto: l.conjunto, linhas: l.linhas })) };
 }
 const cliPorNome = (n, menos) => CLIS.lista.find(x => x !== menos && cliIgual(x.nome, n));
 function cliErroNome(n, menos) {
@@ -2774,11 +3035,11 @@ function cliJanela(tit, txt, okTxt, val, conferir) {
   });
 }
 // tira do aparelho tudo o que é do cliente c (registros, chaves do localStorage, memória)
-async function cliLimpaDados(c) { await IDB.clear(c); if (cliLegado(c)) await IDB.oldClear(); await IDB.memDel(c.mem); CLI_LS.forEach(k => { try { localStorage.removeItem(cliK(k, c)); } catch (e) { /* segue */ } }); }
+async function cliLimpaDados(c) { await IDB.clear(c); await IDB.histClear(c); if (cliLegado(c)) await IDB.oldClear(); await IDB.memDel(c.mem); CLI_LS.forEach(k => { try { localStorage.removeItem(cliK(k, c)); } catch (e) { /* segue */ } }); }
 async function cliOcupado(id) {
   const c = { id };
   try { if (CLI_LS.some(k => localStorage.getItem(cliK(k, c)) !== null)) return true; } catch (e) { /* segue */ }
-  return (await IDB.all(c)).length > 0 || (await IDB.memKeys()).indexOf('\u0001' + id) >= 0;
+  return (await IDB.all(c)).length > 0 || (await IDB.histConta(c)) > 0 || (await IDB.memKeys()).indexOf('\u0001' + id) >= 0;
 }
 async function cliCria(nome) {
   if (CLIS.lista.length >= CLI_MAX) return null;
@@ -2817,7 +3078,7 @@ async function cliApagarAparelho() {
   if (!n) return;
   try {
     for (const c of CLIS.lista) await cliLimpaDados(c);
-    await IDB.run('regcli', 'readwrite', st => st.clear()); await IDB.run('registros', 'readwrite', st => st.clear()); await IDB.oldClear(); await IDB.run('memoria', 'readwrite', st => st.clear());
+    await IDB.run('regcli', 'readwrite', st => st.clear()); await IDB.run('registros', 'readwrite', st => st.clear()); await IDB.oldClear(); await IDB.run('memoria', 'readwrite', st => st.clear()); await IDB.run('hist', 'readwrite', st => st.clear());
     Object.keys(localStorage).filter(k => /^(gos_cfg|raiox_(fmt|conj|acomp|meus|sin|contas|layout|relatorio))(@c\d+)?$/.test(k)).forEach(k => localStorage.removeItem(k));
   } catch (e) { toast('Não consegui apagar tudo. Tente de novo.'); return; }
   CLIS = { v: 1, seq: 1, ativo: 'c1', lista: [{ id: 'c1', nome: CLI_PADRAO, cor: 0, mem: '' }] }; CLI = CLIS.lista[0]; cliSalvar();
@@ -2827,6 +3088,8 @@ async function cliApagarAparelho() {
 let cliFila = Promise.resolve();
 let restaurando = false;   // F-114 (M-11): true enquanto o "backup de todos" é restaurado (troca de cliente só por ele)
 let lendo = false;   // F-113 (M-10): true enquanto um arquivo é lido; seletor e abas de cliente ficam travados
+// F-115 (M-12, B-33): recusa com o aviso certo (leitura ou restauração) e diz que nada mudou
+const ocupado = () => { if (!lendo && !restaurando) return false; toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. Nada foi alterado.'); return true; };
 
 // devolve (promessa de) true se o cliente pedido ficou aberto, false se a troca foi recusada ou falhou (F-114, M-11); `interno` só para a restauração
 function cliTrocar(id, forca, interno) {
@@ -2851,13 +3114,15 @@ async function cliCarregar() {
   $('#pedCard').hidden = true; if (relAberto) abas('painel');
   try { regs = (await IDB.all()).map(r => Object.assign(r, { v: copiaNula(r.v) })); } catch (e) { toast('Não consegui abrir os dados guardados neste aparelho.'); }
   regs.forEach(r => mapa.set(chave(r.conjunto, r.codigo), r));
+  hist = []; try { hist = await IDB.histAll(); } catch (e) { toast('Não consegui abrir o histórico de alterações deste cliente.'); }   // F-100
+  Object.keys(conjs).forEach(ordemAuto);   // V2.16: dados de antes também ganham a ordem automática (a manual fica)
   await carregaMemoria();
   F.conjunto = Object.keys(conjs).find(c => doConj(c).length) || '';
   iniciaCfgCampos(); topo(); cliRender(); render(); renderConfig();
 }
 // backup de todos: cliente de mesmo nome recebe os dados somados; os outros são criados (⚖️ D-155)
 async function restaurarTodos(o) {
-  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11)
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + ' para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11); F-115 (B-33): o aviso certo
   const lista = [];
   for (const x of o.clientes.slice(0, CLI_MAX + 1)) { const b = x && validarBackup(x.backup), n = x && cliNome(x.nome).slice(0, CLI_NOME); if (!b) { toast('Esse backup de todos tem um cliente com a estrutura errada. Nada foi alterado.'); return; } lista.push({ nome: cliNomeOk(n) ? n : '', b }); }
   // F-113 (B-24): nome inválido ganha "Cliente N" que não é de nenhum cliente daqui nem de outro do backup
@@ -2866,19 +3131,23 @@ async function restaurarTodos(o) {
   const nr = lista.reduce((t, x) => t + x.b.registros.length, 0);
   const r = await perguntar('Restaurar backup de todos', 'O backup tem ' + lista.length + ' clientes e ' + nr + ' registros. Cliente com o mesmo nome de um que já existe aqui recebe os dados somados; os outros são criados. Continuar?', [{ t: 'Restaurar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
   if (!r) return;
-  if (lendo || restaurando) { toast('Espere terminar a leitura para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11): a trava vale também depois da pergunta
+  if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + ' para restaurar. Nada foi alterado.'); return; }   // F-114 (M-11): a trava vale também depois da pergunta
   restaurando = true; cliRender();
-  const volta = CLI.id; let avisos = '', fora = 0, parou = false;
+  const volta = CLI.id; let avisos = '', fora = 0, parou = '', voltou = false;
   try {
     for (const x of lista) {
       let c = cliPorNome(x.nome); if (!c) { try { c = await cliCria(x.nome); } catch (e) { c = null; } }
       if (!c) { fora++; continue; }
-      if (!(await cliTrocar(c.id, false, true)) || CLI !== c) { parou = true; break; }   // F-114 (M-11): só grava se o cliente certo ficou aberto
-      avisos += (await aplicarBackup(x.b, 'somar', true)) || '';
+      if (!(await cliTrocar(c.id, false, true)) || CLI !== c) { parou = 'não consegui abrir um dos clientes'; break; }   // F-114 (M-11): só grava se o cliente certo ficou aberto
+      try { avisos += (await aplicarBackup(x.b, 'somar', true)) || ''; } catch (e) { parou = 'deu erro ao gravar o cliente “' + x.nome + '” (sem espaço no aparelho?)'; break; }   // F-115 (B-32)
     }
-    await cliTrocar(volta, true, true);
-  } finally { restaurando = false; cliRender(); }
-  if (parou) { toast('A restauração parou: não consegui abrir um dos clientes. O que veio antes já foi gravado; o resto não.'); return; }
+  } finally {   // F-115 (B-32): volta ao cliente de antes mesmo com erro, e só depois solta a trava
+    try { voltou = await cliTrocar(volta, true, true); } catch (e) { voltou = false; }
+    restaurando = false; cliRender();
+  }
+  const semVolta = voltou && CLI.id === volta ? '' : ' Não consegui voltar ao cliente de antes: escolha-o nas abas.';
+  if (parou) { toast('A restauração parou: ' + parou + '. O que veio antes já foi gravado; o resto não.' + semVolta); return; }
+  if (semVolta) { toast('Backup de todos restaurado.' + semVolta); return; }
   toast('Backup de todos restaurado.' + (fora ? ' ' + fora + ' cliente(s) ficaram de fora (limite de ' + CLI_MAX + ').' : '') + (avisos ? ' Alguns itens ficaram de fora por limite.' : ''));
 }
 
@@ -2940,6 +3209,7 @@ iniciaRel();
 iniciaLay(); $('#btnAcomp').onclick = () => { if (F.conjunto) janelaAcomp(F.conjunto); };
 $('#fPed').onsubmit = e => { e.preventDefault(); const f = $('#pedTxt').value.trim(); if (f && F.conjunto) abrirPedido(f, F.conjunto); };
 $('#btnEntender').onclick = () => abrirPainel(F.conjunto);
+$('#btnHist').onclick = $('#btnHist0').onclick = abrirHistorico;   // ⚖️ D-167: o botão também aparece no cliente sem dados (mostra que não há alterações)
 $('#painelFechar').onclick = () => $('#dlgPainel').close();
 $('#versao').textContent = 'Versão ' + VERSAO;
 

@@ -38,3 +38,11 @@ Como: leitura do diff; cópia por `git archive 302e003` em `scratchpad/app114/`;
 
 ## Checklist 6.3
 Não há segredo no diff nem no HTML/JS. Não há servidor, rota, sessão, bucket nem porta: o app é estático, e o servidor do teste rodou só em 127.0.0.1. Não há log com conteúdo nem senha. Não há dublê nem IA paga. Os dados de teste são fictícios (`tests/dados`).
+
+## Correções (F-115)
+| Item | Correção | Teste de regressão (`tests/test_f115.py`, falhavam antes) |
+|---|---|---|
+| M-12 | `#bkArq` recusa logo no começo se `lendo`/`restaurando` (nem abre o arquivo) e confere de novo depois da pergunta, com `CLI === alvo`; o mesmo em "Apagar o que aprendeu". O campo Cliente da Config não renomeia durante leitura/restauração. Aviso: "Espere terminar a restauração/leitura. Nada foi alterado." ou "O cliente aberto mudou durante a pergunta. Nada foi alterado." | `test_M12_backup_de_um_cliente_durante_a_restauracao_de_todos_e_recusado` (roteiro do `ataque114b.py`: c1 continua com todas as `vendas`, nenhum `ZU`), `..._se_a_leitura_comecou_depois_da_pergunta`, `..._se_o_cliente_mudou_depois_da_pergunta`, `test_M12_apagar_o_que_aprendeu_recusado_durante_restauracao_e_depois_da_pergunta` |
+| B-32 | `aplicarBackup` em `try/catch` dentro do laço (erro = para, com "A restauração parou: deu erro ao gravar o cliente … O que veio antes já foi gravado; o resto não."); `cliTrocar(volta)` no `finally`, antes de soltar a trava, com o retorno conferido (se não voltar, o aviso diz) | `test_B32_erro_no_meio_da_restauracao_volta_ao_cliente_original_com_aviso` |
+| B-33 | O aviso de recusa do `restaurarTodos` diz "a restauração" ou "a leitura", conforme o caso | `test_B33_restaurar_todos_durante_outra_restauracao_fala_da_restauracao` |
+
