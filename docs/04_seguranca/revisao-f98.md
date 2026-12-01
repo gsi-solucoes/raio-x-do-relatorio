@@ -88,3 +88,14 @@ Estruturas novas indexadas por texto do arquivo: `Map`/`Set` (`cacheIds`, `idx`,
 - **Falha em uma tabela derruba as outras.** Em `carregar`, um `try` único em volta de `processarVarios`: se uma tabela lança erro no meio, as seguintes não são importadas e o resumo das anteriores some, embora estas já estejam no IndexedDB. É integridade, não segurança. Melhor um `try` por tabela.
 - **Arquivo que segue usa o cabeçalho do líder.** O arquivo que "segue" (mesma assinatura) recebe o `hi` do líder (`fm.hi`). Se o cabeçalho dele estiver em outra linha, as primeiras linhas de dados saem ou entram erradas. O mesmo já acontecia com o formato lembrado; vale um aviso.
 - **Olhos, D-142 (integridade).** Na ficha sintética de `ficha2.js` (`Situação: | ABERTO | Setor: | Elétrica` sem identificador por linha), o 2º par ("Setor") não virou coluna. Conferir com a prova da F-93 se é o esperado.
+
+## Correções (F-110)
+
+Branch `f110`, a partir da F-98 (c62a428). Testes novos em `tests/test_f110.py` (9 de M-9/B-19/ficha + 2 da nota da memória); antes das correções 8 falhavam (o 9º é guarda de que o título válido continua valendo). Decisões ⚖️ D-143 a D-146 no POP.
+
+- **M-9 (corrigido, D-143).** Cruzamento limitado a 5.001 pares; exemplos por coluna guardados (chave: identificador, cabeçalho, tipo, "Não pertence?") e com teto de 400 registros; datas do registro do outro arquivo lidas uma vez só (de 470 mil conversões ao abrir a tela de 30 colunas para cerca de 48 mil); miniatura de tabela só com ±10 colunas em volta da célula; teto do envio de 600 mil linhas e 200 MB somados, com aviso "ficou de fora". Testes contam chamadas de `Core.norm` e `Core.dataISO` e células desenhadas, sem relógio.
+- **B-19 (corrigido, D-144).** Título de trecho só se aparece igual em 80% dos registros; senão o 2º rótulo vira "Tipo (2)". Mesma regra no protótipo Python.
+- **Nota "2º par rótulo/valor" (corrigida, D-145).** Causa: valor repetido ("Elétrica") era tomado por rótulo e a linha ficava sem valor. Agora vale o que vem depois de um rótulo com ":". Teste com a ficha de O.S. (24 registros, 6 campos). Resíduo: ficha sem ":" com valores repetidos ainda falha (risco registrado).
+- **Nota da memória com vários arquivos (corrigida, D-146).** O filtro olha as células de valor de todos os arquivos do envio.
+- **Nota "falha em uma tabela derruba as outras" (corrigida, D-146).** `try` por tabela em `processarVarios`.
+- **Nota do cabeçalho do líder:** não feita (só aviso), registrada na D-146.

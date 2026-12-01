@@ -289,7 +289,7 @@ function telaColunas(entrada, edicao) {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
     const lideres = partes.filter(P => P.segue < 0), varios = partes.length > 1;
-    const abertas = {}, cacheIds = new Map();
+    const abertas = {}, cacheIds = new Map(), cacheEx = new Map(), cacheIso = new Map();
     let ajustes = [];
     partes.forEach(P => {
       P.S = { hi: P.hi0, modo: edicao ? 'col' : jeitoDeMontar(P.rows, P.hi0, P.m0), escolhendo: false, idSel: -1, sitSel: -1 };
@@ -319,7 +319,7 @@ function telaColunas(entrada, edicao) {
         P.S.sitSel = sit ? sit[1] : -1;
       }
       if (P.segue >= 0) { const L = partes[P.segue]; P.M.cols.forEach(c => { c.lider = L.M ? L.M.cols.find(x => !x.nova && x.orig === c.orig && (x.g || '') === (c.g || '')) || null : null; }); }
-      cacheIds.clear();
+      cacheIds.clear(); cacheEx.clear(); cacheIso.clear();
     };
     partes.filter(P => P.segue < 0).forEach(reinicia); partes.filter(P => P.segue >= 0).forEach(reinicia);
     // ---- o mesmo registro nos outros arquivos (pelo identificador) ----
@@ -345,7 +345,8 @@ function telaColunas(entrada, edicao) {
         if (!a) return;
         lideres.slice(0, a).forEach(Pj => {
           const mp = mapaIds(Pk, Pj); if (!mp) return;
-          const pares = []; for (let i = 0; i < Pj.M.total; i++) { const v = idDe(Pj, i); if (v && mp.idx.has(v)) pares.push([i, mp.idx.get(v)]); }
+          const pares = []; for (let i = 0; i < Pj.M.total && pares.length < AMOSTRA; i++) { const v = idDe(Pj, i);   // F-110 (M-9): no máximo AMOSTRA pares, não o arquivo inteiro
+            if (v && mp.idx.has(v)) pares.push([i, mp.idx.get(v)]); }
           const M = pares.length; if (M < 3) return;
           const colsJ = Pj.M.cols.filter(c => !c.vazia && !c.oculta && !c.nova && !semNomeDe(c.orig)).map(c => [c, pares.map(([i]) => Core.norm(cru(c, i)))]);
           Pk.M.cols.forEach(cb => {
@@ -386,10 +387,13 @@ function telaColunas(entrada, edicao) {
       const pc = contraCruz(c); c.pend = pc || contraProva(c.parte.M.cols, c, p); c.pendCruz = !!pc;
     };
     // ---- miniatura do registro inteiro (CA-330, CA-331, CA-334) ----
-    function trechoDe(Q, j) {   // linhas do registro j de Q, no desenho original: { linhas: [[texto]], col0, cab, l0 }
+    const JANELA_COLS = 10;   // F-110 (M-9): a miniatura de tabela mostra só as colunas em volta da célula perguntada (±10); a lupa ve o resto da janela
+    function trechoDe(Q, j, centro) {   // linhas do registro j de Q, no desenho original: { linhas: [[texto]], col0, cab, l0 }
       if (Q.S.modo === 'col' || edicao) {
         const row = (Q.M.corpo[j] || []).map(Core.t), nc = Math.max(row.length, Q.M.hdr.length);
-        return { linhas: [Array.from({ length: nc }, (_, x) => row[x] || '')], cab: Array.from({ length: nc }, (_, x) => Q.M.hdr[x] || ''), l0: -1, col0: 0 };
+        let a = 0, b = nc - 1;
+        if (nc > 2 * JANELA_COLS + 1) { const m = Math.max(JANELA_COLS, Math.min(nc - 1 - JANELA_COLS, centro == null || centro < 0 ? JANELA_COLS : centro)); a = m - JANELA_COLS; b = m + JANELA_COLS; }
+        return { linhas: [Array.from({ length: b - a + 1 }, (_, x) => row[a + x] || '')], cab: Array.from({ length: b - a + 1 }, (_, x) => Q.M.hdr[a + x] || ''), l0: -1, col0: a };
       }
       const lr = (Q.m0.linhas_do_registro || [])[j]; if (!lr) return { linhas: [], col0: 0, l0: 0 };
       let ls = Q.rows.slice(lr[0], Math.min(lr[1], lr[0] + 39) + 1).map(r => (r || []).map(Core.t));
@@ -405,8 +409,8 @@ function telaColunas(entrada, edicao) {
       (base._porReg.get(i) || []).forEach(x => { if (!c.nova || c.vals.has(Core.t(x[3]))) s.add((x[1] - 1) + ',' + (x[2] - 1)); });
       return s;
     }
-    function folhaDe(Q, j, marcar, verdeIso) {   // <table> do registro; marcar = Set de posições; verdeIso = data a pintar de verde
-      const tr = trechoDe(Q, j); let achou = 0;
+    function folhaDe(Q, j, marcar, verdeIso, centro) {   // <table> do registro; marcar = Set de posições; verdeIso = data a pintar de verde
+      const tr = trechoDe(Q, j, centro); let achou = 0;
       const tb = el('tbody', null, tr.linhas.map((r, li) => el('tr', null, r.map((x, y) => {
         const pos = (tr.l0 < 0 ? -1 : tr.l0 + li) + ',' + (tr.col0 + y), td = el('td');
         const igual = verdeIso && x && isoDe(x) === verdeIso;
@@ -418,16 +422,30 @@ function telaColunas(entrada, edicao) {
       return { t, achou };
     }
     const nomeRegistro = (P, i) => { const c = P.M.cols[P.S.idSel], v = idDe(P, i); return c && v && !semNomeDe(c.orig) ? tiraDp(c.orig) + ' ' + v : 'Registro ' + (i + 1); };
-    function exemplosDe(c) {   // V2.4: 3 por pergunta; primeiro os que desempatam (a data bate com uma só data do outro arquivo)
+    // F-110 (M-9): os exemplos de cada coluna ficam guardados e só se refazem quando muda o que eles usam (identificador de qualquer
+    // arquivo, cabeçalho, tipo, "Não pertence?"); antes eram refeitos a cada clique, varrendo até 3.000 registros por coluna de data
+    const EXAMINA = 400;
+    const chaveEx = c => partes.map(Q => Q.S.hi + '|' + Q.S.modo + '|' + Q.S.idSel + '|' + Q.M.total).join(';') + '#' + c.tipo + '#' + (c.nova ? [...c.vals].join('\u0001') : '') + '#' + (c.np ? c.np.marcados.size : 0);
+    function exemplosDe(c) {
+      const k = chaveEx(c), g = cacheEx.get(c);
+      if (g && g.k === k) return g.r;
+      const r = exemplosDe0(c); cacheEx.set(c, { k, r }); return r;
+    }
+    function isosDe(Q, j) {   // quantas vezes cada data (ISO) aparece no registro j de Q; uma vez por registro, para todas as colunas
+      const k = Q.k + ':' + j; let m = cacheIso.get(k);
+      if (!m) { m = new Map(); trechoDe(Q, j).linhas.forEach(r => r.forEach(x => { const d = x ? isoDe(x) : ''; if (d) m.set(d, (m.get(d) || 0) + 1); })); cacheIso.set(k, m); }
+      return m;
+    }
+    function exemplosDe0(c) {   // V2.4: 3 por pergunta; primeiro os que desempatam (a data bate com uma só data do outro arquivo)
       const P = c.parte, tot = P.M.total, outras = partes.filter(Q => Q !== P), ehData = c.tipo === 'Data';
       const A = [], B = [], R = [];
-      for (let i = 0; i < tot && i < 3000 && (A.length < 2 || B.length < 1 || R.length < 3); i++) {
+      for (let i = 0; i < tot && i < EXAMINA && (A.length < 2 || B.length < 1 || R.length < 3); i++) {
         const v = Core.t(c.val(i)); if (!v) continue;
         if (!outras.length) { R.push(i); if (R.length >= 3) break; continue; }
         let ausente = false, bate = false; const iso = ehData ? isoDe(v) : '';
         outras.forEach(Q => {
           const j = registroEm(Q, P, i); if (j < 0) { ausente = true; return; }
-          if (iso) { let n = 0; trechoDe(Q, j).linhas.forEach(r => r.forEach(x => { if (x && isoDe(x) === iso) n++; })); if (n === 1) bate = true; }
+          if (iso && isosDe(Q, j).get(iso) === 1) bate = true;
         });
         (bate ? A : ausente ? B : R).push(i);
       }
@@ -438,13 +456,16 @@ function telaColunas(entrada, edicao) {
     function miniatura(c, i) {
       const P = c.parte, v = Core.t(c.val(i)), iso = c.tipo === 'Data' ? isoDe(v) : '';
       const folha = el('div', { class: 'miniFolha', 'aria-label': 'Folha' }), vista = el('div', { class: 'miniVista' }, folha);
-      const meu = folhaDe(P, i, celulasDe(c, i), null), outrasPartes = [];
+      const meu = folhaDe(P, i, celulasDe(c, i), null, (c.de || c).j), outrasPartes = [];
       let verde = 0;
       partes.forEach(Q => {
         if (Q === P) return;
         const j = registroEm(Q, P, i);
         if (j < 0) { outrasPartes.push(el('div', { class: 'miniParte' }, el('p', { class: 'miniArq', text: Q.arquivo }), el('p', { class: 'miniFalta', text: 'Este registro não aparece em ' + Q.arquivo + '.' }))); return; }
-        const o = folhaDe(Q, j, null, iso); verde += o.achou;
+        let centroQ = -1;   // outro arquivo: em volta da coluna que tem a data igual; senão, em volta da coluna do identificador
+        if (iso && Q.S.modo === 'col') centroQ = (Q.M.corpo[j] || []).findIndex(x => x && isoDe(x) === iso);
+        if (centroQ < 0) { const mp = mapaIds(Q, P); centroQ = mp && mp.col ? mp.col.j : -1; }
+        const o = folhaDe(Q, j, null, iso, centroQ); verde += o.achou;
         outrasPartes.push(el('div', { class: 'miniParte' }, el('p', { class: 'miniArq', text: Q.arquivo }), o.t));
       });
       if (verde) meu.t.querySelectorAll('mark').forEach(m => { if (isoDe(m.textContent) === iso) m.className = 'igual'; });
@@ -653,10 +674,12 @@ function telaColunas(entrada, edicao) {
             Cp.forEach((c, i) => { if (c.nova && pos(c.de) >= 0) ext.push({ n: nomes[i], t: c.tirada ? 'ignorar' : (TIPO_INT[c.tipo] || 'texto'), de: pos(c.de), vals: c.vals }); });
             Cp.forEach(c => { if (c.junta && pos(c) >= 0) c.junta.forEach(([o, s]) => { if (pos(o) >= 0) ext.push({ de: pos(o), vals: s, para: pos(c) }); }); });
             Cp.forEach(c => { if (c.fora && pos(c) >= 0 && !Cp.some(x => x.nova && x.de === c) && !Cp.some(x => x.junta && x.junta.some(([o]) => o === c))) ext.push({ de: pos(c), vals: c.fora, para: -1 }); });
+            // F-110 (nota da F-98): na tela única o "arquivo do momento" são todos os do envio; célula de VALOR dos outros arquivos também veta a palavra
+            const celulasDosOutros = P => partes.filter(Q => Q !== P && !edicao).reduce((a, Q) => a.concat(Q.S.modo === 'formula' ? valoresDosRegistros(Q.m0) : Q.rows.filter((r, i) => i !== Q.hi0 && i !== Q.S.hi)), []);
             const nomeF = (Core.t(P.nomeRel.value) || 'Relatório').slice(0, 200);
             // B-17: a memória só aprende depois que a importação for aceita (quem chama roda `ensina`). B-16: cabeçalho escolhido à mão não ensina.
             // Jeito ficha: as "palavras de célula" são só as células de VALOR do arquivo inteiro (registros da fórmula), nunca os rótulos (D-134).
-            const ensina = S.hi === P.hi0 || modoF ? mFull => aprenderDaTela(Cp, P.arquivo, modoF ? valoresDosRegistros(mFull) : P.rows.filter((r, i) => i !== P.hi0 && i !== S.hi)) : null;
+            const ensina = S.hi === P.hi0 || modoF ? mFull => aprenderDaTela(Cp, P.arquivo, (modoF ? valoresDosRegistros(mFull) : P.rows.filter((r, i) => i !== P.hi0 && i !== S.hi)).concat(celulasDosOutros(P))) : null;
             return modoF ? { conjunto: nomeF, cols, modo: 'formula', ensina, ext } : { conjunto: nomeF, cols, hi: S.hi, branco: P.M.branco, ensina, ext };
           }));
         } }),
@@ -979,8 +1002,9 @@ async function concluir(p, ensina, ext) {
 async function processarVarios(tabs) {
   const res = [], novos = [];
   for (const t of tabs) {
-    const p = prepararTabela(t.arq, t.nome, t.rows); if (!p) continue;
-    if (p.fm) { const r = await concluir(p); if (r) res.push(r); } else novos.push(p);
+    let p; try { p = prepararTabela(t.arq, t.nome, t.rows); } catch (e) { toast('Não consegui ler ' + t.arq + '.'); continue; }   // F-110: uma tabela com erro não derruba as outras
+    if (!p) continue;
+    if (p.fm) { try { const r = await concluir(p); if (r) res.push(r); } catch (e) { toast('Não consegui importar ' + t.arq + '.'); } } else novos.push(p);
   }
   if (!novos.length) return res;
   novos.forEach((p, i) => { p.k = i; const j = novos.findIndex(q => q.sig === p.sig && q.sigF === p.sigF); p.segue = j < i ? j : -1; });   // mesmo formato: segue a primeira
@@ -992,7 +1016,7 @@ async function processarVarios(tabs) {
       p.fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
       fmts[r.modo === 'formula' || p.hi < 0 ? p.sigF : p.sig] = p.fm; store.set('raiox_fmt', fmts);
     } else if (lider.fm) p.fm = lider.fm; else continue;
-    const x = await concluir(p, p.segue < 0 ? r.ensina || null : null, r.ext); if (x) res.push(x);
+    try { const x = await concluir(p, p.segue < 0 ? r.ensina || null : null, r.ext); if (x) res.push(x); } catch (e) { toast('Não consegui importar ' + p.arquivo + '.'); }
   }
   return res;
 }
@@ -1009,17 +1033,30 @@ async function lerBuf(buf, arq, tabs, fila) {   // um arquivo (ou um de dentro d
   if (!ts.length) { toast('Não achei o cabeçalho em ' + arq + '.'); return; }
   for (const t of ts) tabs.push({ arq, nome: t.nome, rows: t.rows });
 }
+// F-110 (M-9): teto do envio inteiro. Todas as tabelas ficam na memória juntas (cerca de 6 MB de memória por MB de CSV) e a tela
+// de colunas cruza e desenha todas; a soma de linhas e de tamanho tem teto, com aviso claro (⚖️ D-143)
+const TETO_ENVIO_LINHAS = 600000, TETO_ENVIO_BYTES = 200 * 1048576;
+const envio = { bytes: 0 };
+const linhasDoEnvio = tabs => tabs.reduce((n, t) => n + t.rows.length, 0);
+function cabeNoEnvio(tabs, n0, arq) {   // depois de ler um arquivo: se a soma estourou, tira as tabelas dele e avisa
+  if (linhasDoEnvio(tabs) <= TETO_ENVIO_LINHAS) return true;
+  tabs.length = n0;
+  toast(arq + ' ficou de fora: o envio passaria de ' + TETO_ENVIO_LINHAS.toLocaleString('pt-BR') + ' linhas somadas. Envie este arquivo separado dos outros.');
+  return false;
+}
 async function lerArquivo(f, fila, tabs) {
   const e = extDe(f.name);
   if (!EXTS.includes(e)) { toast(f.name + ': formato não suportado.'); return; }
   if (f.size > LIM.csv) { toast(f.name + ': arquivo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.csv) + ').'); return; }
+  if (envio.bytes + f.size > TETO_ENVIO_BYTES) { toast(f.name + ' ficou de fora: o envio passaria de ' + mb(TETO_ENVIO_BYTES) + ' somados. Envie este arquivo separado dos outros.'); return; }
+  envio.bytes += f.size;
   const buf = await f.arrayBuffer();
-  if (e !== 'zip') { await lerBuf(buf, f.name, tabs, fila); return; }
+  if (e !== 'zip') { const n0 = tabs.length; await lerBuf(buf, f.name, tabs, fila); cabeNoEnvio(tabs, n0, f.name); return; }
   let L; try { L = await lerZip(buf, f.name); } catch (x) { toast(x === 'grande' ? f.name + ': zip grande demais.' : 'Não consegui ler ' + f.name + '.'); return; }
   for (const x of L) {
     if (x.ign) toast(x.p + ': formato não suportado (ignorado).');
     else if (x.grande) toast(x.p + ': arquivo grande demais (o limite é ' + mb(LIM.csv) + ').');
-    else await lerBuf(x.buf, x.p, tabs, fila);
+    else { const n0 = tabs.length; await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
   }
 }
 async function importar(fm, corpo, mf, ext) {
@@ -1066,12 +1103,12 @@ async function importar(fm, corpo, mf, ext) {
 }
 async function carregar(files) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
-  const tabs = [];
+  const tabs = []; envio.bytes = 0;
   for (const f of files) {
     try { await lerArquivo(f, fila, tabs); }
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
   }
-  try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }
+  try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }   // F-110: cada tabela tem o seu try dentro de processarVarios
   try { for (const r of await lerImagens(fila)) reg(r); } catch (e) { toast('Não consegui ler as imagens.'); }
   $('#status').textContent = msgs.join(' · ');
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
