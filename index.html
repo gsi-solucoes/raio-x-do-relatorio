@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ujYlIRk/4dDuhw1FF3QzTduBTCCNtsfgwrDEQPqeKl0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yxH4IFKRmBYvgP6kBRUPvWAdGcBaEA36rvq8uJHHftQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -1143,7 +1143,7 @@ var Core = (function () {
         else if (d.val.length) { d.gov = gov; poeChave(d, ['V', gov ? gov.ch : ['-'], d.val.length > 1]); }
       });
       // R8c (F-98, olhos): "rótulo + um número inteiro" que se repete 3 ou mais vezes, com números todos diferentes, é o
-      // identificador da ficha ("Ordem de Serviço | 301"), não linha de total (a não ser que o rótulo diga total/soma)
+      // identificador da ficha ("Pedido | 301"), não linha de total (a não ser que o rótulo diga total/soma)
       var porCk = new Map();
       info.forEach(function (d) {
         if (d.cand_total && d.rot.length && d.val.length === 1 && d.val[0][2] === 'numero' && !R_DEC.test(d.val[0][1])) {
@@ -1591,7 +1591,7 @@ var Core = (function () {
       var rg = registros(info, aa.ancora);
       if (!rg) { base.como = 'sem registros'; return base; }
       var blocos = rg.blocos, contexto = rg.contexto, recuo = rg.recuo;
-      // R14c (F-98): trecho interno. Linha só de título ("Ordem de Serviço Relacionadas") depois de rótulos com valor, dentro
+      // R14c (F-98): trecho interno. Linha só de título ("Itens relacionados") depois de rótulos com valor, dentro
       // do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
       blocos.forEach(function (bloco) {
         var vistos = new Set(), comVal = false, trecho = null;
@@ -2442,7 +2442,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria };
 })();
-const VERSAO = "6c6eaf11e3";
+const VERSAO = "c543437094";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);

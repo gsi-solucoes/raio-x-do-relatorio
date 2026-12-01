@@ -182,12 +182,30 @@ FICT = os.path.join(RAIZ, 'docs', 'pesquisa', 'descoberta-de-padroes', 'dados-fi
 SAIDA = os.path.join(RAIZ, 'tests', 'dados', 'v2')
 
 
+def cruzar(pasta, n=40, trocadas=5):
+    """F-98 (E4, V2.12/CA-331 a 333): cruzar_a.csv e cruzar_b.csv, os mesmos pedidos fictícios com nomes de coluna
+    diferentes; `trocadas` cidades diferentes em B (35 de 40 iguais = 87,5%). Em subpasta, para não entrar nas provas."""
+    os.makedirs(pasta, exist_ok=True)
+    cid = ["Recife", "Natal", "Maceió", "Aracaju"]
+    dt = lambda i: "%02d/%02d/2026" % (1 + i % 28, 1 + (i // 28) % 12)
+    a = [["Pedido", "Data do pedido", "Cliente", "Cidade", "Valor"]]
+    b = [["Nº do pedido", "Dt abertura", "Nome do cliente", "Município", "Total"]]
+    for i in range(n):
+        a.append([str(9000 + i), dt(i), "Cliente %02d" % i, cid[i % 4], "%d,50" % (100 + i)])
+        b.append([str(9000 + i), dt(i), "Cliente %02d" % i, "Cuiabá" if i < trocadas else cid[i % 4], "%d,50" % (100 + i)])
+    b = [b[0]] + b[1:][::-1]
+    for nome, ls in (("cruzar_a.csv", a), ("cruzar_b.csv", b)):
+        with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
+            f.write("\n".join(";".join(l) for l in ls) + "\n")
+
+
 def main():
     import glob, shutil
     sys.path.insert(0, PROTO)
     import formula as F
     os.makedirs(SAIDA, exist_ok=True)
     lote(SAIDA, 40, prova=True, semente=777)
+    cruzar(os.path.join(SAIDA, 'cruzar'))
     esperado = {}
     for a in sorted(glob.glob(os.path.join(FICT, '*', '*.csv'))):
         nome = os.path.basename(a)

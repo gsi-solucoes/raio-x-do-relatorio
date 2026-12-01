@@ -161,7 +161,7 @@ def analisar(linhas):
         else:
             d['chave'] = None
     # R8c (F-98, olhos): "rótulo + um número inteiro" que se repete 3 ou mais vezes, com números todos diferentes, é o
-    # identificador da ficha ("Ordem de Serviço | 301"), não linha de total (a não ser que o rótulo diga total/soma)
+    # identificador da ficha ("Pedido | 301"), não linha de total (a não ser que o rótulo diga total/soma)
     por_ck = defaultdict(list)
     for d in info:
         if d['cand_total'] and d['rot'] and len(d['val']) == 1 and tipo(d['val'][0][1]) == 'numero' and not re.search(r'\d[.,]\d', d['val'][0][1]):
@@ -339,7 +339,7 @@ def montar(linhas, caminho):
     ancora, k_id, como = achar_ancora(info)
     if k_id is not None: reancorar(info, ancora, k_id)
     blocos, contexto, recuo, notas = registros(info, ancora)
-    # R14c (F-98): trecho interno. Linha só de título ("Ordem de Serviço Relacionadas") depois de rótulos com valor, dentro
+    # R14c (F-98): trecho interno. Linha só de título ("Itens relacionados") depois de rótulos com valor, dentro
     # do mesmo registro: rótulo que REPETE depois dela (o 2º "Tipo") leva o título do trecho no nome, em vez de "(2)"
     for bloco in blocos:
         vistos, com_val, trecho = set(), False, None

@@ -275,8 +275,8 @@ def test_f80_editar_formato_pela_config(page):
     page.get_by_role("button", name="Editar", exact=True).first.click()
     d = page.locator("#dlgCol")
     d.wait_for(state="visible")
-    assert d.get_by_label("Nome da coluna 1", exact=True).is_visible()
-    d.get_by_label("Aparece? da coluna 5", exact=True).select_option(label="Não")
+    # F-98 (E4, D-137): Editar abre a tela nova (a grade antiga saiu); "Aparece? = Não" virou o × no título da coluna
+    d.locator('[aria-label="Planilha montada"] th', has_text="Vendedor").first.get_by_role("button", name="Tirar Vendedor").click()
     d.get_by_role("button", name="Confirmar", exact=True).click()
     page.wait_for_timeout(500)
     assert '"n":"Vendedor","t":"ignorar"' in page.evaluate("localStorage.getItem('raiox_fmt')")
