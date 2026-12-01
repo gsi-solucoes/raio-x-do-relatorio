@@ -1163,13 +1163,14 @@ async function importar(fm, corpo, mf, ext) {
   return { c, lidos: noArq.size, novos, alt };
 }
 let alvoLeitura = null;   // F-114 (B-31): cliente dono da leitura em andamento
-let cargaP = null;   // F-100: carga em curso; o backup espera ela terminar para levar registros e histórico juntos
+let cargaP = null, cargaFim = () => {};   // F-100: gravação da carga em curso; o backup espera ela terminar para levar registros e histórico juntos
 const descartou = () => toast('Você trocou de cliente durante a leitura. O arquivo foi descartado e nada foi gravado.');
 async function carregar(files) {
   // F-113 (M-10): o arquivo é do cliente aberto AGORA; seletor e abas travam até acabar e, se mesmo assim o cliente mudar, nada é gravado
   const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
   lendo = true; alvoLeitura = alvo; cliRender();
-  try { await (cargaP = carregarLer(files, alvo, mudou)); } finally { lendo = false; alvoLeitura = null; cliRender(); }
+  cargaP = new Promise(ok => { cargaFim = ok; });
+  try { await carregarLer(files, alvo, mudou); } finally { cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
 }
 async function carregarLer(files, alvo, mudou) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
@@ -1185,7 +1186,7 @@ async function carregarLer(files, alvo, mudou) {
   if (mudou()) return descartou();
   $('#status').textContent = msgs.concat(histAvisos).join(' · ');   // F-100: o aviso do limite do histórico (D-104) fica escrito
   if (!F.conjunto || !conjs[F.conjunto]) F.conjunto = Object.keys(conjs)[0] || '';
-  mostrar = 50; render(); renderConfig();
+  mostrar = 50; render(); renderConfig(); cargaFim();   // F-100: gravado; a janela D-09 abaixo não segura o backup
   // D-09: conjunto ainda sem escolha salva abre a janela "O que você quer acompanhar?" sozinha
   for (const c of tocados) { if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c); } }
 }
@@ -1272,7 +1273,8 @@ const histTabela = (cols, linhas) => el('table', null, el('thead', null, el('tr'
 // janela flutuante simples (mesmo jeito das janelas de registros)
 function janelaSimples(titulo) {
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' });
-  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (70 + (nJan % 8) * 28) + 'px'; nJan++;
+  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; const nav = document.querySelector('nav.tabs'), y0 = Math.max(70, nav ? nav.getBoundingClientRect().bottom + 8 : 0);   // abre abaixo das abas: cliente e Painel/Config continuam ao alcance
+  j.style.top = Math.min(y0 + (nJan % 8) * 28, Math.max(70, window.innerHeight - 200)) + 'px'; nJan++;
   j.append(el('header', null, el('b', { text: titulo }), el('button', { type: 'button', 'aria-label': 'Fechar', text: '×', onclick: () => j.remove() })), corpo);
   j.addEventListener('pointerdown', () => { j.style.zIndex = 20 + (++abrirJanela.z || (abrirJanela.z = 1)); });
   document.body.append(j); return { j, corpo };
@@ -2826,7 +2828,7 @@ function iniciaConfig() {
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;
   $('#sinAdd').onclick = () => { const ap = $('#sinAp').value.trim(), sg = $('#sinSig').value; if (!ap || ap.length > 100 || !sg) { toast('Escreva o apelido e escolha o que ele significa.'); return; } const n = sinMap(); if (!(ap in n) && Object.keys(n).length >= 200) { toast('Limite de 200 sinônimos atingido. Remova algum antes.'); return; } n[ap] = sg; store.set('raiox_sin', n); $('#sinAp').value = ''; renderSin(); };
-  $('#bkBaixar').onclick = async () => { if (lendo && cargaP) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } } baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json'); };   // F-99: só o cliente ativo
+  $('#bkBaixar').onclick = async () => { if (cargaP && lendo) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } } baixar(new Blob([JSON.stringify(backupAtual())], { type: 'application/json' }), 'historico_RaioX_' + hojeISO() + '.json'); };   // F-99: só o cliente ativo
   $('#bkTodos').onclick = async () => {   // F-99 (V2.5): um arquivo com todos os clientes, cada um no formato do backup de um cliente
     try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); }
   };
