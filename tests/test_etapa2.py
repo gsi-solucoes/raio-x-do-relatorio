@@ -237,11 +237,12 @@ def test_CA23_recarregar_mantem_blocos_e_marcas(page):
 
 # ---------- CA-24 ----------
 def tipos_da_tela(page):
-    """Le {nome da coluna: (select do Tipo, texto escolhido)} da tela 'Esta coluna é o quê?' (prévia, F-80)."""
+    """Le {nome da coluna: texto do item} das listas da tela de colunas.
+    F-97 (V2 E3): a grade Aparece?/Nome/Tipo da F-80 foi substituida pela tela nova (especificacao-v2, V2.4)."""
     res = {}
-    for i, inp in enumerate(page.locator("input[aria-label^='Nome da coluna']:visible").all(), start=1):
-        sel = page.get_by_label(f"Tipo da coluna {i}", exact=True)
-        res[inp.input_value()] = (sel, sel.evaluate("e=>e.options[e.selectedIndex].text").strip())
+    for rot in ("Já identifiquei sozinho", "Preciso da sua ajuda"):
+        for t in page.locator(f'[aria-label="{rot}"]').first.get_by_role("listitem").all_inner_texts():
+            res[t.split("\n")[0].split(" = ")[0].strip()] = t
     return res
 
 
@@ -249,10 +250,10 @@ def test_CA24_grupo_sugerido_e_trocar_para_situacao(page):
     enviar(page, "vendas.csv")
     assert page.get_by_text("Esta coluna é o quê?").first.is_visible()
     tipos = tipos_da_tela(page)
-    # <= 30 distintos e >= 50% de repeticao -> Grupo (antes Categoria)
+    # F-97: os tipos vem do cerebro (8 tipos da V2.1); "Grupo" agora se chama Categoria
     for campo in ["Cliente", "Região", "Vendedor"]:
-        assert tipos[campo][1] == "Grupo", (campo, tipos[campo][1])
-    assert tipos["Valor"][1] == "Número" and tipos["Data"][1] == "Data"
+        assert "Categoria" in tipos[campo], (campo, tipos[campo])
+    assert "Valor (R$)" in tipos["Valor"] and "Data" in tipos["Data"]
     # o andamento (Situação) e uma pergunta a parte, sugerida pelo nome da coluna
     assert page.get_by_label("Qual coluna mostra o andamento?").evaluate("e=>e.options[e.selectedIndex].text") == "Situação"
     assert page.get_by_label("Qual coluna identifica cada linha?").evaluate("e=>e.options[e.selectedIndex].text") == "Código"
