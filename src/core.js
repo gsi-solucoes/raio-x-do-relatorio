@@ -1933,7 +1933,7 @@ var Core = (function () {
     // B-6 (F-106): o uso recebido é limpo de rot:/viz: fora da lista permitida (modo da lista) antes de guardar de novo.
     // `proprios` (D-112, só a E2 usa, via aprender): aceita rótulo próprio do cliente, nunca palavra que aparece em célula do
     // arquivo; `passo` multiplica a força de cada pista (a correção da pessoa precisa valer já na 1ª vez; guardar público = 1).
-    function guardarUso(uso, conclusao, certo, pelaPessoa, mapa, proprios, passo) {
+    function guardarUso(uso, conclusao, certo, pelaPessoa, mapa, proprios, passo, vocabPronto) {   // vocabPronto (F-109, M-8): aprender calcula o vocabulário uma vez só
       var u = ehObj(uso) ? JSON.parse(JSON.stringify(uso)) : {}, lv = livro();
       if (!lv) return u;
       if (!proprios) {
@@ -1945,7 +1945,7 @@ var Core = (function () {
       if (!ehObj(conclusao) || (conclusao.parte !== 'tipo' && conclusao.parte !== 'data')) return u;
       var parte = conclusao.parte, conhecidos = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS;
       if (conhecidos.indexOf(certo) < 0 || conhecidos.indexOf(conclusao.conceito) < 0) return u;
-      var vocab = vocabularioGuardavel(mapa, proprios), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
+      var vocab = vocabPronto || vocabularioGuardavel(mapa, proprios), sinais = ehObj(conclusao.sinais) ? conclusao.sinais : {};
       var U = ehObj(u[parte]) ? u[parte] : (u[parte] = {});
       Object.keys(sinais).forEach(function (f) {
         var sv = sinais[f];
@@ -2107,7 +2107,7 @@ var Core = (function () {
         var conhecidos = conhecidosDe(r.parte), conc = cs.filter(function (c) { return c.parte === r.parte && c.grupo === r.grupo; })[0];
         if (!conc || conhecidos.indexOf(r.conceito) < 0) return;
         var pessoa = r.origem === 'pessoa', antes = typeof r.antes === 'string' && conhecidos.indexOf(r.antes) >= 0 ? r.antes : conc.conceito;
-        u = guardarUso(u, { parte: r.parte, conceito: antes, sinais: conc.sinais }, r.conceito, pessoa, mapaV, true, PASSO_USO);
+        u = guardarUso(u, { parte: r.parte, conceito: antes, sinais: conc.sinais }, r.conceito, pessoa, mapaV, true, PASSO_USO, vocab);
         u.respostas = (u.respostas || 0) + 1;
         if (pessoa) aprendeRegra(u, r.parte, conc.sinais, r, marca, vocab);
       });

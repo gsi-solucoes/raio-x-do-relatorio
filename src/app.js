@@ -151,7 +151,7 @@ const TIPOS4 = [['numero', 'Número'], ['data', 'Data'], ['categoria', 'Grupo'],
 function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
   return new Promise(ok => {
     const d = $('#dlgCol'), f = $('#fCol'); let hi = hi0, escolhendo = false, ini = null;
-    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: nome || arquivo.replace(/\.[^.]+$/, '') });
+    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: (nome || arquivo.replace(/\.[^.]+$/, '')).slice(0, 200) });
     const monta = () => {
       f.textContent = '';
       const nc = maxPor(rows.slice(0, 60), r => r.length, 1), hdr = Array.from({ length: nc }, (_, j) => hi >= 0 ? Core.t((rows[hi] || [])[j]) : '');
@@ -196,7 +196,7 @@ function perguntarColunas(arquivo, rows, hi0, nome, edicao) {
             if (is === ic) { erro.textContent = 'A coluna do andamento precisa ser diferente da que identifica cada linha.'; return; }
             const usados = {}, nomes = nomesAtuais(), cols = col.map((c, j) => { let n = nomes[j]; const b = n; let i = 2; while (usados[n.toLowerCase()]) n = b + ' ' + i++; usados[n.toLowerCase()] = 1;
               return { n, t: c.ap.value === 'nao' ? 'ignorar' : j === ic ? 'codigo' : j === is ? 'situacao' : c.tp.value }; });
-            d.close(); ok({ conjunto: Core.t(nomeRel.value) || 'Relatório', cols, hi, branco });
+            d.close(); ok({ conjunto: (Core.t(nomeRel.value) || 'Relatório').slice(0, 200), cols, hi, branco });
           } }),
           el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
     };
@@ -320,6 +320,7 @@ function respostasDaTela(cols) {
   return por;
 }
 // F-109 (B-15, B-16): `linhas` = o arquivo inteiro sem a linha do cabeçalho: palavra que aparece em qualquer célula nunca vai para a memória
+const valoresDosRegistros = m => (m && Array.isArray(m.tabela) ? m.tabela : []).map(rec => Object.values(rec || {}).reduce((a, x) => a.concat(x), []));   // só valores, sem rótulo
 async function aprenderDaTela(cols, arquivo, linhas) {
   const por = respostasDaTela(cols); if (!por.size) return;
   try { let u = Core.memoria.uso(); por.forEach((rs, mp) => { u = Core.cerebro.aprender(u, mp, rs, arquivo, linhas); }); await Core.memoria.salvar(u); }
@@ -330,7 +331,7 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
     const d = $('#dlgCol'), f = $('#fCol'), lv = Core.cerebro.livro() || {};
     const TIPOS_C = Object.keys(lv.tipos_de_campo || TIPO_INT), PAPEIS = Object.keys(lv.tipos_de_data || {});
     const S = { hi: hi0, modo: jeitoDeMontar(rows, hi0, m0), escolhendo: false, vazAberta: false, idSel: -1, sitSel: -1 };
-    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: nome || arquivo.replace(/\.[^.]+$/, '') });
+    const nomeRel = el('input', { type: 'text', id: 'colRel', maxlength: '200', value: (nome || arquivo.replace(/\.[^.]+$/, '')).slice(0, 200) });
     nomeRel.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };   // Enter não fecha a janela sem resposta
     let M;
     const reinicia = () => {
@@ -459,8 +460,11 @@ function telaColunas(arquivo, rows, hi0, nome, m0) {
               return S.modo === 'formula' ? { n, t, g: c.g || '' } : { n, t };
             });
             d.close();
-            if (S.hi === hi0 || S.modo === 'formula') await aprenderDaTela(C, arquivo, rows.filter((r, i) => i !== hi0 && i !== S.hi));   // B-16: cabeçalho escolhido à mão (linha de dados) não ensina a memória
-            ok(S.modo === 'formula' ? { conjunto: Core.t(nomeRel.value) || 'Relatório', cols: cols.filter(x => x.g), modo: 'formula' } : { conjunto: Core.t(nomeRel.value) || 'Relatório', cols, hi: S.hi, branco: M.branco });
+            // B-17: a memória só aprende depois que a importação for aceita (quem chama roda `ensina`). B-16: cabeçalho escolhido à mão não ensina.
+            // Jeito ficha: as "palavras de célula" são só as células de VALOR do arquivo inteiro (registros da fórmula), nunca os rótulos (D-134).
+            const modoF = S.modo === 'formula', nomeF = (Core.t(nomeRel.value) || 'Relatório').slice(0, 200);
+            const ensina = S.hi === hi0 || modoF ? mFull => aprenderDaTela(C, arquivo, modoF ? valoresDosRegistros(mFull) : rows.filter((r, i) => i !== hi0 && i !== S.hi)) : null;
+            ok(modoF ? { conjunto: nomeF, cols: cols.filter(x => x.g), modo: 'formula', ensina } : { conjunto: nomeF, cols, hi: S.hi, branco: M.branco, ensina });
           } }),
           el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
       d.scrollTop = topo;
@@ -748,7 +752,7 @@ const AMOSTRA = 5001;   // F-97: linhas que a tela de colunas manda à fórmula 
 const avisoGrande = (arq, n) => arq + ': arquivo grande demais para o jeito ficha (' + n.toLocaleString('pt-BR') + ' linhas; o limite é ' + TETO_LINHAS_FICHA.toLocaleString('pt-BR') + ').';
 async function processar(arq, nome, rows) {
   const hi = Core.acharCabecalho(rows), sig = hi >= 0 ? Core.assinatura(rows[hi].map(Core.t)) : '';
-  let fm = sig ? fmts[sig] : null, m = null;
+  let fm = sig ? fmts[sig] : null, m = null, ensina = null;
   if (!fm) {   // F-97 (E3): formato novo -> o cérebro olha o arquivo antes da tela de colunas
     try { m = Core.formula(rows.length > AMOSTRA ? rows.slice(0, AMOSTRA) : rows, arq); } catch (e) { m = null; }   // arquivo grande: a tela olha as primeiras linhas
     const gs = m && m.registros ? m.grupos.filter(g => !g.ctx && g.cel && g.cel.length) : [];
@@ -758,6 +762,7 @@ async function processar(arq, nome, rows) {
     if (!fm) {
       const r = await telaColunas(arq, rows, hi, nome, m); if (!r) return null;
       if (r.modo === 'formula' && rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length)); return null; }   // F-109 (M-7): antes de gravar o formato, para não repetir
+      ensina = r.ensina || null;
       fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
       fmts[r.modo === 'formula' || hi < 0 ? sigF : sig] = fm; store.set('raiox_fmt', fmts);
     }
@@ -770,11 +775,11 @@ async function processar(arq, nome, rows) {
       const tem = new Set(fm.cols.map(x => x.g)), novos = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length && !tem.has(g.nome)).length;
       if (novos) toast(novos + (novos === 1 ? ' campo só aparece' : ' campos só aparecem') + ' depois da linha ' + AMOSTRA + ' de ' + arq + ' e ficou de fora. Para incluir, toque em Esquecer no formato, em Configurações.');
     }
-    return await importar(fm, null, m);
+    const res = await importar(fm, null, m); if (res && ensina) await ensina(m); return res;
   }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
-  return await importar(fm, corpo);
+  const res = await importar(fm, corpo); if (res && ensina) await ensina(null); return res;
 }
 async function lerBuf(buf, arq, res, fila) {   // um arquivo (ou um de dentro do zip) -> uma ou mais tabelas, cada uma pelo caminho de sempre
   if (IMGS.includes(extDe(arq))) { fila.push({ nome: arq, buf }); return; }   // imagens do envio vão juntas para o OCR
