@@ -59,3 +59,11 @@ Nada bloqueia a liberação. O M-8 entra como pendência da fábrica.
 
 - **Funcional, não segurança: no jeito ficha o vocabulário da memória fica vazio.** Na ficha, os rótulos ("Situação", "Tipo") são células do próprio arquivo. Como `hi0 = -1`, `linhas` é o arquivo inteiro, e o filtro tira todos. Medido com 300 fichas: o vocabulário cai de `[situacao, aberto, tipo, eletrica, fechado, hidraulica, civil]` para `[]`. É o lado seguro, e de quebra tira valores como "aberto" e "eletrica" que antes passavam. O efeito colateral: arquivo em ficha deixa de ensinar pista `rot:`/`viz:`, e só as raízes do livro continuam. Vale registrar no POP (D-133) como decisão ⚖️, ou excluir do filtro só as células que a fórmula marcou como rótulo.
 - Se o próprio app achar o cabeçalho errado (uma linha de dados), essa linha fica fora do filtro e as palavras dela podem ir para a memória. É o comportamento anterior, limitado ao aparelho.
+
+## Correções (F-109, 2ª rodada)
+
+- Data: 01/12/2026. Cada achado com o teste escrito antes (`tests/test_f109.py`; 4 dos novos testes falhavam antes, 15 passam agora).
+- **M-8**: `aprender` calcula o vocabulário uma vez e o passa a `guardarUso` (parâmetro opcional `vocabPronto`). Teste conta as leituras das linhas por Proxy: 18.000 antes (8 respostas, 2.000 linhas), no máximo 2 por linha agora. Resultado do aprendizado igual.
+- **B-17**: a tela devolve `ensina`; `processar` só o chama depois de `importar` aceitar. Ficha recusada pelo teto deixa `respostas` em 0 (POP D-135).
+- **B-18**: nome inicial e nome confirmado cortados em 200 caracteres (POP D-136).
+- **Nota (ficha sem vocabulário)**: no jeito ficha as palavras de célula vêm só dos valores dos registros do arquivo inteiro (`m.tabela`); a ficha volta a ensinar rótulos e não guarda nome de pessoa nem valor (POP D-134; D-133 ajustada).
