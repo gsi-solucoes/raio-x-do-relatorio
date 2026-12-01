@@ -185,3 +185,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - M-11: restaurar o "backup de todos" é recusado durante uma leitura, e ler, trocar de cliente e apagar são recusados durante uma restauração (trava `restaurando`, solta no `finally`). B-31: `importar` confere o cliente antes de gravar. ⚖️ D-170 a D-172 no POP.
 - Testes: `tests/test_f114.py` 5/5 (4 falhavam antes); 32 verdes nos testes de clientes; suíte do Construtor 686 verdes (só os de tempo e de porta conhecidos).
 - Revisão `docs/04_seguranca/revisao-f114.md`: 0 Crítico/Alto; 1 Médio (M-12: backup de um cliente e "Apagar o que aprendeu" fora da trava) e 2 Baixos (B-32, B-33) → junto com a F-115.
+
+## V2 etapa E6: histórico de alterações (F-100, 01/12/2026) — publicada no `main`
+- Histórico por cliente no IndexedDB (loja `hist`, banco versão 5): a primeira carga é a base; depois, cada campo mudado vira uma linha e cada código novo "(registro novo)". Janela "Histórico de alterações" com filtros Campo e Período; "Exibir histórico" no registro; cartão no Painel com os registros mudados na última carga; aba "Histórico" no Excel com "Incluir histórico" (desmarcado por padrão); backup leva e restaura; os apagar limpam; limite de 200 mil linhas com aviso. ⚖️ D-163 a D-169 no POP.
+- Testes: `tests/test_v2_e6.py` 13/13 (CA-350, CA-351, D-104; o D-104 corrigido pelo coordenador para contar só o histórico do backup e esperar a 1ª leitura acabar). Suíte 702 verdes, 5 skip; falharam o `SEG2_B2` (tempo) e o D-104 antes da correção do teste.
+- Desempenho com 100.500 linhas: carga de 6,0 s para 5,6 a 6,6 s; abrir o histórico 0,14 s.
+- Revisão `docs/04_seguranca/revisao-f100.md`: 0 Crítico/Alto/Médio; 4 Baixos (B-34 a B-37) → F-117.
