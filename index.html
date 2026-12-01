@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RTo0GkHo5QCoKCARm1LAAVc89eoxXn9slYvxtKlGsBA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+HKoAIkRRMKe9OZ5Km6tGXuvbilEKOB95n80En3Gowo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2565,7 +2565,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
 })();
-const VERSAO = "2b0d3472dd";
+const VERSAO = "a4c945505f";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3844,7 +3844,7 @@ function histLimpo(a, conjsOk) {
     const l = a[i];
     if (!l || typeof l !== 'object' || typeof l.conjunto !== 'string' || !l.conjunto.trim() || !Array.isArray(l.linhas) || typeof l.quando !== 'string') return null;
     const ms = Date.parse(l.quando); if (!isFinite(ms)) return null;
-    const ls = [], fica = !conjsOk || !!conjsOk[l.conjunto];   // F-117 (B-35): relatório que o backup não tem não entra
+    const ls = [], fica = !conjsOk || !!conjsOk[l.conjunto.slice(0, HIST_TXT)];   // F-117 (B-35): relatório que o backup não tem não entra
     const ini = Math.max(0, l.linhas.length - Math.max(0, HIST_MAX - total));
     for (let j = 0; j < l.linhas.length; j++) {
       const x = l.linhas[j];
@@ -3990,6 +3990,7 @@ async function renomearCampo(c, de, para0) {
   if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. O nome não mudou.'); render(); return; }
   if (para.length > 200 || NOME_RUIM.test(para) || /["“”]/.test(para)) { toast('Esse nome não serve para coluna (sem aspas e sem caracteres invisíveis). O nome não mudou.'); render(); return; }
   if (cj.campos.some(x => x !== k && cliIgual(x.n, para))) { toast('Já existe a coluna “' + para + '” neste relatório. O nome não mudou.'); render(); return; }
+  if ((contas[c] || []).some(x => trocaNaFormula(x.formula, de, para).length > 300)) { toast('Com esse nome, uma conta personalizada passaria de 300 caracteres. O nome não mudou; encurte a conta ou o nome.'); render(); return; }   // F-121 (M-13)
   const troca = s => s === de ? para : s, mudou = [];
   k.n = para;
   Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
@@ -4453,7 +4454,8 @@ function contasLimpo(o) {
     const l = o[k]; if (!Array.isArray(l)) return null; const vis = new Set(), out = [];
     for (const x of l.slice(0, 50)) {
       if (!x || typeof x !== 'object' || typeof x.nome !== 'string' || typeof x.formula !== 'string') return null;
-      const n = x.nome.trim(); if (!n || n.length > 60 || NOME_RUIM.test(n) || !x.formula.trim() || x.formula.length > 300) return null;
+      const n = x.nome.trim(); if (!n || n.length > 60 || NOME_RUIM.test(n) || !x.formula.trim()) return null;
+      if (x.formula.length > 300) continue;   // F-121 (M-13): só a conta grande demais sai; o resto do backup continua valendo
       const nk = Core.norm(n); if (vis.has(nk)) continue; vis.add(nk); out.push({ nome: n, formula: x.formula });
     }
     r[k] = out;
@@ -5661,7 +5663,8 @@ function iniciaConfig() {
   $('#bkTodos').onclick = async () => {   // F-99 (V2.5): um arquivo com todos os clientes, cada um no formato do backup de um cliente
     if (restaurando) { toast('Espere terminar a restauração antes do backup.'); return; }   // F-117 (B-37)
     if (cargaP && lendo) { toast('Espere: terminando a leitura antes do backup.'); try { await cargaP; } catch (e) { /* segue */ } }
-    try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); }
+    if (montandoBk) return; montandoBk = true; lendo = true; cliRender();   // F-121 (B-39): a trava vale enquanto o arquivo é montado
+    try { const cs = []; for (const c of CLIS.lista) cs.push({ nome: c.nome, cor: c.cor, backup: await backupDoCliente(c) }); baixar(new Blob([JSON.stringify({ app: 'raiox', formato: 2, todos: true, criado: new Date().toISOString(), clientes: cs })], { type: 'application/json' }), 'backup_todos_RaioX_' + hojeISO() + '.json'); } catch (e) { toast('Não consegui montar o backup de todos os clientes.'); } finally { lendo = false; montandoBk = false; cliRender(); }
   };
   $('#bkArq').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -5806,6 +5809,7 @@ async function cliApagarAparelho() {
 // troca de cliente sem recarregar a página (S6); uma troca de cada vez
 let cliFila = Promise.resolve();
 let restaurando = false;   // F-114 (M-11): true enquanto o "backup de todos" é restaurado (troca de cliente só por ele)
+let montandoBk = false;
 let lendo = false;   // F-113 (M-10): true enquanto um arquivo é lido; seletor e abas de cliente ficam travados
 // F-115 (M-12, B-33): recusa com o aviso certo (leitura ou restauração) e diz que nada mudou
 const ocupado = () => { if (!lendo && !restaurando) return false; toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '. Nada foi alterado.'); return true; };

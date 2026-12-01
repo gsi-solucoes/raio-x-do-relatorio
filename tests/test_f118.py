@@ -51,3 +51,32 @@ def test_F122_editar_formato_confere_a_trava_depois_da_tela(page):
         const orig = telaColunas; telaColunas = async () => { lendo = true; return [{ cols: fmts[k].cols.map(x => ({ t: 'ignorar' })) }]; };
         await editarFormato(k); telaColunas = orig; lendo = false; return { antes, dep: JSON.stringify(fmts[k].cols.map(x => x.t)) }; }""")
     assert r["antes"] == r["dep"], r
+
+
+# ---------- F-121 (pendências da F-117) ----------
+def test_M13_renomear_recusa_conta_acima_de_300(page):
+    enviar(page, "vendas.csv"); mapear_se_preciso(page); page.wait_for_timeout(500)
+    r = page.evaluate("""async () => { const c = Object.keys(conjs)[0]; const k = conjs[c].campos.find(x => x.t === 'numero').n;
+        contas[c] = [{ nome: 'Conta', formula: 'soma(' + k + ') + ' + 'soma(' + k + ') + '.repeat(9) + 'soma(' + k + ')' }];
+        const ok = contas[c][0].formula.length <= 300; await renomearCampo(c, k, 'N'.repeat(150));
+        return { ok, nome: conjs[c].campos.some(x => x.n === k) }; }""")
+    assert r["ok"] and r["nome"], r
+
+
+def test_M13_backup_com_conta_grande_so_perde_essa_conta(page):
+    r = page.evaluate("""() => { const x = contasLimpo({ c1: [{ nome: 'Boa', formula: 'soma(A)' }, { nome: 'Grande', formula: 'x'.repeat(301) }] }); return x && x.c1.map(y => y.nome); }""")
+    assert r == ["Boa"], r
+
+
+def test_B38_relatorio_com_nome_maior_que_300_nao_entra(page):
+    enviar(page, "vendas.csv"); mapear_se_preciso(page); page.wait_for_timeout(500)
+    r = page.evaluate("""() => { const nome = 'R'.repeat(400); const b = JSON.parse(JSON.stringify(backupAtual())); const c = Object.keys(b.conjs)[0]; b.conjs[nome] = b.conjs[c];
+        b.historico = [{ quando: '2026-01-01T10:00:00Z', arquivo: 'a', conjunto: nome, linhas: [['1', 'Campo', 'a', 'b']] }]; const x = validarBackup(b); return x ? x.historico.length : -1; }""")
+    assert r == 0, r
+
+
+def test_B39_backup_de_todos_segura_a_trava_enquanto_monta(page):
+    enviar(page, "vendas.csv"); mapear_se_preciso(page); page.wait_for_timeout(500)
+    r = page.evaluate("""async () => { const orig = baixar, o2 = backupDoCliente; let durante = null; baixar = () => {};
+        backupDoCliente = async c => { durante = lendo; return o2(c); }; await $('#bkTodos').onclick(); baixar = orig; backupDoCliente = o2; return { durante, depois: lendo }; }""")
+    assert r == {"durante": True, "depois": False}, r
