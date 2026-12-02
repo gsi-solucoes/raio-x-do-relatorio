@@ -465,6 +465,69 @@ partes (age → lembra → pensa → entrega → guarda) sobre o **registro inte
   contagem certas, ±0,05 h) e "Tempo médio de atendimento"; datas neutras "Data 1/2/3" na ordem trocada dão os mesmos
   nomes pela ordem.
 
+### V2.18c (F-126, 02/12/2026): linhas do registro e cabeçalho × valor (2ª volta corrigindo a 1ª)
+Detalha o item 6 da V2.18. Hoje, numa ficha (cabeçalho da O.S. + linhas de serviço), os valores de cada linha de serviço
+chegam juntos numa célula ("ANA; BRUNO", "01/09/2026 09:00; 01/09/2026 13:00"), então a data de cada colaborador não
+vira data e não há conta de tempo por colaborador. E a 1ª volta às vezes troca cabeçalho por valor (numa ficha com
+título "ORDEM DE SERVIÇO" em cima, os rótulos "O.S.", "Abertura", "Cliente", "Situação" viram **valores** de colunas
+"ORDEM DE SERVIÇO · 1..4").
+10. **Linhas do registro (o modelo).** Na ficha (jeito "formula", V2.4), cada valor que a fórmula lê guarda a linha do
+    arquivo de onde veio. A 2ª volta separa as colunas do registro em dois tipos:
+    a) **coluna do cabeçalho**: um valor por registro (O.S., Abertura, Cliente, Situação);
+    b) **coluna da linha**: em pelo menos 2 registros traz 2 ou mais valores, cada um numa linha diferente do arquivo
+       (Colaborador, Início, Fim).
+    Colunas da linha que aparecem nas mesmas linhas do arquivo formam **uma tabela de linhas** (Colaborador + Início +
+    Fim); duas tabelas que nunca dividem linha do arquivo ficam separadas (ex.: serviços e materiais). Cada linha da
+    tabela é **uma linha do registro**: os valores ficam **alinhados pela linha do arquivo** (linha sem "Fim" fica com Fim
+    vazio; nada escorrega para a linha de baixo). A ordem das linhas é a ordem da ficha.
+11. **Gravação das linhas (sem mudar o registro).** Ao confirmar a ficha, além do conjunto dos registros (que continua
+    como hoje, com "a; b" para leitura), o Raio X grava o conjunto **"<conjunto> · linhas"**: uma linha do registro por
+    registro guardado, com código **"<código do registro> · <n>"** (n = posição da linha na ficha), a coluna
+    **"Registro"** (código do registro, tipo Código) e as colunas da linha com o tipo que a tela de colunas deu (data
+    vira data, com o par Data + Hora da V2.18 item 1). Carregar o mesmo arquivo de novo não duplica (mesmo código).
+12. **Datas da linha = trabalho.** Na tabela de linhas, as datas são o **trabalho de cada um**: com uma data só, ela é a
+    "Data do trabalho"; com duas ou mais, a que vem antes (ordem, ⚖️ D-200; o rótulo ajuda) é o **Início do trabalho** e
+    a que vem depois é o **Fim do trabalho**. O intervalo entre elas é **"Tempo trabalhado"** e a coluna de pessoa da
+    linha (a categoria da tabela de linhas, ex.: Colaborador) dá **"Tempo trabalhado por <Colaborador>"**. "Por que esse
+    nome" diz que são datas da linha de serviço (o trabalho de cada um), não do registro.
+13. **Cabeçalho × valor.** A 2ª volta confere o todo e corrige a 1ª: uma coluna que traz **sempre o mesmo texto** com
+    cara de rótulo (em 90% ou mais dos registros), na **linha do arquivo logo acima** e na **mesma posição** de outra
+    coluna do registro (também em 90% ou mais), é o **nome** dessa outra coluna, não valor: a outra coluna passa a se
+    chamar por esse texto ("ORDEM DE SERVIÇO · 1" → "O.S.") e a coluna do rótulo some. O contrário também vale: um texto
+    que é nome de coluna numa ficha e aparece como valor de uma coluna da linha em 2 ou mais registros é valor (ex.:
+    "ALESSANDRO" é valor de "Colaborador"). Cada correção aparece na tela de colunas com "Corrigi sozinho" e o porquê;
+    a pessoa pode desfazer, e a resposta vira aprendizado (V2.2).
+- ⚖️ D-208 (macro, F-126): na macro Excel, Data ou Valor que não é data/número e começa por "=", "+", "-" ou "@" (cara
+  de fórmula) fica **vazio** no registro (antes virava data 0 / hora 00:00 ou fórmula na aba Dados); outro texto
+  inválido continua como texto.
+- ⚖️ D-209 coluna da linha: 2 ou mais valores em linhas diferentes do arquivo em pelo menos 2 registros (ou em todos, se
+  a ficha tem só 1 registro com linhas); colunas de contexto (título de bloco) não entram.
+- ⚖️ D-210 o registro continua com "a; b" nas colunas da linha (nada muda para quem já usa); as linhas vão para o
+  conjunto "· linhas", ligado pelo código. Linha identificada pela posição na ficha: se a ficha mudar a ordem das linhas
+  numa nova carga, a linha de mesma posição é atualizada (não somada).
+- ⚖️ D-211 cabeçalho × valor: o mesmo texto em 90% das vezes em que a coluna aparece, e 90% dessas vezes na linha do
+  arquivo logo acima e na mesma coluna de um valor da outra (pela linha do arquivo, não pelo registro: o rótulo da
+  ficha seguinte pode cair no registro de cima); o texto nunca aparece como valor da outra coluna; a coluna
+  corrigida fica com "Corrigi sozinho" (certeza 85%); abaixo de 90% não corrige e só pergunta se passar de 60%.
+- ⚖️ D-212 trabalho: papéis da linha só por ordem e rótulo (sem andamento); a coluna de pessoa é a 1ª coluna de texto
+  da tabela de linhas que repete valores (categoria).
+- CA-406 (núcleo, modelo): `Core.linhasDoRegistro(mapa)` com a ficha de alunos (`tests/dados/v2/2_ficha_alunos.csv`)
+  → cabeçalho [Matrícula, Nome, Turma, Nascimento] e uma tabela de linhas [Ocorrência, Data]; a matrícula 20260 tem 3
+  linhas alinhadas (ESQUECEU MATERIAL 08/11/2026, ESQUECEU MATERIAL 17/11/2026, FALTA JUSTIFICADA 18/11/2026); a
+  20261 tem 0 linhas.
+- CA-407 (núcleo, alinhamento e trabalho): ficha fictícia de O.S. com título, cabeçalho e linhas "Colaborador | Início
+  | Fim" (uma linha sem Fim) → a linha sem Fim fica com Fim vazio e as outras linhas do mesmo registro não mudam; a
+  tabela de linhas diz Início do trabalho = "Início", Fim do trabalho = "Fim", intervalo "Tempo trabalhado", pessoa =
+  "Colaborador".
+- CA-408 (núcleo, cabeçalho × valor): na mesma ficha, as colunas "ORDEM DE SERVIÇO · 1..4" passam a "O.S.",
+  "Abertura", "Cliente", "Situação"; as colunas que só traziam esses rótulos somem; a correção traz o porquê.
+- CA-409 (tela e gravação): carregar a ficha de O.S. e confirmar → a tela de colunas mostra "O.S.", "Abertura",
+  "Cliente", "Situação" com "Corrigi sozinho"; os conjuntos "<conjunto>" e "<conjunto> · linhas" existem; o "· linhas"
+  tem uma linha por colaborador com "Registro", Início e Fim como data (e Hora); carregar de novo não duplica.
+- CA-410 (painel do trabalho): no conjunto "· linhas" o painel mostra "Tempo trabalhado" e "Tempo trabalhado por
+  Colaborador" com média, mediana e maior certas (oráculo ±0,5 h); "Por que esse nome" cita a linha de serviço.
+- Macro Excel: a macro não lê ficha (só tabela), então 10 a 13 não se aplicam a ela (quando ler, segue as mesmas regras).
+
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
 - ⚖️ D-101: memória do uso guarda só o vocabulário; pistas gerais só a escola ajusta.
