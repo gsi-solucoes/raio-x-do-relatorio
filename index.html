@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7IxwkSEdqIftTkEoOIxvN3+/REiorcVqNw1adnQsW6M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7ITByO8i+A8DEkCOTxhXAFW8Z+JD4xwg9/lypVLxE0I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2435,6 +2435,7 @@ var Core = (function () {
       o.respostas = inteiro(u.respostas, 1e9);
       var it = intervalosLimpos(u.intervalos); if (it) o.intervalos = it;   // V2.18b (F-125): só existe quando há intervalo aprendido
       var pp = papeisLimpos(u.papeis); if (pp) o.papeis = pp;                 // V2.19 E19b (F-129): só existe quando há papel respondido
+      var rr = rotulosLimpos(u.rotulos); if (rr) o.rotulos = rr;              // F-127: só existe quando a pessoa desfez uma correção
       return o;
     }
     /* V2.18b (F-125, ⚖️ D-205): intervalo aprendido (Sim / Renomear) na memória do cérebro do cliente. Chave = os dois nomes de
@@ -2479,6 +2480,26 @@ var Core = (function () {
     function papelAprendido(uso, rotulo) {
       var W = uso && ehObj(uso.papeis) ? uso.papeis : null, k = norm(String(rotulo == null ? '' : rotulo));
       return W && Object.prototype.hasOwnProperty.call(W, k) && ehObj(W[k]) && papelOk(W[k].c, W[k].p) ? { c: W[k].c, p: W[k].p } : null;
+    }
+    /* F-127 (V2.18c item 13, ⚖️ D-233): "Corrigi sozinho" desfeito na tela de colunas. Chave = texto normalizado; 'v' = o texto é
+       VALOR (não é nome de coluna), 'n' = é NOME de coluna. Só guarda o que a pessoa respondeu; até 200 (o mais antigo sai). */
+    var ROT_MAX = 200;
+    function rotulosLimpos(W) {
+      if (!ehObj(W)) return null; var o = {}, ks = [], vis = 0;
+      for (var k in W) { if (!Object.prototype.hasOwnProperty.call(W, k)) continue; if (++vis > 4 * ROT_MAX) break; if (PAP_CHAVE.test(k) && (W[k] === 'v' || W[k] === 'n')) ks.push(k); }
+      ks.slice(-ROT_MAX).forEach(function (k) { o[k] = W[k]; });
+      return ks.length ? o : null;
+    }
+    function aprendeRotulo(uso, texto, comoE) {
+      var u = usoLimpo(uso), k = norm(String(texto == null ? '' : texto)), x = comoE === 'valor' ? 'v' : comoE === 'nome' ? 'n' : null;
+      if (!PAP_CHAVE.test(k) || !x) return u;
+      var W = u.rotulos || {}; delete W[k]; W[k] = x; var ks = Object.keys(W); while (ks.length > ROT_MAX) delete W[ks.shift()];
+      u.rotulos = W; return u;
+    }
+    function rotuloAprendido(uso, texto) {
+      var W = uso && ehObj(uso.rotulos) ? uso.rotulos : null, k = norm(String(texto == null ? '' : texto));
+      if (!W || !Object.prototype.hasOwnProperty.call(W, k)) return null;
+      return W[k] === 'v' ? 'valor' : W[k] === 'n' ? 'nome' : null;
     }
     function idRegra(r) { return r.parte + '|' + r.pistas.join(',') + '|' + r.cara + '|' + r.conceito; }
     var CARAS = { 'ano:recente': 'datas recentes', 'ano:decadas_atras': 'datas de décadas atrás', 'cara:data': 'valores de data', 'cara:termo': 'valores de texto', 'cara:codigo': 'valores de código', 'cara:numero': 'valores numéricos', 'cara:moeda': 'valores em dinheiro' };
@@ -2575,7 +2596,7 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, aprendePapel: aprendePapel, papelAprendido: papelAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
+    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, aprendePapel: aprendePapel, papelAprendido: papelAprendido, aprendeRotulo: aprendeRotulo, rotuloAprendido: rotuloAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
       vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; },
       // V2.16 (F-115): papel de uma data pelo nome da coluna (raízes do livro) e a posição dele na ordem natural do tempo
@@ -2683,26 +2704,33 @@ var Core = (function () {
 
   /* ===== V2.18c (F-126): LINHAS DO REGISTRO e CABEÇALHO × VALOR (2ª volta corrigindo a 1ª). Recebe o mapa da fórmula (grupos com
      cel = [registro, linha do arquivo, coluna, valor]) e devolve, sem mudar o mapa:
-     - correcoes: rótulo lido como valor (texto constante na linha logo acima e na mesma coluna de outra coluna) → nome da coluna (⚖️ D-211);
+     - correcoes: rótulo lido como valor (texto constante na linha logo acima e na mesma coluna de outra coluna) → nome da coluna (⚖️ D-211,
+       tipo 'nome'); e o contrário, valor da linha lido como nome de coluna → volta a ser valor (F-127, ⚖️ D-232, tipo 'valor');
      - cabecalho: colunas com um valor por registro; tabelas: colunas da linha (⚖️ D-209), agrupadas pelas linhas do arquivo que dividem;
      - registros: [{ cabecalho: {coluna: valor}, linhas: [[{coluna: valor}] por tabela] }], alinhadas pela linha do arquivo;
-     - trabalho de cada tabela: datas da linha = Início/Fim do trabalho, "Tempo trabalhado", pessoa (⚖️ D-212). ===== */
-  function linhasDoRegistro(mapa) {
-    mapa = mapa && typeof mapa === 'object' ? mapa : {};
+     - trabalho de cada tabela: datas da linha = Início/Fim do trabalho, "Tempo trabalhado", pessoa (⚖️ D-212).
+     opcoes (F-127): desfeitas = chaves de correção que a pessoa desfez; uso = memória do cérebro do cliente (rótulo respondido).
+     F-127 (B-2, B-3 da revisão F-126): registro só inteiro e dentro da tabela (ou até 200 mil sem tabela); objetos sem protótipo. ===== */
+  var LR_TETO = 200000;
+  var NOME_GERADO = /^(Sem nome|Antes de |Grupo \d)|\(\d+\)$|\(detalhe\)$| · \d+$/;
+  function fichaCorrigida(mapa, opcoes) {
+    mapa = mapa && typeof mapa === 'object' ? mapa : {}; opcoes = opcoes && typeof opcoes === 'object' ? opcoes : {};
+    var desf = new Set((Array.isArray(opcoes.desfeitas) ? opcoes.desfeitas : []).filter(function (x) { return typeof x === 'string'; }));
+    var uso = opcoes.uso || null, aprendido = function (txt) { try { return cerebro.rotuloAprendido(uso, txt); } catch (e) { return null; } };
     var gs = (Array.isArray(mapa.grupos) ? mapa.grupos : []).filter(function (g) { return g && !g.ctx && Array.isArray(g.cel) && g.cel.length && typeof g.nome === 'string'; });
-    var nreg = Array.isArray(mapa.tabela) ? mapa.tabela.length : 0;
+    var ntab = Array.isArray(mapa.tabela) ? mapa.tabela.length : 0, lim = ntab ? Math.min(ntab, LR_TETO) : LR_TETO, nreg = ntab;
     // por grupo: registro -> [{ l, c, v }] (células válidas)
     var G = gs.map(function (g, gi) {
       var por = new Map();
       g.cel.forEach(function (x) {
         if (!Array.isArray(x) || x.length < 4) return;
         var r = +x[0], l = +x[1], c = +x[2], v = t(x[3]);
-        if (!(r >= 0) || !isFinite(l) || !isFinite(c) || !v) return;
+        if (!Number.isInteger(r) || r < 0 || r >= lim || !isFinite(l) || !isFinite(c) || !v) return;   // ⚖️ B-2
         if (r + 1 > nreg) nreg = r + 1;
         if (!por.has(r)) por.set(r, []);
         por.get(r).push({ l: l, c: c, v: v });
       });
-      return { gi: gi, nome: g.nome, por: por };
+      return { gi: gi, nome: g.nome, por: por, forca: g.linha_do_registro === true };   // F-127: coluna da linha marcada pela correção
     }).filter(function (g) { return g.por.size; });
     // ---- cabeçalho × valor (⚖️ D-211): R traz sempre o mesmo texto com cara de rótulo, na linha logo acima e na mesma coluna de T
     var correcoes = [], descartadas = new Set(), novoNome = new Map(), usados = new Set();
@@ -2725,15 +2753,52 @@ var Core = (function () {
         if (!temTxt && ok >= 0.9 * q && ok >= 0.5 * T.por.size) melhor = T;
       });
       if (!melhor || G.some(function (x) { return x !== melhor && x !== R && (novoNome.get(x) || x.nome) === txt; })) return;
+      if (desf.has(melhor.nome) || aprendido(txt) === 'valor') return;   // F-127: a pessoa desfez (agora ou antes, pela memória)
       usados.add(melhor); descartadas.add(R.nome); novoNome.set(melhor, txt);
-      correcoes.push({ grupo: melhor.nome, nome: txt, rotulo: R.nome, certeza: 85,
+      correcoes.push({ tipo: 'nome', chave: melhor.nome, grupo: melhor.nome, nome: txt, rotulo: R.nome, certeza: 85,
         porque: '"' + txt + '" aparece em ' + Math.round(100 * q / R.por.size) + '% dos registros sempre igual, na linha logo acima e na mesma coluna dos valores de "' + melhor.nome + '": é o nome da coluna, não um valor' });
     });
     G = G.filter(function (g) { return !descartadas.has(g.nome); });
     G.forEach(function (g) { g.n = novoNome.get(g) || g.nome; });
-    // ---- colunas da linha (⚖️ D-209)
     var multi = function (g) { var k = 0; g.por.forEach(function (cs) { if (new Set(cs.map(function (x) { return x.l; })).size >= 2) k++; }); return k; };
-    G.forEach(function (g) { var k = multi(g); g.linha = k >= 2 || (k === 1 && nreg === 1); });
+    var ehLinha = function (g) { var k = multi(g); return k >= 2 || (k === 1 && nreg === 1); };
+    var modaC = function (g) { var ct = new Map(), b = null, q = 0; g.por.forEach(function (cs) { cs.forEach(function (x) { var k = (ct.get(x.c) || 0) + 1; ct.set(x.c, k); if (k > q) { q = k; b = x.c; } }); }); return b; };
+    // ---- valor × cabeçalho (F-127, ⚖️ D-232): o grupo "T" da 1ª volta, quando T é valor de uma coluna da linha em 2+ registros, é valor
+    G.slice().forEach(function (GT) {
+      var T = GT.n;
+      if (GT.n !== GT.nome || NOME_GERADO.test(T) || !caraRotulo(T) || desf.has(GT.nome) || aprendido(T) === 'nome') return;
+      var L = null, qL = 0;
+      G.forEach(function (g) {
+        if (g === GT || g.forca) return; var q = 0;
+        g.por.forEach(function (cs) { if (cs.some(function (x) { return x.v === T; })) q++; });
+        if (q >= 2 && q > qL && ehLinha(g)) { L = g; qL = q; }
+      });
+      if (!L) return;
+      var lin = new Set(); L.por.forEach(function (cs, r) { cs.forEach(function (x) { lin.add(r + ':' + x.l); }); });
+      var S = G.filter(function (g) { if (g === L || g === GT || !ehLinha(g)) return false; var ok = false; g.por.forEach(function (cs, r) { if (!ok) ok = cs.some(function (x) { return lin.has(r + ':' + x.l); }); }); return ok; });
+      var porC = new Map(); S.forEach(function (g) { var c = modaC(g); if (c != null && !porC.has(c)) porC.set(c, g); });
+      var cL = modaC(L), resto = new Map(), linhas = new Map(), tocados = new Set([L]), n = 0;
+      GT.por.forEach(function (cs, r) {
+        cs.forEach(function (x) {
+          var alvo = porC.get(x.c);
+          if (!linhas.has(r)) linhas.set(r, new Set()); linhas.get(r).add(x.l);
+          if (alvo) { if (!alvo.por.has(r)) alvo.por.set(r, []); alvo.por.get(r).push({ l: x.l, c: x.c, v: x.v }); tocados.add(alvo); }
+          else { if (!resto.has(r)) resto.set(r, []); resto.get(r).push(x); }
+        });
+      });
+      linhas.forEach(function (ls, r) { ls.forEach(function (l) { if (!L.por.has(r)) L.por.set(r, []); L.por.get(r).push({ l: l, c: cL, v: T }); n++; }); });
+      tocados.forEach(function (g) { g.movido = true; g.por.forEach(function (cs) { cs.sort(function (a, b) { return a.l - b.l || a.c - b.c; }); }); });
+      if (resto.size) { GT.por = resto; GT.n = 'Sem nome (depois de "' + L.n + '")'; GT.forca = true; GT.movido = true; }
+      else descartadas.add(GT.nome);
+      correcoes.push({ tipo: 'valor', chave: GT.nome, grupo: GT.nome, nome: L.n, rotulo: T, certeza: 85,
+        porque: '"' + T + '" aparece como valor de "' + L.n + '" em ' + qL + ' registros (na linha do serviço): é valor, não nome de coluna; as ' + n + (n === 1 ? ' linha' : ' linhas') + ' em que vinha como nome ' + (n === 1 ? 'voltou' : 'voltaram') + ' para "' + L.n + '"' });
+    });
+    G = G.filter(function (g) { return !descartadas.has(g.nome); });
+    G.forEach(function (g) { g.linha = !!g.forca || ehLinha(g); });
+    return { G: G, correcoes: correcoes, descartadas: descartadas, nreg: nreg };
+  }
+  function linhasDoRegistro(mapa, opcoes) {
+    var fc = fichaCorrigida(mapa, opcoes), G = fc.G, nreg = fc.nreg;
     // tabelas: colunas da linha que dividem alguma linha do arquivo (união)
     var L = G.filter(function (g) { return g.linha; }), pai = L.map(function (_, i) { return i; });
     var raiz = function (i) { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
@@ -2746,11 +2811,11 @@ var Core = (function () {
     var cab = G.filter(function (g) { return !g.linha; });
     var registros = [];
     for (var r = 0; r < nreg; r++) {
-      var o = { cabecalho: {}, linhas: [] };
+      var o = { cabecalho: Object.create(null), linhas: [] };   // ⚖️ B-3: coluna "__proto__" ou "constructor" é coluna como outra
       cab.forEach(function (g) { var cs = g.por.get(r); if (cs && cs.length) o.cabecalho[g.n] = cs.map(function (x) { return x.v; }).join('; '); });
       tabs.forEach(function (cols) {
         var ls = new Map();
-        cols.forEach(function (g) { (g.por.get(r) || []).forEach(function (x) { if (!ls.has(x.l)) ls.set(x.l, {}); var lin = ls.get(x.l); lin[g.n] = lin[g.n] ? lin[g.n] + '; ' + x.v : x.v; }); });
+        cols.forEach(function (g) { (g.por.get(r) || []).forEach(function (x) { if (!ls.has(x.l)) ls.set(x.l, Object.create(null)); var lin = ls.get(x.l); lin[g.n] = lin[g.n] ? lin[g.n] + '; ' + x.v : x.v; }); });
         o.linhas.push(Array.from(ls.keys()).sort(function (a, b) { return a - b; }).map(function (k) { return ls.get(k); }));
       });
       registros.push(o);
@@ -2760,7 +2825,45 @@ var Core = (function () {
       registros.forEach(function (x) { x.linhas[k].forEach(function (l) { todas.push(l); }); });
       return { colunas: nomes, trabalho: trabalhoDaLinha(nomes, todas) };
     });
-    return { correcoes: correcoes, descartadas: Array.from(descartadas), cabecalho: cab.map(function (g) { return g.n; }), tabelas: tabelas, registros: registros };
+    return { correcoes: fc.correcoes, descartadas: Array.from(fc.descartadas), cabecalho: cab.map(function (g) { return g.n; }), tabelas: tabelas, registros: registros };
+  }
+  /* F-127: o mapa da fórmula com as correções da 2ª volta aplicadas (nomes, colunas de rótulo fora, valor da linha de volta à coluna),
+     para a tela de colunas e para a gravação. Não muda o mapa de entrada; sem correção devolve o próprio mapa. */
+  function corrigirMapa(mapa, opcoes) {
+    if (!mapa || typeof mapa !== 'object' || !Array.isArray(mapa.grupos)) return { mapa: mapa, correcoes: [] };
+    var fc = fichaCorrigida(mapa, opcoes);
+    if (!fc.correcoes.length) return { mapa: mapa, correcoes: [] };
+    var porNome = new Map(); fc.G.forEach(function (g) { porNome.set(g.nome, g); });
+    var mexidos = new Set(fc.G.filter(function (g) { return g.movido; }));
+    var nomeNovo = function (n) { if (fc.descartadas.has(n)) return null; var g = porNome.get(n); return g ? g.n : n; };
+    var ntab = Array.isArray(mapa.tabela) ? mapa.tabela.length : 0;
+    var celDe = function (g) { var out = []; Array.from(g.por.keys()).sort(function (a, b) { return a - b; }).forEach(function (r) { g.por.get(r).forEach(function (x) { out.push([r, x.l, x.c, x.v]); }); }); return out; };
+    var grupos = [];
+    mapa.grupos.forEach(function (g) {
+      if (!g || g.ctx || typeof g.nome !== 'string') { grupos.push(g); return; }
+      if (fc.descartadas.has(g.nome)) return;
+      var G = porNome.get(g.nome); if (!G) { grupos.push(g); return; }
+      var o = Object.assign({}, g, { nome: G.n }); if (G.forca) o.linha_do_registro = true;
+      if (mexidos.has(G)) {
+        o.cel = celDe(G); o.valores = o.cel.map(function (x) { return x[3]; });
+        if (ntab) o.preenchido = G.por.size / ntab;
+        var mx = 1; G.por.forEach(function (cs) { if (cs.length > mx) mx = cs.length; }); o.lista = mx;
+      }
+      if (Array.isArray(g.viz_perto)) o.viz_perto = g.viz_perto.filter(function (v) { return Array.isArray(v) && nomeNovo(v[0]) !== null; }).map(function (v) { return [nomeNovo(v[0])].concat(v.slice(1)); });
+      if (Array.isArray(g.viz_todos)) o.viz_todos = g.viz_todos.map(nomeNovo).filter(function (v) { return v !== null; });
+      grupos.push(o);
+    });
+    var tabela = (Array.isArray(mapa.tabela) ? mapa.tabela : []).map(function (rec, r) {
+      var o = {}; Object.keys(rec || {}).forEach(function (k) { var nk = nomeNovo(k); if (nk !== null && !porNome.has(k)) o[k] = rec[k]; });
+      fc.G.forEach(function (g) { var cs = g.por.get(r); if (cs && cs.length) o[g.n] = cs.map(function (x) { return x.v; }); });
+      return o;
+    });
+    var datas = (Array.isArray(mapa.datas) ? mapa.datas : []).filter(function (d) { return d && nomeNovo(d.antes) !== null && nomeNovo(d.depois) !== null; })
+      .map(function (d) { return Object.assign({}, d, { antes: nomeNovo(d.antes), depois: nomeNovo(d.depois) }); });
+    var comoValor = new Set(fc.correcoes.filter(function (c) { return c.tipo === 'valor'; }).map(function (c) { return c.rotulo; }));
+    var rotCol = (Array.isArray(mapa.rotulos_de_coluna) ? mapa.rotulos_de_coluna : []).filter(function (x) { return !comoValor.has(x); });   // nome de pessoa não vira vocabulário
+    fc.correcoes.forEach(function (c) { if (c.tipo === 'nome' && rotCol.indexOf(c.nome) < 0) rotCol.push(c.nome); });
+    return { mapa: Object.assign({}, mapa, { grupos: grupos, tabela: tabela, datas: datas, rotulos_de_coluna: rotCol, corrigido: true }), correcoes: fc.correcoes };
   }
   // ⚖️ D-212: datas da linha = trabalho de cada um (ordem; o rótulo desempata); pessoa = 1ª coluna de texto que repete valores
   function trabalhoDaLinha(nomes, linhas) {
@@ -3021,9 +3124,9 @@ var Core = (function () {
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, jeitoSomar: jeitoSomar, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
+    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "f0817265a0";
+const VERSAO = "5eb211c959";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
