@@ -527,6 +527,9 @@ título "ORDEM DE SERVIÇO" em cima, os rótulos "O.S.", "Abertura", "Cliente", 
 - CA-410 (painel do trabalho): no conjunto "· linhas" o painel mostra "Tempo trabalhado" e "Tempo trabalhado por
   Colaborador" com média, mediana e maior certas (oráculo ±0,5 h); "Por que esse nome" cita a linha de serviço.
 - Macro Excel: a macro não lê ficha (só tabela), então 10 a 13 não se aplicam a ela (quando ler, segue as mesmas regras).
+- Decisões provisórias da construção (F-127, detalhe no POP): ⚖️ D-232 (onde ficam as células do valor lido como nome), D-233/D-234
+  (desfazer vira aprendizado só para rótulo, nunca nome de pessoa), D-235 (colunas do "· linhas"), D-236 ("Tempo trabalhado" no painel),
+  D-237 (formatos antigos não mudam), D-239 (só coluna com nome inventado pela 1ª volta vira rótulo ou é renomeada).
 
 ## V2.19 Cérebro do significado: do "o que é" para "o que significa" (Galindo, 01/12/2026; F-69, teste no link)
 Aprovado pelo Galindo em 01/12/2026 (~20h05: "aprovo tudo, por mim pode colocar tudo isso"). Pesquisa e fontes:
