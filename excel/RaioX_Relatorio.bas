@@ -723,7 +723,7 @@ Private Function Incorporar(ByRef tbl As Variant) As Long
             For j = 1 To nc
                 If mapa(j) > 0 Then
                     v = ConverterValor(tbl(r, j), pap(j))
-                    If Not IsEmpty(v) Then nd(lin, mapa(j)) = v
+                    If Not IsNull(v) Then nd(lin, mapa(j)) = v
                 End If
             Next j
         End If
@@ -795,7 +795,10 @@ End Sub
 '------------------------------------------------------------ conversões
 Private Function ConverterValor(ByVal v As Variant, ByVal papel As String) As Variant
     Dim s As String, p As Variant
-    If IsError(v) Or IsEmpty(v) Then Exit Function
+    ' F-126: "sem valor" = Null. No LibreOffice uma funcao Variant que sai sem atribuir devolve o tipo da ultima resposta
+    ' (depois de uma data, devolvia a data 0); atribuir Empty nao basta, Null sim.
+    ConverterValor = Null
+    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then Exit Function
     Select Case papel
         Case "Data"
             If VarType(v) = vbDate Then
@@ -804,7 +807,12 @@ Private Function ConverterValor(ByVal v As Variant, ByVal papel As String) As Va
                 s = Trim$(CStr(v))
                 If Len(s) = 0 Then Exit Function
                 p = ParseData(s)
-                If IsEmpty(p) Then ConverterValor = s Else ConverterValor = p
+                If IsNull(p) Then
+                    ' F-126: data invalida que parece formula ("=1+1", "+3", "-2", "@x") fica vazia (D-208); no Excel o texto "=1+1" na aba Dados viraria formula
+                    If InStr("=+-@", Left$(s, 1)) = 0 Then ConverterValor = s
+                Else
+                    ConverterValor = p
+                End If
             ElseIf IsNumeric(v) Then
                 ConverterValor = CDate(CDbl(v))
             End If
@@ -813,7 +821,11 @@ Private Function ConverterValor(ByVal v As Variant, ByVal papel As String) As Va
                 s = Trim$(CStr(v))
                 If Len(s) = 0 Then Exit Function
                 p = ParseNumero(s)
-                If IsEmpty(p) Then ConverterValor = s Else ConverterValor = p
+                If IsNull(p) Then
+                    If InStr("=+-@", Left$(s, 1)) = 0 Then ConverterValor = s   ' F-126 (D-208): valor de formula fica vazio
+                Else
+                    ConverterValor = p
+                End If
             ElseIf IsNumeric(v) Then
                 ConverterValor = CDbl(v)
             End If
@@ -829,6 +841,7 @@ End Function
 
 Private Function ParseData(ByVal s As String) As Variant
     Dim p As Long, a() As String, y As Long, m As Long, d As Long, i As Long, hs As String, hm() As String, fr As Double
+    ParseData = Null   ' F-126: invalida = Null (ver ConverterValor)
     s = Trim$(s)
     p = InStr(s, " ")
     If p = 0 Then p = InStr(s, "T")
@@ -863,6 +876,7 @@ End Function
 
 Private Function ParseNumero(ByVal s As String) As Variant
     Dim i As Long, ch As String, lv As Long, lp As Long, neg As Boolean
+    ParseNumero = Null   ' F-126: invalido = Null (ver ConverterValor)
     s = Replace(Replace(Replace(s, " ", ""), ChrW(160), ""), "R$", "")
     If Len(s) = 0 Then Exit Function
     If Left$(s, 1) = "-" Then
@@ -925,7 +939,7 @@ Private Function DataCel(ByVal c As Range, ByRef saida As Date) As Boolean
         DataCel = True
     Else
         p = ParseData(CStr(c.Value))
-        If Not IsEmpty(p) Then
+        If Not IsNull(p) Then
             saida = Int(CDate(p))
             DataCel = True
         End If
