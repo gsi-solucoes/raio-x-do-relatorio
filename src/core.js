@@ -2372,6 +2372,109 @@ var Core = (function () {
     return out;
   }
 
+  /* ===== V2.18c (F-126): LINHAS DO REGISTRO e CABEÇALHO × VALOR (2ª volta corrigindo a 1ª). Recebe o mapa da fórmula (grupos com
+     cel = [registro, linha do arquivo, coluna, valor]) e devolve, sem mudar o mapa:
+     - correcoes: rótulo lido como valor (texto constante na linha logo acima e na mesma coluna de outra coluna) → nome da coluna (⚖️ D-211);
+     - cabecalho: colunas com um valor por registro; tabelas: colunas da linha (⚖️ D-209), agrupadas pelas linhas do arquivo que dividem;
+     - registros: [{ cabecalho: {coluna: valor}, linhas: [[{coluna: valor}] por tabela] }], alinhadas pela linha do arquivo;
+     - trabalho de cada tabela: datas da linha = Início/Fim do trabalho, "Tempo trabalhado", pessoa (⚖️ D-212). ===== */
+  function linhasDoRegistro(mapa) {
+    mapa = mapa && typeof mapa === 'object' ? mapa : {};
+    var gs = (Array.isArray(mapa.grupos) ? mapa.grupos : []).filter(function (g) { return g && !g.ctx && Array.isArray(g.cel) && g.cel.length && typeof g.nome === 'string'; });
+    var nreg = Array.isArray(mapa.tabela) ? mapa.tabela.length : 0;
+    // por grupo: registro -> [{ l, c, v }] (células válidas)
+    var G = gs.map(function (g, gi) {
+      var por = new Map();
+      g.cel.forEach(function (x) {
+        if (!Array.isArray(x) || x.length < 4) return;
+        var r = +x[0], l = +x[1], c = +x[2], v = t(x[3]);
+        if (!(r >= 0) || !isFinite(l) || !isFinite(c) || !v) return;
+        if (r + 1 > nreg) nreg = r + 1;
+        if (!por.has(r)) por.set(r, []);
+        por.get(r).push({ l: l, c: c, v: v });
+      });
+      return { gi: gi, nome: g.nome, por: por };
+    }).filter(function (g) { return g.por.size; });
+    // ---- cabeçalho × valor (⚖️ D-211): R traz sempre o mesmo texto com cara de rótulo, na linha logo acima e na mesma coluna de T
+    var correcoes = [], descartadas = new Set(), novoNome = new Map(), usados = new Set();
+    var caraRotulo = function (v) { var tp = null; try { tp = formula.tipo(v); } catch (e) { tp = null; } return (tp === 'termo' || tp === 'frase') && !/\d/.test(v); };
+    G.forEach(function (R) {
+      var cont = new Map(), n = 0;
+      R.por.forEach(function (cs) { if (cs.length !== 1) return; n++; cont.set(cs[0].v, (cont.get(cs[0].v) || 0) + 1); });
+      if (n < 3 || n < 0.9 * R.por.size) return;
+      var txt = null, q = 0; cont.forEach(function (k, v) { if (k > q) { q = k; txt = v; } });
+      if (q < 0.9 * R.por.size || !caraRotulo(txt) || txt.length > 120) return;
+      // o rótulo pode cair no registro de cima (a ficha seguinte começa no valor): a ligação é pela linha do arquivo, não pelo registro
+      var onde = new Set(); R.por.forEach(function (cs) { cs.forEach(function (x) { if (x.v === txt) onde.add(x.l + ':' + x.c); }); });
+      var melhor = null;
+      G.forEach(function (T) {
+        if (T === R || melhor || usados.has(T) || descartadas.has(T.nome) || T.por.size < 3) return;
+        var ok = 0, temTxt = false;
+        T.por.forEach(function (cs) {
+          cs.forEach(function (x) { if (x.v === txt) temTxt = true; if (onde.has((x.l - 1) + ':' + x.c)) ok++; });
+        });
+        if (!temTxt && ok >= 0.9 * q && ok >= 0.5 * T.por.size) melhor = T;
+      });
+      if (!melhor || G.some(function (x) { return x !== melhor && x !== R && (novoNome.get(x) || x.nome) === txt; })) return;
+      usados.add(melhor); descartadas.add(R.nome); novoNome.set(melhor, txt);
+      correcoes.push({ grupo: melhor.nome, nome: txt, rotulo: R.nome, certeza: 85,
+        porque: '"' + txt + '" aparece em ' + Math.round(100 * q / R.por.size) + '% dos registros sempre igual, na linha logo acima e na mesma coluna dos valores de "' + melhor.nome + '": é o nome da coluna, não um valor' });
+    });
+    G = G.filter(function (g) { return !descartadas.has(g.nome); });
+    G.forEach(function (g) { g.n = novoNome.get(g) || g.nome; });
+    // ---- colunas da linha (⚖️ D-209)
+    var multi = function (g) { var k = 0; g.por.forEach(function (cs) { if (new Set(cs.map(function (x) { return x.l; })).size >= 2) k++; }); return k; };
+    G.forEach(function (g) { var k = multi(g); g.linha = k >= 2 || (k === 1 && nreg === 1); });
+    // tabelas: colunas da linha que dividem alguma linha do arquivo (união)
+    var L = G.filter(function (g) { return g.linha; }), pai = L.map(function (_, i) { return i; });
+    var raiz = function (i) { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
+    var dono = new Map();
+    L.forEach(function (g, i) { g.por.forEach(function (cs, r) { cs.forEach(function (x) { var k = r + ':' + x.l; if (dono.has(k)) { var a = raiz(dono.get(k)), b = raiz(i); if (a !== b) pai[Math.max(a, b)] = Math.min(a, b); } else dono.set(k, i); }); }); });
+    var porRaiz = new Map();
+    L.forEach(function (g, i) { var k = raiz(i); if (!porRaiz.has(k)) porRaiz.set(k, []); porRaiz.get(k).push(g); });
+    var tabs = []; porRaiz.forEach(function (cols) { tabs.push(cols); });
+    tabs.sort(function (a, b) { return a[0].gi - b[0].gi; });
+    var cab = G.filter(function (g) { return !g.linha; });
+    var registros = [];
+    for (var r = 0; r < nreg; r++) {
+      var o = { cabecalho: {}, linhas: [] };
+      cab.forEach(function (g) { var cs = g.por.get(r); if (cs && cs.length) o.cabecalho[g.n] = cs.map(function (x) { return x.v; }).join('; '); });
+      tabs.forEach(function (cols) {
+        var ls = new Map();
+        cols.forEach(function (g) { (g.por.get(r) || []).forEach(function (x) { if (!ls.has(x.l)) ls.set(x.l, {}); var lin = ls.get(x.l); lin[g.n] = lin[g.n] ? lin[g.n] + '; ' + x.v : x.v; }); });
+        o.linhas.push(Array.from(ls.keys()).sort(function (a, b) { return a - b; }).map(function (k) { return ls.get(k); }));
+      });
+      registros.push(o);
+    }
+    var tabelas = tabs.map(function (cols, k) {
+      var nomes = cols.map(function (g) { return g.n; }), todas = [];
+      registros.forEach(function (x) { x.linhas[k].forEach(function (l) { todas.push(l); }); });
+      return { colunas: nomes, trabalho: trabalhoDaLinha(nomes, todas) };
+    });
+    return { correcoes: correcoes, descartadas: Array.from(descartadas), cabecalho: cab.map(function (g) { return g.n; }), tabelas: tabelas, registros: registros };
+  }
+  // ⚖️ D-212: datas da linha = trabalho de cada um (ordem; o rótulo desempata); pessoa = 1ª coluna de texto que repete valores
+  function trabalhoDaLinha(nomes, linhas) {
+    var datas = nomes.filter(function (n) { var c = 0, d = 0; linhas.forEach(function (l) { if (l[n]) { c++; if (dataISO(l[n])) d++; } }); return c > 0 && d >= 0.8 * c; });
+    var pessoa = null;
+    nomes.forEach(function (n) {
+      if (pessoa || datas.indexOf(n) >= 0) return;
+      var vs = linhas.map(function (l) { return l[n]; }).filter(Boolean);
+      if (vs.length >= 2 && vs.every(function (v) { return numero(v) === null; }) && new Set(vs).size < vs.length) pessoa = n;
+    });
+    if (!datas.length) return null;
+    var lin = 'são datas da linha de serviço (o trabalho de cada um), não do registro';
+    if (datas.length === 1) return { data: datas[0], pessoa: pessoa, porque: '"' + datas[0] + '" ' + lin };
+    var ms = linhas.map(function (l) { var o = {}; datas.forEach(function (n) { o[n] = msISO(dataISO(l[n])); }); return o; });
+    var antes = function (a, b) { var x = 0, y = 0; ms.forEach(function (m) { if (m[a] != null && m[b] != null) { if (m[a] < m[b]) x++; else if (m[a] > m[b]) y++; } }); return x + y ? x / (x + y) : null; };
+    var voc = livroM().voc, rk = function (n) { var p = momentoDoNome(n, voc); return p in RANK_M ? RANK_M[p] : 1; };
+    var sc = datas.map(function (n, i) { var s = 0; datas.forEach(function (e) { if (e !== n) { var p = antes(n, e); s += p == null ? (rk(n) < rk(e) ? 0.6 : rk(n) > rk(e) ? 0.4 : 0.5) : p; } }); return { n: n, i: i, s: s }; });
+    sc.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+    var ini = sc[0].n, fim = sc[sc.length - 1].n, p = antes(ini, fim);
+    return { inicio: ini, fim: fim, nome: 'Tempo trabalhado', pessoa: pessoa,
+      porque: '"' + ini + '" e "' + fim + '" ' + lin + (p != null ? '; "' + ini + '" vem antes de "' + fim + '" em ' + Math.round(100 * p) + '% das linhas que têm as duas' : '') };
+  }
+
   /* ===== V2.16 (F-115): ORDEM AUTOMÁTICA DAS COLUNAS. cols = [{ n, t, papel?, cheio (0..1 preenchido) }]; devolve os índices na ordem:
      1º o código; depois as datas (abertura/pedido primeiro, as outras na ordem natural do tempo, as sem papel conhecido no fim delas);
      depois o resto na ordem do arquivo; por último as mais vazias (⚖️ D-182: mais de 50% sem valor), da mais cheia para a mais vazia. ===== */
@@ -2404,6 +2507,6 @@ var Core = (function () {
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
+    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
