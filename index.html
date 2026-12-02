@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lf6Vn4cR1kGSzVqrprnZQWJM75K2Rz8cMzWiuJPN4U4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eRChB2q+WloBwABi8Bbx9wS5bl1XHGmtncyueTvaeSQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2663,7 +2663,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
 })();
-const VERSAO = "1c93fa15e8";
+const VERSAO = "c301288a5c";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -4347,12 +4347,12 @@ function aprendeIntervalo(c, x, nome) {
 // boca do intervalo: "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?"; "Renomear" sempre
 function bocaIntervalo(c, x) {
   const para = fn => e => { e.stopPropagation(); fn(e); }, bt = (txt, fn) => el('button', { type: 'button', text: txt, onclick: para(fn), onkeydown: e => e.stopPropagation() });
-  const box = el('div', { class: 'bocaInt', onclick: e => e.stopPropagation(), onkeydown: e => e.stopPropagation() });
+  const box = el('div', { class: 'bocaInt' });   // só os botões e o campo param o toque; o resto do quadro abre a lista
   if (intEd && intEd.c === c && intEd.chave === x.chave) {
     const inp = el('input', { type: 'text', value: x.nome, maxlength: '200', 'aria-label': 'Novo nome do intervalo' }); let feito = false;
     const fim = ok => { if (feito) return; feito = true; intEd = null; if (ok && inp.value.trim() && inp.value.trim() !== x.nome) aprendeIntervalo(c, x, inp.value); else render(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') { e.preventDefault(); fim(false); } };
-    inp.onblur = () => fim(true);
+    inp.onblur = () => fim(true); inp.onclick = e => e.stopPropagation();
     box.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
     return box;
   }

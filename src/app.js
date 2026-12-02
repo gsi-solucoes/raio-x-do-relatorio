@@ -1681,12 +1681,12 @@ function aprendeIntervalo(c, x, nome) {
 // boca do intervalo: "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?"; "Renomear" sempre
 function bocaIntervalo(c, x) {
   const para = fn => e => { e.stopPropagation(); fn(e); }, bt = (txt, fn) => el('button', { type: 'button', text: txt, onclick: para(fn), onkeydown: e => e.stopPropagation() });
-  const box = el('div', { class: 'bocaInt', onclick: e => e.stopPropagation(), onkeydown: e => e.stopPropagation() });
+  const box = el('div', { class: 'bocaInt' });   // só os botões e o campo param o toque; o resto do quadro abre a lista
   if (intEd && intEd.c === c && intEd.chave === x.chave) {
     const inp = el('input', { type: 'text', value: x.nome, maxlength: '200', 'aria-label': 'Novo nome do intervalo' }); let feito = false;
     const fim = ok => { if (feito) return; feito = true; intEd = null; if (ok && inp.value.trim() && inp.value.trim() !== x.nome) aprendeIntervalo(c, x, inp.value); else render(); };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') { e.preventDefault(); fim(false); } };
-    inp.onblur = () => fim(true);
+    inp.onblur = () => fim(true); inp.onclick = e => e.stopPropagation();
     box.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
     return box;
   }
