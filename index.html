@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eRChB2q+WloBwABi8Bbx9wS5bl1XHGmtncyueTvaeSQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QffEPcnoNqB9zL/jMvmy1s4sQ2Stfx7U5Stqrt5lJUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2663,7 +2663,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
 })();
-const VERSAO = "c301288a5c";
+const VERSAO = "75500ad689";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3843,7 +3843,7 @@ const horasNa = campos => new Set(campos.filter(k => k.t === 'hora').map(k => k.
 // aprendizado dos intervalos (V2.18 c): { 'A→B': { ok: 1, nome? } }, até 100, nomes até 200 letras ⚖️ D-204
 function temposLimpo(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const r = nulo(); let n = 0;
-  for (const k of Object.keys(o)) { const x = o[k]; if (n >= 100 || typeof k !== 'string' || k.length > 700 || k.indexOf('\u2192') < 0 || !x || typeof x !== 'object') continue; const y = { ok: 1 }; if (typeof x.nome === 'string' && x.nome.trim() && x.nome.length <= 200 && !NOME_RUIM.test(x.nome)) y.nome = x.nome.trim(); r[k] = y; n++; }
+  for (const k of Object.keys(o)) { const x = o[k]; if (n >= 100 || typeof k !== 'string' || k.length > 700 || k.indexOf('\u2192') < 0 || !x || typeof x !== 'object') continue; const y = { ok: 1 }; if (typeof x.nome === 'string' && x.nome.trim() && x.nome.length <= 200 && !NOME_RUIM.test(x.nome) && !/["“”]/.test(x.nome)) y.nome = x.nome.trim(); r[k] = y; n++; }
   return n ? r : null;
 }
 async function importar(fm, corpo, mf, ext) {
@@ -4327,10 +4327,15 @@ function quadroAbre(rot, abrir, ...kids) {
 }
 /* ---------- V2.18 (F-119, b e c): 2ª volta. O cérebro olha o registro inteiro: papel de cada data (Core.momentos) e o nome do
    INTERVALO (Core.intervalos); a resposta da pessoa ("Sim" ou o nome novo) fica no relatório (conjs[c].tempos, ⚖️ D-204) ---------- */
+const cacheSV = new Map();   // F-125 (B-1): { chave, vs (valores de cada registro), ms } por relatório
 function segundaVolta(c, todos, ds) {
   if (!ds || ds.length < 2) return { ms: [], ints: [] };
-  const ss = camposDe(c, 'situacao'), sit = ss.length ? ss[0].n : null;
-  const ms = Core.momentos(ds.map(k => ({ n: k.n })), todos, { unidade: unidN(c, 2), aberto: sit ? r => r.v[sit] ? emAberto(r, sit) : null : null });
+  const ss = camposDe(c, 'situacao'), sit = ss.length ? ss[0].n : null, un = unidN(c, 2);
+  // F-125 (B-1): a 2ª volta (Core.momentos) só é refeita quando muda o relatório, as datas, a situação, a unidade ou algum registro
+  const chave = JSON.stringify([c, ds.map(k => k.n), sit, un]), sv0 = cacheSV.get(c);
+  let ms = sv0 && sv0.chave === chave && sv0.vs.length === todos.length && sv0.vs.every((v, i) => v === todos[i].v) ? sv0.ms : null;
+  if (!ms) { ms = Core.momentos(ds.map(k => ({ n: k.n })), todos, { unidade: un, aberto: sit ? r => r.v[sit] ? emAberto(r, sit) : null : null }); cacheSV.set(c, { chave, vs: todos.map(r => r.v), ms }); }
+  ms = ms.map(m => Object.assign({}, m));
   const ap = (conjs[c] || {}).tempos || {}, tem = k => Object.prototype.hasOwnProperty.call(ap, k);
   const ints = Core.intervalos(ms).map(x => { if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; } return x; });
   return { ms, ints };
@@ -4374,9 +4379,8 @@ function quadrosTempoRel(L, c, ints, rels) {
   (ints || []).forEach(x => {
     const A = x.de, B = x.ate, { ok, inv } = tempoRel(L, A, B), e = estatT(ok); if (!e && !inv.length) return;
     const cols = colsTempo(c, A, B, rels), base = x.nome, tit = base + ' (por ' + nomeCod(c).n + ')';
-    const todosT = ok.concat(inv).map(y => y[0]).sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-    const nInv = inv.length;
-    out.push(quadroAbre(tit, () => abrirJanela(tit, todosT, c, null, cols),
+    const nInv = inv.length;   // F-125 (B-1): a lista só é montada e ordenada ao abrir a janela
+    out.push(quadroAbre(tit, () => abrirJanela(tit, ok.concat(inv).map(y => y[0]).sort((a, b) => COL_N.compare(a.codigo, b.codigo)), c, null, cols),
       el('p', { class: 'muted origemInt', text: 'de ' + A + ' até ' + B }),
       el('p', null, 'Média: ', el('b', { text: e ? Core.hm(e.media) : '—' }), ' · Mediana: ', el('b', { text: e ? Core.hm(e.mediana) : '—' }), ' · Maior: ', el('b', { text: e ? Core.hm(e.maior) : '—' })),
       el('p', { class: 'muted' }, el('b', { text: fmtI(e ? e.n : 0) }), ' ' + unidN(c, e ? e.n : 0) + ' com as duas datas'),
