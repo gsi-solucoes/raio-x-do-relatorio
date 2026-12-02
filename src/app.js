@@ -3227,11 +3227,12 @@ function iniciaConfig() {
   $('#apagarTudo').onclick = async () => {
     if (lendo || restaurando) { toast('Espere terminar a leitura ou a restauração.'); return; }   // F-114 (M-11)
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); await IDB.histClear(); hist = []; if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
+    if (!r) return; await IDB.clear(); await IDB.histClear(); hist = []; if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); cacheSV.clear(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
   };
 }
 // restaura um backup (já validado) no cliente ATIVO: 'somar' ou 'subst'; quieto = sem aviso no fim (backup de todos)
 async function aplicarBackup(b, r, quieto) {
+    cacheSV.clear();   // F-126 (B-1 da F-125): nada da 2ª volta anterior fica na memória da página
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); const n = cliNome(cfg.cliente); if (n && !cliErroNome(n, CLI)) CLI.nome = n, cliSalvar(); cfg.cliente = CLI.nome; salvaCfg(); cliRender(); } }   // ⚖️ D-155: o nome do backup vale se nenhum outro cliente o usa
     let falhaMem = false;
     if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { falhaMem = true; toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) { try { await Core.memoria.salvar(b.memoria); } catch (e) { falhaMem = true; } }   // E2: substituir troca a memória; somar só preenche se a atual está vazia
@@ -3361,7 +3362,7 @@ async function cliCarregar() {
   fmts = copiaNula(store.get('raiox_fmt', {})); conjs = copiaNula(store.get('raiox_conj', {})); acomp = acompLimpa(store.get('raiox_acomp', {})) || nulo();
   meus = meusLimpo(store.get('raiox_meus', {})) || nulo(); contas = contasLimpo(store.get('raiox_contas', {})) || nulo();
   layouts = layoutsLimpo(store.get('raiox_layout', {}), true) || nulo(); relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();
-  regs = []; mapa = new Map(); Core.memoria.definir(null); $('#status').textContent = '';   // F-113 (B-25)
+  regs = []; mapa = new Map(); cacheSV.clear(); Core.memoria.definir(null); $('#status').textContent = '';   // F-113 (B-25); F-126 (B-1)
   document.querySelectorAll('.jan').forEach(j => j.remove()); $('#dock').textContent = '';
   modoEd = false; Object.keys(abaAb).forEach(k => { delete abaAb[k]; });
   Object.assign(F, { conjunto: '', per: 'tudo', mes: '', de: '', ate: '', cd: '', cat: '', val: '', q: '', tA: '', tB: '' }); mostrar = 50;
