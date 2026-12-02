@@ -271,3 +271,10 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Núcleo: `Core.jeitoSomar` e `Core.cancelado` leem o vocabulário do livro (antes fixo no código); mesmas respostas de antes.
 - Sala de aula da `gsi-oficina`: `sala-de-aula/significado.py` (exercícios de 5 ramos + nomes neutros, gabarito de cena, papel, título e jeito de somar) e `test_significado.py`. Prova: 90,9, 0 erros calados, títulos 32/32, jeito 55/55.
 - Testes: `tests/test_f132.py` 4/4. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra). Sem macro (V3).
+
+## F-133 Pendências da F-127 e vermelhos antigos da suíte (02/12/2026)
+- B-1: a chave da correção "valor lido como nome" é um código curto (`v:…`), não o texto (nome de pessoa); o formato antigo com o texto continua desfazendo.
+- B-2: a 2ª volta da tela de colunas é guardada por (mapa da 1ª volta, desfeitas): o redesenho não refaz a conta; teto de 80 grupos ⚖️ D-241.
+- B-3: o conjunto "<conjunto> · linhas" não grava por cima de um relatório da pessoa com o mesmo nome (sufixo " (2)").
+- CA236 chamados: a coluna de hora separada da data não vira "Campo vazio" ⚖️ D-240. `test_macro_oficina` pula com motivo sem o `uno` (roda com /usr/bin/python3: 11/11).
+- Testes: `tests/test_f133.py` 5/5. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra).

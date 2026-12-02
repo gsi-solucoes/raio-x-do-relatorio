@@ -625,7 +625,7 @@ var Core = (function () {
     // A8 buracos: (a) campo vazio, (b) dias sem registro
     var saida = o.par && o.par[1] && sit ? o.par[1] : null;
     campos.forEach(function (k) {
-      if (k.t === 'codigo' || !L.length) return;
+      if (k.t === 'codigo' || k.t === 'hora' || !L.length) return;   // F-133 (⚖️ D-240): a hora é parte da data (D-199); vazio da data já é achado da data
       var ix = idx(function (r) { if (String(r.v[k.n] == null ? '' : r.v[k.n]).trim() !== '') return false; return !(k.n === saida && aberto(r)); });
       var p = 100 * ix.length / L.length;
       if (ix.length && p >= 20) A.push({ titulo: 'Campo vazio: ' + k.n, frase: k.n + ' está vazio em ' + fP(p) + ' dos registros (' + fI(ix.length) + ').', porque: 'vazio em 20% ou mais', ix: ix });
@@ -2475,10 +2475,11 @@ var Core = (function () {
     var multi = function (g) { var k = 0; g.por.forEach(function (cs) { if (new Set(cs.map(function (x) { return x.l; })).size >= 2) k++; }); return k; };
     var ehLinha = function (g) { var k = multi(g); return k >= 2 || (k === 1 && nreg === 1); };
     var modaC = function (g) { var ct = new Map(), b = null, q = 0; g.por.forEach(function (cs) { cs.forEach(function (x) { var k = (ct.get(x.c) || 0) + 1; ct.set(x.c, k); if (k > q) { q = k; b = x.c; } }); }); return b; };
-    // ---- valor × cabeçalho (F-127, ⚖️ D-232): o grupo "T" da 1ª volta, quando T é valor de uma coluna da linha em 2+ registros, é valor
-    G.slice().forEach(function (GT) {
+    function chaveValor(x) { var h = 5381, s = String(x); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'v:' + (h >>> 0).toString(36); }   // revisão F-127 (B-1): o texto (nome de pessoa) não vai ao formato guardado
+  // ---- valor × cabeçalho (F-127, ⚖️ D-232): o grupo "T" da 1ª volta, quando T é valor de uma coluna da linha em 2+ registros, é valor
+    if (G.length <= 80) G.slice().forEach(function (GT) {   // revisão F-127 (B-2, ⚖️ D-241): G×G×registros; com mais de 80 grupos a correção fica de fora
       var T = GT.n;
-      if (GT.n !== GT.nome || NOME_GERADO.test(T) || !caraRotulo(T) || desf.has(GT.nome) || aprendido(T) === 'nome') return;
+      if (GT.n !== GT.nome || NOME_GERADO.test(T) || !caraRotulo(T) || desf.has(chaveValor(GT.nome)) || desf.has(GT.nome) || aprendido(T) === 'nome') return;
       var L = null, qL = 0;
       G.forEach(function (g) {
         if (g === GT || g.forca) return; var q = 0;
@@ -2502,7 +2503,7 @@ var Core = (function () {
       tocados.forEach(function (g) { g.movido = true; g.por.forEach(function (cs) { cs.sort(function (a, b) { return a.l - b.l || a.c - b.c; }); }); });
       if (resto.size) { GT.por = resto; GT.n = 'Sem nome (depois de "' + L.n + '")'; GT.forca = true; GT.movido = true; }
       else descartadas.add(GT.nome);
-      correcoes.push({ tipo: 'valor', chave: GT.nome, grupo: GT.nome, nome: L.n, rotulo: T, certeza: 85,
+      correcoes.push({ tipo: 'valor', chave: chaveValor(GT.nome), grupo: GT.nome, nome: L.n, rotulo: T, certeza: 85,
         porque: '"' + T + '" aparece como valor de "' + L.n + '" em ' + qL + ' registros (na linha do serviço): é valor, não nome de coluna; as ' + n + (n === 1 ? ' linha' : ' linhas') + ' em que vinha como nome ' + (n === 1 ? 'voltou' : 'voltaram') + ' para "' + L.n + '"' });
     });
     G = G.filter(function (g) { return !descartadas.has(g.nome); });

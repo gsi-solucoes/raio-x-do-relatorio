@@ -14,6 +14,7 @@ pytestmark = pytest.mark.skipif(
     reason="LibreOffice (soffice) nao instalado: a oficina da macro nao roda aqui")
 
 openpyxl = pytest.importorskip("openpyxl")
+pytest.importorskip("uno", reason="a oficina da macro roda com o Python do sistema (/usr/bin/python3, que tem o uno do LibreOffice)")   # F-133
 CLIENTE, AREA = "Cliente Oficina", "Area Oficina"
 
 

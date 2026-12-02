@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fyWTQmXf18RzL5R/HyGxTjP95jZwK3SXwPh+Pfc8DMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0N3HqJ2vbVwxK2nPQB/p5vvn6D7gOoZXvn5D5iSVpVI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -914,7 +914,7 @@ var Core = (function () {
     // A8 buracos: (a) campo vazio, (b) dias sem registro
     var saida = o.par && o.par[1] && sit ? o.par[1] : null;
     campos.forEach(function (k) {
-      if (k.t === 'codigo' || !L.length) return;
+      if (k.t === 'codigo' || k.t === 'hora' || !L.length) return;   // F-133 (⚖️ D-240): a hora é parte da data (D-199); vazio da data já é achado da data
       var ix = idx(function (r) { if (String(r.v[k.n] == null ? '' : r.v[k.n]).trim() !== '') return false; return !(k.n === saida && aberto(r)); });
       var p = 100 * ix.length / L.length;
       if (ix.length && p >= 20) A.push({ titulo: 'Campo vazio: ' + k.n, frase: k.n + ' está vazio em ' + fP(p) + ' dos registros (' + fI(ix.length) + ').', porque: 'vazio em 20% ou mais', ix: ix });
@@ -2764,10 +2764,11 @@ var Core = (function () {
     var multi = function (g) { var k = 0; g.por.forEach(function (cs) { if (new Set(cs.map(function (x) { return x.l; })).size >= 2) k++; }); return k; };
     var ehLinha = function (g) { var k = multi(g); return k >= 2 || (k === 1 && nreg === 1); };
     var modaC = function (g) { var ct = new Map(), b = null, q = 0; g.por.forEach(function (cs) { cs.forEach(function (x) { var k = (ct.get(x.c) || 0) + 1; ct.set(x.c, k); if (k > q) { q = k; b = x.c; } }); }); return b; };
-    // ---- valor × cabeçalho (F-127, ⚖️ D-232): o grupo "T" da 1ª volta, quando T é valor de uma coluna da linha em 2+ registros, é valor
-    G.slice().forEach(function (GT) {
+    function chaveValor(x) { var h = 5381, s = String(x); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'v:' + (h >>> 0).toString(36); }   // revisão F-127 (B-1): o texto (nome de pessoa) não vai ao formato guardado
+  // ---- valor × cabeçalho (F-127, ⚖️ D-232): o grupo "T" da 1ª volta, quando T é valor de uma coluna da linha em 2+ registros, é valor
+    if (G.length <= 80) G.slice().forEach(function (GT) {   // revisão F-127 (B-2, ⚖️ D-241): G×G×registros; com mais de 80 grupos a correção fica de fora
       var T = GT.n;
-      if (GT.n !== GT.nome || NOME_GERADO.test(T) || !caraRotulo(T) || desf.has(GT.nome) || aprendido(T) === 'nome') return;
+      if (GT.n !== GT.nome || NOME_GERADO.test(T) || !caraRotulo(T) || desf.has(chaveValor(GT.nome)) || desf.has(GT.nome) || aprendido(T) === 'nome') return;
       var L = null, qL = 0;
       G.forEach(function (g) {
         if (g === GT || g.forca) return; var q = 0;
@@ -2791,7 +2792,7 @@ var Core = (function () {
       tocados.forEach(function (g) { g.movido = true; g.por.forEach(function (cs) { cs.sort(function (a, b) { return a.l - b.l || a.c - b.c; }); }); });
       if (resto.size) { GT.por = resto; GT.n = 'Sem nome (depois de "' + L.n + '")'; GT.forca = true; GT.movido = true; }
       else descartadas.add(GT.nome);
-      correcoes.push({ tipo: 'valor', chave: GT.nome, grupo: GT.nome, nome: L.n, rotulo: T, certeza: 85,
+      correcoes.push({ tipo: 'valor', chave: chaveValor(GT.nome), grupo: GT.nome, nome: L.n, rotulo: T, certeza: 85,
         porque: '"' + T + '" aparece como valor de "' + L.n + '" em ' + qL + ' registros (na linha do serviço): é valor, não nome de coluna; as ' + n + (n === 1 ? ' linha' : ' linhas') + ' em que vinha como nome ' + (n === 1 ? 'voltou' : 'voltaram') + ' para "' + L.n + '"' });
     });
     G = G.filter(function (g) { return !descartadas.has(g.nome); });
@@ -3127,7 +3128,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "2875f076ce";
+const VERSAO = "c5ddb48655";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3409,9 +3410,11 @@ function colunasDaFormula(rows, hi, m0, P) {
   let m = m0, corrs = [];
   if (P) {
     try {
-      const todas = Core.corrigirMapa(m0).correcoes;
+      // revisão F-127 (B-2): a correção é guardada por (mapa da 1ª volta, desfeitas); o redesenho não refaz a conta
+      const C0 = P._corr && P._corr.m0 === m0 ? P._corr : (P._corr = { m0, todas: Core.corrigirMapa(m0).correcoes, ch: null, cm: null }), todas = C0.todas;
       if (!P.desfeitas) { const u = Core.memoria.uso(); P.desfeitas = todas.filter(k => k.tipo === 'nome' && Core.cerebro.rotuloAprendido(u, k.nome) === 'valor').map(k => k.chave); }
-      const cm = Core.corrigirMapa(m0, { desfeitas: P.desfeitas }); m = cm.mapa; corrs = cm.correcoes; P.corrTodas = todas;
+      const ch = JSON.stringify(P.desfeitas); if (C0.ch !== ch) { C0.ch = ch; C0.cm = Core.corrigirMapa(m0, { desfeitas: P.desfeitas }); }
+      const cm = C0.cm; m = cm.mapa; corrs = cm.correcoes; P.corrTodas = todas;
     } catch (e) { m = m0; corrs = []; }
   }
   const cs = pensarSeguro(m), tab = m.tabela || [], hdr = hi >= 0 ? (rows[hi] || []).map(Core.t) : [];
@@ -4414,7 +4417,8 @@ async function importarLinhas(arq, fm, m, c) {
       x.linhas[k].forEach((l, i) => corpo.push([cod + ' · ' + (i + 1), cod].concat(cs.map(y => Core.t(l[y.g] || '')))));
     });
     if (!corpo.length) continue;
-    const nomeC = (c + ' · linhas' + (k ? ' ' + (k + 1) : '')).slice(0, 300);
+    const base = (c + ' · linhas' + (k ? ' ' + (k + 1) : '')).slice(0, 290), ehNosso = n => (conjs[n].campos || []).some(y => y.t === 'codigo' && y.n === COD_LINHA);
+    let nomeC = base, iC = 2; while (conjs[nomeC] && !ehNosso(nomeC)) nomeC = base + ' (' + iC++ + ')';   // revisão F-127 (B-3): não grava por cima de um relatório da pessoa com o mesmo nome
     const fm2 = { conjunto: nomeC, cols: [{ n: COD_LINHA, t: 'codigo' }, { n: 'Registro', t: 'texto' }].concat(cs.map(x => ({ n: x.n, t: x.t }))) };
     const res = await importarH(arq, fm2, corpo, null); if (!res) continue;
     const cj = conjs[res.c], nm = g => { const x = cs.find(y => y.g === g); return x ? x.n : null; };

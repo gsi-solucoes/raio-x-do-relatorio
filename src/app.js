@@ -279,9 +279,11 @@ function colunasDaFormula(rows, hi, m0, P) {
   let m = m0, corrs = [];
   if (P) {
     try {
-      const todas = Core.corrigirMapa(m0).correcoes;
+      // revisão F-127 (B-2): a correção é guardada por (mapa da 1ª volta, desfeitas); o redesenho não refaz a conta
+      const C0 = P._corr && P._corr.m0 === m0 ? P._corr : (P._corr = { m0, todas: Core.corrigirMapa(m0).correcoes, ch: null, cm: null }), todas = C0.todas;
       if (!P.desfeitas) { const u = Core.memoria.uso(); P.desfeitas = todas.filter(k => k.tipo === 'nome' && Core.cerebro.rotuloAprendido(u, k.nome) === 'valor').map(k => k.chave); }
-      const cm = Core.corrigirMapa(m0, { desfeitas: P.desfeitas }); m = cm.mapa; corrs = cm.correcoes; P.corrTodas = todas;
+      const ch = JSON.stringify(P.desfeitas); if (C0.ch !== ch) { C0.ch = ch; C0.cm = Core.corrigirMapa(m0, { desfeitas: P.desfeitas }); }
+      const cm = C0.cm; m = cm.mapa; corrs = cm.correcoes; P.corrTodas = todas;
     } catch (e) { m = m0; corrs = []; }
   }
   const cs = pensarSeguro(m), tab = m.tabela || [], hdr = hi >= 0 ? (rows[hi] || []).map(Core.t) : [];
@@ -1284,7 +1286,8 @@ async function importarLinhas(arq, fm, m, c) {
       x.linhas[k].forEach((l, i) => corpo.push([cod + ' · ' + (i + 1), cod].concat(cs.map(y => Core.t(l[y.g] || '')))));
     });
     if (!corpo.length) continue;
-    const nomeC = (c + ' · linhas' + (k ? ' ' + (k + 1) : '')).slice(0, 300);
+    const base = (c + ' · linhas' + (k ? ' ' + (k + 1) : '')).slice(0, 290), ehNosso = n => (conjs[n].campos || []).some(y => y.t === 'codigo' && y.n === COD_LINHA);
+    let nomeC = base, iC = 2; while (conjs[nomeC] && !ehNosso(nomeC)) nomeC = base + ' (' + iC++ + ')';   // revisão F-127 (B-3): não grava por cima de um relatório da pessoa com o mesmo nome
     const fm2 = { conjunto: nomeC, cols: [{ n: COD_LINHA, t: 'codigo' }, { n: 'Registro', t: 'texto' }].concat(cs.map(x => ({ n: x.n, t: x.t }))) };
     const res = await importarH(arq, fm2, corpo, null); if (!res) continue;
     const cj = conjs[res.c], nm = g => { const x = cs.find(y => y.g === g); return x ? x.n : null; };
