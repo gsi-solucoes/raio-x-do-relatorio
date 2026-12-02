@@ -127,3 +127,194 @@ def test_B3_coluna_proto_e_constructor_nao_perde_dado():
     assert r["cab"] == ["__proto__"] and r["v"] == "a", r
     assert r["lin"] == [{"constructor": "b", "toString": "f"}, {"constructor": "c", "toString": "g"}], r["lin"]
     assert r["poluiu"] is False
+
+
+# ---------- tela e gravação (CA-409) e painel do trabalho (CA-410) ----------
+from test_etapa1 import enviar, fechar_acompanhar, abrir_painel, backup  # noqa: E402
+from test_v2_e2 import pg  # noqa: E402,F401
+
+NOMES = ["FULANO TESTE", "CICLANO TESTE", "BELTRANO TESTE", "DEUTRANO TESTE"]
+
+
+def ficha_trabalho(caminho, n=12):
+    """Ficha fictícia de O.S. com título, cabeçalho e linhas Colaborador | Início | Fim (a O.S. 1005 tem uma linha sem Fim).
+    Devolve {código: [(colaborador, início datetime, fim datetime | None)]}."""
+    base, L, ora = dt.datetime(2026, 9, 1, 8, 0), [], {}
+    for i in range(n):
+        cod, ab = str(1001 + i), base + dt.timedelta(days=i)
+        L += ["ORDEM DE SERVIÇO,,,", "O.S.,Abertura,Cliente,Situação",
+              f"{cod},{ab:{F}},{['ALFA', 'BETA', 'GAMA'][i % 3]},{'CONCLUÍDA' if i % 4 else 'ABERTA'}", "Colaborador,Início,Fim,"]
+        t, ora[cod] = ab, []
+        for k in range(1 + i % 3):
+            ini = t + dt.timedelta(minutes=30 * (1 + (i + k) % 3))
+            fim = ini + dt.timedelta(minutes=30 * (1 + (2 * i + k) % 5))
+            t = fim
+            nome = NOMES[(i + k) % 4]
+            sem_fim = i == 4 and k == 0
+            L.append(f"{nome},{ini:{F}},{'' if sem_fim else fim.strftime(F)},")
+            ora[cod].append((nome, ini, None if sem_fim else fim))
+        L.append(",,,")
+    pathlib.Path(caminho).write_text("\n".join(L) + "\n", encoding="utf-8")
+    return ora
+
+
+def tela_de_colunas(pg):
+    d = pg.locator("dialog[open]").filter(has_text="Planilha montada").first
+    d.wait_for(timeout=8000)
+    return d
+
+
+def confirmar_colunas(pg):
+    tela_de_colunas(pg).get_by_role("button", name="Confirmar", exact=True).click()
+    pg.wait_for_timeout(1200)
+    fechar_acompanhar(pg)
+
+
+def test_CA409_tela_corrigi_sozinho_e_conjunto_das_linhas(pg, tmp_path):
+    arq = tmp_path / "ficha_os.csv"
+    ora = ficha_trabalho(arq)
+    enviar(pg, arq)
+    d = tela_de_colunas(pg)
+    txt = d.inner_text()
+    for nome in ["O.S.", "Abertura", "Cliente", "Situação"]:
+        g = d.get_by_role("group", name=f"Corrigi sozinho: {nome}")
+        assert g.count() == 1, (nome, txt[:1500])
+        assert "Porque" in g.inner_text() and "nome da coluna" in g.inner_text()
+    assert "ORDEM DE SERVIÇO · 1 (2)" not in d.locator("#colPlan").inner_text()
+    confirmar_colunas(pg)
+    opcoes = pg.locator("#fConj option").evaluate_all("os => os.map(o => o.textContent)")
+    assert "ficha_os" in opcoes and "ficha_os · linhas" in opcoes, opcoes
+    _, b = backup(pg)
+    bk = json.loads(b)
+    cj = bk["conjs"]["ficha_os · linhas"]
+    campos = {k["n"]: k for k in cj["campos"]}
+    assert campos["Linha do registro"]["t"] == "codigo" and "Registro" in campos, campos
+    assert campos["Início"]["t"] == "data" and campos["Fim"]["t"] == "data", campos
+    assert any(k["t"] == "hora" and k.get("par") == "Início" for k in cj["campos"]), cj["campos"]
+    linhas = [r for r in bk["registros"] if r["conjunto"] == "ficha_os · linhas"]
+    total = sum(len(v) for v in ora.values())
+    assert len(linhas) == total, (len(linhas), total)
+    por = {r["codigo"]: r["v"] for r in linhas}
+    for cod, ls in ora.items():
+        for i, (nome, ini, fim) in enumerate(ls):
+            v = por[f"{cod} · {i + 1}"]
+            assert v["Registro"] == cod and v["Colaborador"] == nome, v
+            assert v["Início"] == ini.strftime("%Y-%m-%dT%H:%M"), v
+            assert v.get("Fim", "") == (fim.strftime("%Y-%m-%dT%H:%M") if fim else ""), v
+    principal = {r["codigo"]: r["v"] for r in bk["registros"] if r["conjunto"] == "ficha_os"}
+    assert set(principal) == set(ora), sorted(principal)                    # o registro continua (D-210), código = O.S.
+    assert principal["1002"]["Colaborador"] == "; ".join(n for n, _, _ in ora["1002"]), principal["1002"]
+    assert {k["n"] for k in bk["conjs"]["ficha_os"]["campos"]} >= {"O.S.", "Abertura", "Cliente", "Situação"}
+    # carregar de novo não duplica
+    enviar(pg, arq)
+    pg.wait_for_timeout(1200)
+    fechar_acompanhar(pg)
+    _, b2 = backup(pg)
+    bk2 = json.loads(b2)
+    assert len([r for r in bk2["registros"] if r["conjunto"] == "ficha_os · linhas"]) == total
+    assert len([r for r in bk2["registros"] if r["conjunto"] == "ficha_os"]) == len(ora)
+    # nova carga com um Fim mudado: a linha de mesma posição é atualizada (D-210) e entra no histórico
+    _, ini0, fim0 = ora["1002"][1]
+    novo = fim0 + dt.timedelta(minutes=30)
+    arq.write_text(arq.read_text(encoding="utf-8").replace(f"{ini0:{F}},{fim0:{F}}", f"{ini0:{F}},{novo:{F}}"), encoding="utf-8")
+    enviar(pg, arq)
+    pg.wait_for_timeout(1200)
+    fechar_acompanhar(pg)
+    _, b3 = backup(pg)
+    bk3 = json.loads(b3)
+    v = {r["codigo"]: r["v"] for r in bk3["registros"] if r["conjunto"] == "ficha_os · linhas"}
+    assert len(v) == total and v["1002 · 2"]["Fim"] == novo.strftime("%Y-%m-%dT%H:%M"), v["1002 · 2"]
+    hl = [x for h in bk3["historico"] if h["conjunto"] == "ficha_os · linhas" for x in h["linhas"]]
+    assert any(x[0] == "1002 · 2" and x[1] == "Fim" for x in hl), hl
+    assert not pg.erros, pg.erros
+
+
+def test_CA409_desfazer_volta_o_nome_e_ensina(pg, tmp_path):
+    arq = tmp_path / "ficha_os.csv"
+    ficha_trabalho(arq)
+    enviar(pg, arq)
+    d = tela_de_colunas(pg)
+    d.get_by_role("button", name="Desfazer a correção de Abertura").click()
+    pg.wait_for_timeout(400)
+    d = tela_de_colunas(pg)
+    assert d.get_by_role("group", name="Corrigi sozinho: Abertura").count() == 0
+    assert d.get_by_role("group", name="Corrigi sozinho: Cliente").count() == 1
+    assert "ORDEM DE SERVIÇO · 2" in d.locator("#colPlan").inner_text()
+    confirmar_colunas(pg)
+    _, b = backup(pg)
+    bk = json.loads(b)
+    nomes = {k["n"] for k in bk["conjs"]["ficha_os"]["campos"]}
+    assert "ORDEM DE SERVIÇO · 2" in nomes and "Cliente" in nomes, nomes
+    assert bk["memoria"].get("rotulos") == {"ABERTURA": "v"}, bk["memoria"].get("rotulos")
+    assert any(f.get("corr", {}).get("desfeitas") == ["ORDEM DE SERVIÇO · 2"] for f in bk["fmts"].values()), bk["fmts"]
+
+
+def horas_trabalho(ora):
+    v = [(f - i).total_seconds() / 3600 for ls in ora.values() for (_, i, f) in ls if f]
+    import statistics
+    return statistics.mean(v), statistics.median(v), max(v)
+
+
+def durs(texto):
+    import re
+    out = []
+    for m in re.finditer(r"(?:(\d+)\s*d\s*)?(\d+)\s*h(?:\s*(\d+)\s*min)?|(\d+)\s*min", texto):
+        if m.group(4):
+            out.append(int(m.group(4)) / 60)
+        else:
+            out.append(int(m.group(1) or 0) * 24 + int(m.group(2)) + int(m.group(3) or 0) / 60)
+    return out
+
+
+def test_CA410_painel_do_trabalho(pg, tmp_path):
+    arq = tmp_path / "ficha_os.csv"
+    ora = ficha_trabalho(arq)
+    enviar(pg, arq)
+    confirmar_colunas(pg)
+    abrir_painel(pg)
+    if not pg.locator("#fConj").is_visible():
+        pg.locator("#filtros summary").click()                  # o seletor "Relatório" fica em Filtros
+    pg.get_by_role("combobox", name="Relatório", exact=True).select_option(label="ficha_os · linhas")
+    pg.wait_for_timeout(800)
+    q = pg.locator('[aria-label="Tempo trabalhado (por Linha do registro)"]')
+    assert q.count() == 1, pg.locator("[aria-label^='Tempo']").evaluate_all("e => e.map(x => x.getAttribute('aria-label'))")
+    t = " ".join(q.first.inner_text().split())
+    media, mediana, maior = horas_trabalho(ora)
+    import re
+    got = [durs(re.search(p + r":\s*([^·]+)", t).group(1))[0] for p in ("Média", "Mediana", "Maior")]
+    for g, e in zip(got, (media, mediana, maior)):
+        assert abs(g - e) <= 0.5, (got, (media, mediana, maior), t)
+    q.first.get_by_role("button", name="Por que esse nome").click()
+    assert "linha de serviço" in q.first.inner_text()
+    p = pg.locator('[aria-label="Tempo trabalhado por Colaborador"]')
+    assert p.count() == 1, pg.locator("[aria-label^='Tempo']").evaluate_all("e => e.map(x => x.getAttribute('aria-label'))")
+    import statistics
+    for nome in NOMES:
+        v = [(f - i).total_seconds() / 3600 for ls in ora.values() for (n, i, f) in ls if n == nome and f]
+        li = p.first.locator("li").filter(has_text=nome).first
+        txt = li.inner_text()
+        m = [durs(re.search(k + r"\s+([^·]+)", txt).group(1))[0] for k in ("média", "mediana", "maior")]
+        assert abs(m[0] - statistics.mean(v)) <= 0.5 and abs(m[1] - statistics.median(v)) <= 0.5 and abs(m[2] - max(v)) <= 0.5, (nome, m, v)
+    # backup -> apagar tudo -> restaurar: o relatório "· linhas" volta com o trabalho
+    from test_v2_e2 import apagar_tudo, restaurar
+    _, b = backup(pg)
+    assert json.loads(b)["conjs"]["ficha_os · linhas"]["trabalho"]["pessoa"] == "Colaborador"
+    apagar_tudo(pg)
+    restaurar(pg, b)
+    abrir_painel(pg)
+    if not pg.locator("#fConj").is_visible():
+        pg.locator("#filtros summary").click()
+    pg.get_by_role("combobox", name="Relatório", exact=True).select_option(label="ficha_os · linhas")
+    pg.wait_for_timeout(800)
+    assert pg.locator('[aria-label="Tempo trabalhado por Colaborador"]').count() == 1
+    assert not pg.erros, pg.erros
+
+
+def test_D239_coluna_com_nome_de_verdade_nao_vira_rotulo(tmp_path):
+    """Regressão (achada na F-127): na ficha "rótulo | valor" (test_v2_e3), Situação é sempre "NÃO ATENDIDO" e Solicitante vem
+    logo abaixo, na mesma coluna; a 2ª volta trocava "Solicitante" por "NÃO ATENDIDO". Coluna com nome dado pelo arquivo fica."""
+    from test_v2_e3 import arquivo_fichas_os
+    p = pathlib.Path(arquivo_fichas_os(tmp_path))
+    r = node("const fs = require('fs'); const rows = Core.parseCSV(fs.readFileSync(%s, 'utf8'));"
+             "const m = Core.formula(rows.rows || rows, 'f.csv'); saida(Core.linhasDoRegistro(m).correcoes);" % json.dumps(str(p)))
+    assert r == [], r

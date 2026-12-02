@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7ITByO8i+A8DEkCOTxhXAFW8Z+JD4xwg9/lypVLxE0I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fyWTQmXf18RzL5R/HyGxTjP95jZwK3SXwPh+Pfc8DMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -66,7 +66,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 dialog::backdrop{background:#0008}
 /* F-97: tela de colunas (E3) */
 
-.mini{border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden;max-width:100%}.miniBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px}.miniBar button{min-height:32px;padding:0 8px}.miniVista{position:relative;overflow:hidden;height:120px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:#fff}.miniFolha{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;padding:4px;color:#111}.miniFolha table{border-collapse:collapse;font-size:13px;margin:0}.miniFolha td,.miniFolha th{border:1px solid #ccc;padding:2px 6px;white-space:nowrap;color:#111;text-transform:none}.miniFolha th{background:#eef0f6;font-weight:600}.miniFolha th[data-rot]::before{content:attr(data-rot)}.miniFolha mark{background:#ffe066;color:#111;outline:2px solid #d97706}.miniFolha .igual,.miniFolha mark.igual{background:#b7ebc0}.miniArq{font-weight:600;margin:6px 0 2px}.miniFalta{color:#92400e;margin:2px 0}.np{border-left:4px solid var(--accent);padding:4px 10px;margin:6px 0}.npLista{max-height:30vh;overflow:auto}.np label.chk{display:block;margin:2px 0}.consist{border-left:4px solid #2563eb;padding:2px 10px;margin:6px 0}
+.mini{border:1px solid var(--line);border-radius:8px;margin:6px 0;overflow:hidden;max-width:100%}.miniBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 6px}.miniBar button{min-height:32px;padding:0 8px}.miniVista{position:relative;overflow:hidden;height:120px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:#fff}.miniFolha{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;padding:4px;color:#111}.miniFolha table{border-collapse:collapse;font-size:13px;margin:0}.miniFolha td,.miniFolha th{border:1px solid #ccc;padding:2px 6px;white-space:nowrap;color:#111;text-transform:none}.miniFolha th{background:#eef0f6;font-weight:600}.miniFolha th[data-rot]::before{content:attr(data-rot)}.miniFolha mark{background:#ffe066;color:#111;outline:2px solid #d97706}.miniFolha .igual,.miniFolha mark.igual{background:#b7ebc0}.miniArq{font-weight:600;margin:6px 0 2px}.miniFalta{color:#92400e;margin:2px 0}.np{border-left:4px solid var(--accent);padding:4px 10px;margin:6px 0}.npLista{max-height:30vh;overflow:auto}.np label.chk{display:block;margin:2px 0}.consist{border-left:4px solid #2563eb;padding:2px 10px;margin:6px 0}.corrigi{border-left:4px solid #16a34a;padding:2px 10px;margin:6px 0}
 #dlgCol{max-width:min(1000px,96vw)}#dlgCol h4{margin:14px 0 6px}#colPlan th{white-space:nowrap;text-transform:none}.tirar{min-width:26px;min-height:26px;width:26px;height:26px;padding:0;margin-left:6px;border-radius:50%;line-height:1;vertical-align:middle}.tirar::after{content:'\00d7'}
 .colLista ul,.colTir ul{list-style:none;padding:0;margin:0}.colItem{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}.colItem.tirada{opacity:.6}.colItem p{margin:4px 0}.perg .opc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.perg button[aria-pressed=true]{outline:2px solid var(--accent)}.pend{border-left:4px solid #d97706;padding:4px 10px;margin:6px 0}.colVaz label.chk{display:block;margin:4px 14px}
 #cfTab input{width:100%;min-width:70px;box-sizing:border-box;font:inherit;padding:3px 5px}
@@ -2736,6 +2736,7 @@ var Core = (function () {
     var correcoes = [], descartadas = new Set(), novoNome = new Map(), usados = new Set();
     var caraRotulo = function (v) { var tp = null; try { tp = formula.tipo(v); } catch (e) { tp = null; } return (tp === 'termo' || tp === 'frase') && !/\d/.test(v); };
     G.forEach(function (R) {
+      if (!NOME_GERADO.test(R.nome)) return;   // F-127 (⚖️ D-239): só coluna sem nome de verdade (nome que a 1ª volta inventou) pode ser rótulo
       var cont = new Map(), n = 0;
       R.por.forEach(function (cs) { if (cs.length !== 1) return; n++; cont.set(cs[0].v, (cont.get(cs[0].v) || 0) + 1); });
       if (n < 3 || n < 0.9 * R.por.size) return;
@@ -2745,7 +2746,7 @@ var Core = (function () {
       var onde = new Set(); R.por.forEach(function (cs) { cs.forEach(function (x) { if (x.v === txt) onde.add(x.l + ':' + x.c); }); });
       var melhor = null;
       G.forEach(function (T) {
-        if (T === R || melhor || usados.has(T) || descartadas.has(T.nome) || T.por.size < 3) return;
+        if (T === R || melhor || usados.has(T) || descartadas.has(T.nome) || T.por.size < 3 || !NOME_GERADO.test(T.nome)) return;   // ⚖️ D-239
         var ok = 0, temTxt = false;
         T.por.forEach(function (cs) {
           cs.forEach(function (x) { if (x.v === txt) temTxt = true; if (onde.has((x.l - 1) + ':' + x.c)) ok++; });
@@ -3126,7 +3127,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "5eb211c959";
+const VERSAO = "2875f076ce";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -3165,8 +3166,8 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; const pa = papeisLimpo(x.papeis); if (pa) cj[k].papeis = pa; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
-    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; const pa = papeisLimpo(x.papeis); if (pa) cj[k].papeis = pa; const tb = trabalhoLimpo(x.trabalho, cj[k].campos); if (tb) cj[k].trabalho = tb; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
+    if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; if (fo && x.corr && typeof x.corr === 'object' && Array.isArray(x.corr.desfeitas) && x.corr.desfeitas.length <= 200 && x.corr.desfeitas.every(n => typeof n === 'string' && n.length <= 300)) fm[k].corr = { desfeitas: x.corr.desfeitas.slice() }; if (!fo && Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
       if (!(typeof x.codigo === 'string' || typeof x.codigo === 'number') || String(x.codigo).trim() === '') return null;
@@ -3402,13 +3403,36 @@ function colunasDaTabela(rows, hi, m, arquivo) {
   return { cols, total: corpo.length, branco: rows.slice(hi + 1).length - corpo.length, corpo, hdr };
 }
 // colunas no jeito "formula": uma por grupo da fórmula; as linhas são os registros (mapa.tabela)
-function colunasDaFormula(rows, hi, m) {
+function colunasDaFormula(rows, hi, m0, P) {
+  // F-127 (V2.18c itens 10 e 13): a 2ª volta corrige a 1ª (rótulo lido como valor, valor lido como nome); P.desfeitas = o que a pessoa desfez.
+  // A memória do cliente entra como "já desfeito" (texto que a pessoa disse ser valor, ⚖️ D-233)
+  let m = m0, corrs = [];
+  if (P) {
+    try {
+      const todas = Core.corrigirMapa(m0).correcoes;
+      if (!P.desfeitas) { const u = Core.memoria.uso(); P.desfeitas = todas.filter(k => k.tipo === 'nome' && Core.cerebro.rotuloAprendido(u, k.nome) === 'valor').map(k => k.chave); }
+      const cm = Core.corrigirMapa(m0, { desfeitas: P.desfeitas }); m = cm.mapa; corrs = cm.correcoes; P.corrTodas = todas;
+    } catch (e) { m = m0; corrs = []; }
+  }
   const cs = pensarSeguro(m), tab = m.tabela || [], hdr = hi >= 0 ? (rows[hi] || []).map(Core.t) : [];
   const cols = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length).map(g => colunaNova({ g: g.nome, orig: g.nome, grupo: g.nome, mapa: m,
     ct: cs.find(c => c.parte === 'tipo' && c.grupo === g.nome), cd: cs.find(c => c.parte === 'data' && c.grupo === g.nome),
+    corrs: corrs.filter(k => k.nome === g.nome),
     val: i => { const x = tab[i] && tab[i][g.nome]; return Array.isArray(x) ? x.join('; ') : ''; } }));
   (m.colunas_sujeira || []).forEach(j => cols.push(colunaNova({ orig: hdr[j - 1] || 'Coluna ' + j, vazia: true, val: () => '' })));
   return { cols, total: tab.length, branco: 0 };
+}
+// F-127: "Corrigi sozinho" da 2ª volta na tela de colunas, com o porquê e "Desfazer" (a resposta vira aprendizado ao confirmar)
+function corrigiSozinho(c, desfazer) {
+  return (c.corrs || []).map(k => el('div', { class: 'corrigi', role: 'group', 'aria-label': 'Corrigi sozinho: ' + (k.tipo === 'nome' ? k.nome : k.rotulo) },
+    el('p', null, el('b', { text: 'Corrigi sozinho' }), ' (certeza ' + k.certeza + '%): ' + (k.tipo === 'nome' ? 'no arquivo esta coluna veio como “' + k.chave + '”; o nome dela é “' + k.nome + '”.' : '“' + k.rotulo + '” é valor de ' + k.nome + ', não o nome de uma coluna.')),
+    el('p', { class: 'muted', text: 'Porque ' + k.porque + '.' }),
+    el('button', { type: 'button', text: 'Desfazer', 'aria-label': 'Desfazer a correção de ' + (k.tipo === 'nome' ? k.nome : k.rotulo), onclick: () => desfazer(k) })));
+}
+async function aprenderRotulos(txts) {   // F-127: correção desfeita = o texto é valor (só rótulo constante; nome de pessoa não vai para a memória)
+  if (!txts.length) return;
+  try { let u = Core.memoria.uso(); txts.forEach(x => { u = Core.cerebro.aprendeRotulo(u, x, 'valor'); }); await Core.memoria.salvar(u); }
+  catch (e) { toast('Não consegui guardar o que aprendi com as suas respostas.'); }
 }
 // CA-326: resposta de data contra a ordem no tempo (≥ 90% dos registros, nota da fórmula R19) -> texto da prova; null = não contradiz
 function contraProva(cols, col, P) {
@@ -3489,7 +3513,7 @@ function telaColunas(entrada, edicao) {
     };
     const reinicia = P => {
       const m0 = P.S.hi === P.hi0 ? P.m0 : null;
-      P.M = edicao ? colunasDaEdicao(P.rows, edicao) : P.S.modo === 'col' ? colunasDaTabela(P.rows, P.S.hi, m0, P.arquivo) : colunasDaFormula(P.rows, P.S.hi, P.m0);
+      P.M = edicao ? colunasDaEdicao(P.rows, edicao) : P.S.modo === 'col' ? colunasDaTabela(P.rows, P.S.hi, m0, P.arquivo) : colunasDaFormula(P.rows, P.S.hi, P.m0, P);
       P.M.cols.forEach(c => { c.parte = P; c.np = { aberto: false, marcados: new Set() }; marcaMesmo(c); });
       if (edicao) { P.S.idSel = Math.max(0, edicao.cols.findIndex(x => x.t === 'codigo')); P.S.sitSel = edicao.cols.findIndex(x => x.t === 'situacao'); }
       else {
@@ -3797,6 +3821,7 @@ function telaColunas(entrada, edicao) {
           if (difs.length) li.append(el('div', { class: 'consist' }, el('p', { text: 'No outro relatório você ' + difs.join(' e ') + '. Usar o mesmo?' }),
             el('button', { type: 'button', text: 'Usar o mesmo', onclick: () => { c.nome = ca.nome; c.expl = ca.expl; c.digitado = true; c.nomeAuto = false; c.tipo = ca.tipo; c.papel = ca.papel; c.pend = null; redesenha(); } })));
         }
+        if (c.corrs && c.corrs.length) li.append(...corrigiSozinho(c, k => { const P = c.parte; P.desfeitas = (P.desfeitas || []).concat([k.chave]); reinicia(P); cruzar(); redesenha(); }));
         if (c.boca === SOZ && !c.aberta) li.append(el('button', { type: 'button', text: 'Corrigir', onclick: () => { c.aberta = true; redesenha(); } }));
         else li.append(pergunta(c, redesenha));
         if (!edicao) {
@@ -3868,7 +3893,10 @@ function telaColunas(entrada, edicao) {
             // B-17: a memória só aprende depois que a importação for aceita (quem chama roda `ensina`). B-16: cabeçalho escolhido à mão não ensina.
             // Jeito ficha: as "palavras de célula" são só as células de VALOR do arquivo inteiro (registros da fórmula), nunca os rótulos (D-134).
             const ensina = S.hi === P.hi0 || modoF ? mFull => aprenderDaTela(Cp, P.arquivo, (modoF ? valoresDosRegistros(mFull) : P.rows.filter((r, i) => i !== P.hi0 && i !== S.hi)).concat(celulasDosOutros(P))) : null;
-            return modoF ? { conjunto: nomeF, cols, modo: 'formula', ensina, ext } : { conjunto: nomeF, cols, hi: S.hi, branco: P.M.branco, ensina, ext };
+            // F-127: correção desfeita de rótulo (tipo nome) vira aprendizado só depois que a importação for aceita (B-17)
+            const desfTxt = modoF ? (P.corrTodas || []).filter(k => k.tipo === 'nome' && (P.desfeitas || []).indexOf(k.chave) >= 0).map(k => k.nome) : [];
+            const ensina2 = desfTxt.length ? async mFull => { if (ensina) await ensina(mFull); await aprenderRotulos(desfTxt); } : ensina;
+            return modoF ? { conjunto: nomeF, cols, modo: 'formula', ensina: ensina2, ext, corr: { desfeitas: (P.desfeitas || []).slice() } } : { conjunto: nomeF, cols, hi: S.hi, branco: P.M.branco, ensina, ext };
           }));
         } }),
         el('button', { type: 'button', text: 'Cancelar', onclick: () => { d.close(); ok(null); } })));
@@ -4177,11 +4205,13 @@ async function concluir(p, ensina, ext) {
     if (rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(arq, rows.length) + ' Se o formato lembrado atrapalha, toque em Esquecer nele, em Configurações.'); return null; }
     if (!m || rows.length > AMOSTRA) { try { m = Core.formula(rows, arq); } catch (e) { m = null; } }
     if (!m) return null;
+    // F-127: formato novo (com corr) = mapa com as correções da 2ª volta, as mesmas da tela (as desfeitas ficam de fora)
+    if (fm.corr) { try { m = Core.corrigirMapa(m, { desfeitas: fm.corr.desfeitas }).mapa; } catch (e) { /* fica a 1ª volta */ } }
     if (rows.length > AMOSTRA) {   // nota da revisão F-97: grupo que só aparece depois da amostra da tela não tem coluna no formato e sairia calado
       const tem = new Set(fm.cols.map(x => x.g)), novos = m.grupos.filter(g => !g.ctx && g.cel && g.cel.length && !tem.has(g.nome)).length;
       if (novos) toast(novos + (novos === 1 ? ' campo só aparece' : ' campos só aparecem') + ' depois da linha ' + AMOSTRA + ' de ' + arq + ' e ficou de fora. Para incluir, toque em Esquecer no formato, em Configurações.');
     }
-    const res = await importarH(arq, fm, null, m, ext); if (res && ensina) await ensina(m); return res;
+    const res = await importarH(arq, fm, null, m, ext); if (res && fm.corr) await importarLinhas(arq, fm, m, res.c); if (res && ensina) await ensina(m); return res;
   }
   const hf = typeof fm.hi === 'number' ? fm.hi : hi, todas = rows.slice(hf + 1), corpo = todas.filter(r => r.some(x => Core.t(x)));
   if (todas.length - corpo.length > 0) toast((todas.length - corpo.length) + (todas.length - corpo.length === 1 ? ' linha em branco deixada de fora.' : ' linhas em branco deixadas de fora.'));
@@ -4204,7 +4234,7 @@ async function processarVarios(tabs) {
     const p = novos[i], lider = p.segue >= 0 ? novos[p.segue] : p, r = rs[lider.k]; if (!r) continue;
     if (r.modo === 'formula' && p.rows.length > TETO_LINHAS_FICHA) { toast(avisoGrande(p.arquivo, p.rows.length)); continue; }   // F-109 (M-7): antes de gravar o formato, para não repetir
     if (p.segue < 0) {
-      p.fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula' } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
+      p.fm = r.modo === 'formula' ? { conjunto: r.conjunto, cols: r.cols, modo: 'formula', corr: r.corr || { desfeitas: [] } } : { conjunto: r.conjunto, cols: r.cols, hi: r.hi };
       fmts[r.modo === 'formula' || p.hi < 0 ? p.sigF : p.sig] = p.fm; store.set('raiox_fmt', fmts);
     } else if (lider.fm) p.fm = lider.fm; else continue;
     try { const x = await concluir(p, p.segue < 0 ? r.ensina || null : null, r.ext); if (x) res.push(x); } catch (e) { toast('Não consegui importar ' + p.arquivo + '.'); }
@@ -4361,6 +4391,46 @@ async function importar(fm, corpo, mf, ext) {
   ordemAuto(c);   // V2.16: a ordem automática olha os registros já somados
   await IDB.put(mudou);
   return { c, lidos: noArq.size, novos, alt };
+}
+/* F-127 (V2.18c itens 11 e 12): as linhas do registro (Core.linhasDoRegistro) vão para o conjunto "<conjunto> · linhas": uma linha por
+   linha da ficha, código "<registro> · n", coluna "Registro" e as colunas da linha com o tipo da tela (data com Hora, D-199). O registro
+   continua com "a; b" (D-210). As datas da linha são o trabalho de cada um (conjs[..].trabalho, D-212) */
+const COD_LINHA = 'Linha do registro';
+async function importarLinhas(arq, fm, m, c) {
+  let lr; try { lr = Core.linhasDoRegistro(m); } catch (e) { return; }
+  if (!lr || !lr.tabelas.length) return;
+  const xc = fm.cols.find(x => x.t === 'codigo'); if (!xc || !xc.g) return;
+  const porG = new Map(fm.cols.filter(x => x.g).map(x => [x.g, x])), tab = m.tabela || [];
+  for (let k = 0; k < lr.tabelas.length; k++) {
+    const tb = lr.tabelas[k], tr = tb.trabalho || null;
+    const cs = tb.colunas.map(g => { const x = porG.get(g); if (!x || x.t === 'ignorar' || x.x) return null;
+      let t = x.t === 'codigo' ? 'texto' : x.t; if (tr && tr.pessoa === g && (t === 'texto' || t === 'categoria')) t = 'categoria';   // ⚖️ D-212: a pessoa é categoria
+      return { g, n: x.n, t }; }).filter(Boolean);
+    if (!cs.length) continue;
+    const usados = new Set([COD_LINHA.toLowerCase(), 'registro']); cs.forEach(x => { let n = x.n, i = 2; while (usados.has(n.toLowerCase())) n = x.n + ' ' + i++; usados.add(n.toLowerCase()); x.n = n; });
+    const corpo = [];
+    lr.registros.forEach((x, r) => {
+      const v = tab[r] && tab[r][xc.g], cod = Array.isArray(v) ? Core.t(v.join('; ')) : ''; if (!cod) return;
+      x.linhas[k].forEach((l, i) => corpo.push([cod + ' · ' + (i + 1), cod].concat(cs.map(y => Core.t(l[y.g] || '')))));
+    });
+    if (!corpo.length) continue;
+    const nomeC = (c + ' · linhas' + (k ? ' ' + (k + 1) : '')).slice(0, 300);
+    const fm2 = { conjunto: nomeC, cols: [{ n: COD_LINHA, t: 'codigo' }, { n: 'Registro', t: 'texto' }].concat(cs.map(x => ({ n: x.n, t: x.t }))) };
+    const res = await importarH(arq, fm2, corpo, null); if (!res) continue;
+    const cj = conjs[res.c], nm = g => { const x = cs.find(y => y.g === g); return x ? x.n : null; };
+    if (cj && tr) { const o = { nome: tr.nome || null, porque: String(tr.porque || '').slice(0, 600), pessoa: nm(tr.pessoa) };
+      if (tr.inicio) { o.inicio = nm(tr.inicio); o.fim = nm(tr.fim); } else o.data = nm(tr.data);
+      cj.trabalho = trabalhoLimpo(o, cj.campos); salvaConjs(); }
+  }
+}
+// F-127: trabalho da linha guardado no relatório "· linhas" (também vem do backup): nomes de colunas que existem, textos curtos
+function trabalhoLimpo(o, campos) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !Array.isArray(campos)) return null;
+  const col = n => typeof n === 'string' && campos.some(k => k.n === n) ? n : null, txt = (s, n) => typeof s === 'string' && s.trim() && s.length <= n && !NOME_RUIM.test(s) ? s : null;
+  const r = { pessoa: col(o.pessoa), porque: txt(o.porque, 600) };
+  if (col(o.inicio) && col(o.fim) && o.inicio !== o.fim) { r.inicio = o.inicio; r.fim = o.fim; r.nome = txt(o.nome, 200) || 'Tempo trabalhado'; }
+  else if (col(o.data)) r.data = o.data; else return null;
+  return r;
 }
 let alvoLeitura = null;   // F-114 (B-31): cliente dono da leitura em andamento
 let cargaP = null, cargaFim = () => {};   // F-100: gravação da carga em curso; o backup espera ela terminar para levar registros e histórico juntos
@@ -4589,6 +4659,7 @@ async function renomearCampo(c, de, para0) {
   const troca = s => s === de ? para : s, mudou = [];
   k.n = para; cj.campos.forEach(x => { if (x.t === 'hora' && x.par === de) x.par = para; });   // V2.18: a Hora acompanha a Data
   if (cj.papeis && cj.papeis[Core.norm(de)] && Core.norm(de) !== Core.norm(para)) { cj.papeis[Core.norm(para)] = cj.papeis[Core.norm(de)]; delete cj.papeis[Core.norm(de)]; }   // V2.19 E19b: a resposta do papel acompanha o nome
+  if (cj.trabalho) ['inicio', 'fim', 'data', 'pessoa'].forEach(q => { if (cj.trabalho[q] === de) cj.trabalho[q] = para; });   // F-127
   if (cj.tempos) { const tp = nulo(); Object.keys(cj.tempos).forEach(q => { tp[q.split('\u2192').map(troca).join('\u2192')] = cj.tempos[q]; }); cj.tempos = tp; }
   Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
   regs.forEach(r => { if (r.conjunto !== c || !(de in r.v)) return; const v = nulo(); Object.keys(r.v).forEach(q => { v[q === de ? para : q] = r.v[q]; }); r.v = v; mudou.push(r); });
@@ -4871,6 +4942,12 @@ function segundaVolta(c, todos, ds) {
     if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; }
     else { const m = Core.cerebro.intervaloAprendido(uso, x.de, x.ate); if (m) { x.auto = x.nome; if (m.nome) x.nome = m.nome; x.confirmado = true; x.daMemoria = true; } }
     return x; });
+  // F-127 (V2.18c item 12, D-212): no relatório "· linhas", o intervalo Início → Fim da linha é o trabalho de cada um
+  const tr = (conjs[c] || {}).trabalho;
+  if (tr && tr.inicio) ints.forEach(x => { if (x.de !== tr.inicio || x.ate !== tr.fim) return;
+    if (x.confirmado) { const proprio = x.auto != null && x.nome !== x.auto; x.auto = tr.nome; if (!proprio) x.nome = tr.nome; }   // o nome dado pela pessoa vale
+    else { x.nome = tr.nome; x.certeza = Math.max(x.certeza, 0.85); x.kpi = null; }
+    x.porque = tr.porque || x.porque; x.trabalho = true; });
   return { ms, ints };
 }
 const LIMIAR_BOCA = 0.75;   // ⚖️ D-107

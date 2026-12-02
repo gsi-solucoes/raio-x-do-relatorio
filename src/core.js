@@ -2447,6 +2447,7 @@ var Core = (function () {
     var correcoes = [], descartadas = new Set(), novoNome = new Map(), usados = new Set();
     var caraRotulo = function (v) { var tp = null; try { tp = formula.tipo(v); } catch (e) { tp = null; } return (tp === 'termo' || tp === 'frase') && !/\d/.test(v); };
     G.forEach(function (R) {
+      if (!NOME_GERADO.test(R.nome)) return;   // F-127 (⚖️ D-239): só coluna sem nome de verdade (nome que a 1ª volta inventou) pode ser rótulo
       var cont = new Map(), n = 0;
       R.por.forEach(function (cs) { if (cs.length !== 1) return; n++; cont.set(cs[0].v, (cont.get(cs[0].v) || 0) + 1); });
       if (n < 3 || n < 0.9 * R.por.size) return;
@@ -2456,7 +2457,7 @@ var Core = (function () {
       var onde = new Set(); R.por.forEach(function (cs) { cs.forEach(function (x) { if (x.v === txt) onde.add(x.l + ':' + x.c); }); });
       var melhor = null;
       G.forEach(function (T) {
-        if (T === R || melhor || usados.has(T) || descartadas.has(T.nome) || T.por.size < 3) return;
+        if (T === R || melhor || usados.has(T) || descartadas.has(T.nome) || T.por.size < 3 || !NOME_GERADO.test(T.nome)) return;   // ⚖️ D-239
         var ok = 0, temTxt = false;
         T.por.forEach(function (cs) {
           cs.forEach(function (x) { if (x.v === txt) temTxt = true; if (onde.has((x.l - 1) + ':' + x.c)) ok++; });
