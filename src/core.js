@@ -2388,14 +2388,15 @@ var Core = (function () {
   /* ===== V2 (F-96, E2): MEMÓRIA DO USO no aparelho. Um objeto só (o `uso` do cérebro). Quem guarda no IndexedDB, por cliente, é o app
      (liga() recebe a função que grava); no Node e nos testes de núcleo fica só em memória. Nada sai do aparelho. ===== */
   var memoria = (function () {
-    var atual = null, ponte = null;
+    var atual = null, ponte = null, geracao = 0;   // F-126 (B-2 da F-125): a geração muda a cada definir (troca de cliente)
     function vazio() { return cerebro.usoVazio(); }
     atual = vazio();
     return {
       vazio: vazio,
       uso: function () { return atual; },                                   // o uso em vigor (síncrono)
-      definir: function (u) { atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
-      salvar: async function (u) { var novo = cerebro.usoLimpo(u); if (ponte) await ponte(novo); atual = novo; return atual; },   // F-107 (B-9): só troca depois de gravar; falhou = erro e a memória em uso fica como estava
+      definir: function (u) { geracao++; atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
+      // F-126 (B-2): se o cliente mudou enquanto gravava, a gravação vale só para o cliente antigo (a ponte já escolheu a chave dele) e a memória em uso não troca
+      salvar: async function (u) { var novo = cerebro.usoLimpo(u), g = geracao; if (ponte) await ponte(novo); if (g === geracao) atual = novo; return novo; },   // F-107 (B-9): só troca depois de gravar; falhou = erro e a memória em uso fica como estava
       liga: function (gravar) { ponte = typeof gravar === 'function' ? gravar : null; }
     };
   })();

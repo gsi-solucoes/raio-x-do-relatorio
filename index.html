@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T2/AWCAz7FSgxic9h7JO7Nw6MxSptZ+oWstTYF3IaAQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wfwbS6JcpuBzFCBJQu6343k/l7RrFWvXZnGm6nkGTr4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2671,14 +2671,15 @@ var Core = (function () {
   /* ===== V2 (F-96, E2): MEMÓRIA DO USO no aparelho. Um objeto só (o `uso` do cérebro). Quem guarda no IndexedDB, por cliente, é o app
      (liga() recebe a função que grava); no Node e nos testes de núcleo fica só em memória. Nada sai do aparelho. ===== */
   var memoria = (function () {
-    var atual = null, ponte = null;
+    var atual = null, ponte = null, geracao = 0;   // F-126 (B-2 da F-125): a geração muda a cada definir (troca de cliente)
     function vazio() { return cerebro.usoVazio(); }
     atual = vazio();
     return {
       vazio: vazio,
       uso: function () { return atual; },                                   // o uso em vigor (síncrono)
-      definir: function (u) { atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
-      salvar: async function (u) { var novo = cerebro.usoLimpo(u); if (ponte) await ponte(novo); atual = novo; return atual; },   // F-107 (B-9): só troca depois de gravar; falhou = erro e a memória em uso fica como estava
+      definir: function (u) { geracao++; atual = cerebro.usoLimpo(u); return atual; },   // troca sem gravar (carga inicial, troca de cliente)
+      // F-126 (B-2): se o cliente mudou enquanto gravava, a gravação vale só para o cliente antigo (a ponte já escolheu a chave dele) e a memória em uso não troca
+      salvar: async function (u) { var novo = cerebro.usoLimpo(u), g = geracao; if (ponte) await ponte(novo); if (g === geracao) atual = novo; return novo; },   // F-107 (B-9): só troca depois de gravar; falhou = erro e a memória em uso fica como estava
       liga: function (gravar) { ponte = typeof gravar === 'function' ? gravar : null; }
     };
   })();
@@ -2688,7 +2689,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
 })();
-const VERSAO = "7edee68391";
+const VERSAO = "2d63c888e5";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5918,11 +5919,12 @@ function iniciaConfig() {
   $('#apagarTudo').onclick = async () => {
     if (lendo || restaurando) { toast('Espere terminar a leitura ou a restauração.'); return; }   // F-114 (M-11)
     const r = await perguntar('Apagar todos os dados', 'Isso apaga os ' + regs.length + ' registros do cliente “' + CLI.nome + '” neste aparelho (os outros clientes não mudam). Baixe um backup antes se quiser guardar. Apagar mesmo?', [{ t: 'Apagar', v: true, prim: true }, { t: 'Cancelar', v: null }]);
-    if (!r) return; await IDB.clear(); await IDB.histClear(); hist = []; if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
+    if (!r) return; await IDB.clear(); await IDB.histClear(); hist = []; if (cliLegado(CLI)) await IDB.oldClear(); regs = []; mapa = new Map(); cacheSV.clear(); conjs = nulo(); salvaConjs(); acomp = nulo(); salvaAcomp(); meus = nulo(); salvaMeus(); contas = nulo(); salvaContas(); layouts = nulo(); salvaLay(); relG = nulo(); salvaRel(); let okMem = true; try { await zeraMemoria(); } catch (e) { okMem = false; } modoEd = false; F.conjunto = ''; render(); renderConfig(); toast(okMem ? 'Dados apagados.' : 'Dados apagados, mas não consegui apagar o que o Raio X aprendeu. Use "Apagar o que aprendeu".');
   };
 }
 // restaura um backup (já validado) no cliente ATIVO: 'somar' ou 'subst'; quieto = sem aviso no fim (backup de todos)
 async function aplicarBackup(b, r, quieto) {
+    cacheSV.clear();   // F-126 (B-1 da F-125): nada da 2ª volta anterior fica na memória da página
     if (r === 'subst') { await IDB.clear(); regs = []; mapa = new Map(); conjs = nulo(); fmts = nulo(); acomp = nulo(); meus = nulo(); contas = nulo(); layouts = nulo(); relG = nulo(); store.set('raiox_sin', {}); if (b.cfg) { cfg = cfgLimpa(b.cfg, cfg); const n = cliNome(cfg.cliente); if (n && !cliErroNome(n, CLI)) CLI.nome = n, cliSalvar(); cfg.cliente = CLI.nome; salvaCfg(); cliRender(); } }   // ⚖️ D-155: o nome do backup vale se nenhum outro cliente o usa
     let falhaMem = false;
     if (r === 'subst') { try { await zeraMemoria(b.memoria); } catch (e) { falhaMem = true; toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'); } } else if (b.memoria && memVazia(Core.memoria.uso())) { try { await Core.memoria.salvar(b.memoria); } catch (e) { falhaMem = true; } }   // E2: substituir troca a memória; somar só preenche se a atual está vazia
@@ -6052,7 +6054,7 @@ async function cliCarregar() {
   fmts = copiaNula(store.get('raiox_fmt', {})); conjs = copiaNula(store.get('raiox_conj', {})); acomp = acompLimpa(store.get('raiox_acomp', {})) || nulo();
   meus = meusLimpo(store.get('raiox_meus', {})) || nulo(); contas = contasLimpo(store.get('raiox_contas', {})) || nulo();
   layouts = layoutsLimpo(store.get('raiox_layout', {}), true) || nulo(); relG = relatoriosLimpo(store.get('raiox_relatorio', {}), true) || nulo();
-  regs = []; mapa = new Map(); Core.memoria.definir(null); $('#status').textContent = '';   // F-113 (B-25)
+  regs = []; mapa = new Map(); cacheSV.clear(); Core.memoria.definir(null); $('#status').textContent = '';   // F-113 (B-25); F-126 (B-1)
   document.querySelectorAll('.jan').forEach(j => j.remove()); $('#dock').textContent = '';
   modoEd = false; Object.keys(abaAb).forEach(k => { delete abaAb[k]; });
   Object.assign(F, { conjunto: '', per: 'tudo', mes: '', de: '', ate: '', cd: '', cat: '', val: '', q: '', tA: '', tB: '' }); mostrar = 50;
