@@ -404,6 +404,8 @@ Para que serve: o cérebro olha a tabela inteira para decidir a coluna em dúvid
 
 Regras e limites: hierarquia só com 95% ou mais de fidelidade, A com mais valores que B, B com 2 valores ou mais, 10 linhas ou mais com as duas preenchidas e A com valores que se repetem; até 3 hierarquias, as mais fiéis primeiro; contas sobre todos os registros guardados (o filtro não muda o quadro do painel; o achado do relatório usa os registros do relatório). O dicionário tem 65 famílias e 161 palavras (teto 300); "Comprador" saiu da lista fixa de "quem compra" da venda e passou a vir do dicionário (60%). A macro Excel não muda (V3).
 
+**Como o programa aprende o significado (V2.19, F-132):** o vocabulário que decide o que é cada linha, o papel de cada coluna, os títulos, o jeito de somar de cada número e o que conta como cancelado fica no livro de conceitos do programa, e ele treina com exercícios de relatórios fictícios de vários ramos (vendas, compras, chamados, O.S., estoque) com gabarito. Nada muda no uso: a pessoa continua vendo os mesmos títulos e somas; quando o programa erra, quem corrige é a aula, não a pessoa.
+
 ## Anotações da leitura com o Galindo (26/11/2026)
 **Meta (P-b), corrigida na F-71 (26/11):** campo da meta **vazio = sem meta** (o bloco mostra só o percentual dentro do prazo); **0** vale 0%; quem não mexe continua com 90%.
 
