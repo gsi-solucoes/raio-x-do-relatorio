@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EuUtL8rkohwGUiwtu6ng5Ec/mWdlj9/isWtlNT9+TQs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-723SWcxw9ABuuxbdC8NaC2uCX+Mk6uFhRTAuqUmUf/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -99,6 +99,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 .relCtl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;padding:8px;border:1px dashed var(--line);border-radius:8px;align-items:end}.relCtl label.f{flex:1 1 180px}.relCtl select{width:auto}
 .relAlerta{font-size:13px;color:#92400e}
 .relGraf2{display:grid;gap:6px}.relGraf2 .lin{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center}.relGraf2 i{display:block;height:9px;border-radius:3px}.relGraf2 .a i{background:var(--accent)}.relGraf2 .b i{background:#f59e0b}
+.relParte [hidden]{display:none!important}.relVer{margin:6px 0;min-height:36px}.relAcoes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.relDe>label.f{max-width:320px}
 .relParte th,.relCapa th{text-transform:none}.relParte>.info{position:absolute;top:10px;right:10px}
 #relRodape{display:none}.barrasSvg{display:block;max-width:520px}.barrasSvg g:focus{outline:2px solid var(--accent)}
 @media print{
@@ -2921,7 +2922,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
 })();
-const VERSAO = "0e29ae73eb";
+const VERSAO = "cef157ca3b";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -4462,8 +4463,10 @@ const fin = v => Number.isFinite(v) ? v : 0;
 const PONTOS = 120, ult = a => a.length > PONTOS ? a.slice(-PONTOS) : a;   // ⚖️ F-89: linha e área desenham no máximo os últimos 120 pontos (a tabela traz todos)
 let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
 function barrasSvg(itens, abrir) {
-  const W = 360, LH = 22, LX = 112, VX = 40, BW = W - LX - VX, max = maxPor(itens, i => Math.abs(i[1]), 1);
-  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });
+  // V2.19 E19c (H-05): a coluna do número tem a largura do maior número (fonte 11, negrito, ~6,6 por caractere); a barra nunca passa dela
+  const rots = itens.map(i => Number.isFinite(i[1]) ? String(i[3] != null ? i[3] : i[1]) : '—'), VX = Math.max(40, Math.ceil(Math.max(0, ...rots.map(t => t.length)) * 6.6) + 8);
+  const LH = 22, LX = 112, W = Math.max(360, LX + 40 + VX), BW = W - LX - VX, max = maxPor(itens, i => Math.abs(i[1]), 1);
+  const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });   // BW mínimo 40: se o número for enorme a barra encurta, nunca cobre
   itens.forEach(([nome, n, lista, rot], i) => {
     const y = i * LH, v = Number.isFinite(n) ? String(rot != null ? rot : n) : '—', g = sv('g', {});
     g.append(sv('rect', { x: 0, y, width: W, height: LH, fill: 'transparent' }), svgTxt(curto(nome, 17), { x: 0, y: y + LH / 2, 'dominant-baseline': 'central', 'font-size': 11, fill: 'currentColor' }),
@@ -5611,6 +5614,8 @@ function xNos(S, nos, d) {
   const tab = t => xTabela(S, [...t.querySelectorAll('thead th')].map(tx), [...t.querySelectorAll('tbody tr')].map(r => [...r.cells].map(tx)), { barra });
   const walk = n => {
     const t = n.tagName, cl = n.classList;
+    if (cl.contains('soTela')) return;   // V2.19 E19c: botões e textos que só existem na tela
+    if (cl.contains('relDe')) return [...n.children].forEach(walk);   // V2.19 E19c: o quadro "de quem" desce aos filhos
     if (t === 'TABLE') return tab(n);
     if (cl.contains('tw')) return n.querySelectorAll('table').forEach(tab);
     if (cl.contains('achados')) return [...n.children].forEach(li => { const b = li.querySelector('b'), ps = [...li.querySelectorAll('p')]; if (b) xTexto(S, tx(b), { b: true }); ps.forEach(p => xTexto(S, tx(p), p.classList.contains('muted') ? { i: true, cor: XC.apag, sz: 10 } : {})); S.r++; });
@@ -5888,6 +5893,7 @@ function relBase(c) {
   return { rotA: pp.atual.rot, rotP: pp.ant.rot, A: faixa(pp.atual), P: faixa(pp.ant) };
 }
 function textoComp(cp, rot) { return cp.tipo === 'up' ? '↑ ' + pTxt(cp.p) + '% em relação a ' + rot : cp.tipo === 'down' ? '↓ ' + pTxt(cp.p) + '% em relação a ' + rot : cp.tipo === 'eq' ? '= igual a ' + rot : 'sem base para comparar'; }
+const relUi = new Map();   // V2.19 E19c: a vista de cada quadro (gráfico/tabela) e o "de quem" da distribuição, enquanto a página está aberta
 const tabelaTxt = (cols, linhas) => el('div', { class: 'tw' }, el('table', null, el('thead', null, el('tr', null, cols.map(x => el('th', { text: x })))), el('tbody', null, linhas.map(l => el('tr', null, l.map(x => el('td', null, x && x.nodeType ? x : String(x))))))));
 const tiraH3 = card => { const h = card.querySelector('h3'); if (h) h.remove(); return card; };
 
@@ -5901,6 +5907,13 @@ function relDefs(c, L) {
   const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(L, k.n) !== 'nunca');
   const achados = relAchados(c, L), bc = boca(c), pl = bc ? bc.plural : 'registros', sob = n => sobreOque(bc, n);   // V2.19 E19b: a boca fala pelo cérebro
   const deOnde = t => el('p', { class: 'muted deOnde', text: t });
+  // V2.19 E19c (H-03): um quadro mostra o gráfico OU a tabela (nunca os dois); "Ver como tabela / Ver como gráfico" troca e a escolha fica enquanto o relatório está aberto.
+  // Os dois ficam no DOM (o Excel lê a tabela); o que não está na vez leva `hidden`.
+  const quadro = (id, forma, graf, tabs) => {
+    const k = c + '\u0001' + id, st = relUi.get(k) || (relUi.set(k, {}), relUi.get(k)), gs = graf.filter(Boolean), ts = tabs.filter(Boolean); let tab = st.vista ? st.vista === 'tabela' : forma === 'tabela';
+    const bt = el('button', { type: 'button', class: 'relVer soTela' }), aplica = () => { gs.forEach(n => n.toggleAttribute('hidden', tab)); ts.forEach(n => n.toggleAttribute('hidden', !tab)); bt.textContent = tab ? 'Ver como gráfico' : 'Ver como tabela'; };
+    bt.onclick = () => { tab = !tab; st.vista = tab ? 'tabela' : 'grafico'; aplica(); }; aplica(); return [bt, ...gs, ...ts];
+  };
   let _base; const base = () => _base === undefined ? (_base = relBase(c)) : _base;
   const concDe = g => {
     const m = agrupa(L, r => r.v[g.n]), medida = n1 ? 'Soma de ' + n1.n : cap(pl);
@@ -5951,7 +5964,7 @@ function relDefs(c, L) {
       const conc = L.filter(r => !emAberto(r, sit)), pc = 100 * conc.length / N, mo = metaOpts(pc);
       cards.push(kpi('Concluídos', fmtP(pc), { lista: conc, fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl, N, fmtI(conc.length) + ' concluídos ÷ ' + fmtI(N) + ' (coluna ' + sit + ')') }));
     }
-    if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'], de: de(qtdUn(bc, atras.length), N, 'em aberto há mais de ' + Core.fmtPrazo(cfg.prazoH) + ' pela coluna ' + cd) }));
+    if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)', 'prazo da Config (mudar em Config)'], de: de(qtdUn(bc, atras.length), N, 'em aberto há mais de ' + Core.fmtPrazo(cfg.prazoH) + ' pela coluna ' + cd) }));
     if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl + ' com as duas datas', N, 'tempo entre ' + F.tA + ' e ' + F.tB + ' até ' + Core.fmtPrazo(cfg.prazoH)) })); } }
     nOk.forEach(k => {
       const v = numeros(L, k.n), com = semCanc(L, k.n).filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
@@ -5965,7 +5978,17 @@ function relDefs(c, L) {
       cards.push(kpi('Mediana de ' + k.n, dv(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)], de: de(un, N, 'valor típico de ' + umTxt + ' (mediana: metade fica abaixo)' + semC) }));
       if (cn.n) cards.push(kpi('Cancelados', fmtI(cn.n), { lista: L.filter(r => Core.cancelado(r.v[sit], cancMarc())), titulo: 'Cancelados', sub: [rotCanc(L, k.n)], de: de(qtdUn(bc, cn.n), N, 'contagem dos cancelados pela coluna ' + sit) }));
     });
-    return el('div', { class: 'relNums' }, cards);
+    // V2.19 E19c (H-02): se todos os em aberto estão atrasados, o prazo está perdendo o poder de separar: avisa e sugere (a mediana do tempo até resolver); só muda se a pessoa aceitar
+    const extra = [];
+    if (cd && sit && abertos.length >= 2 && atras.length === abertos.length) {
+      extra.push(el('p', { class: 'relAlerta', text: 'Todos os ' + qtdUn(bc, abertos.length) + ' em aberto estão atrasados com o prazo de ' + Core.fmtPrazo(cfg.prazoH) + ' (prazo da Config).' }));
+      let med = null; if (ds.length >= 2) { parTempo(ds); med = Core.mediana(paresTempo(L, F.tA, F.tB).map(x => x[1])); }
+      const sug = med != null && Number.isFinite(med) && med > 0 ? Math.max(1, Math.ceil(med / 3600000)) : null, ir = el('button', { type: 'button', text: 'Mudar o prazo na Config', onclick: () => { abas('config'); const i = $('#cfgPrazo'); i.scrollIntoView(); i.focus(); } });
+      if (sug) { extra.push(el('p', { text: 'Sugestão pelos dados: prazo de ' + Core.fmtPrazo(sug) + ' (a mediana do tempo até resolver, entre ' + F.tA + ' e ' + F.tB + ', é ' + Core.hm(med) + '). O prazo só muda se você aceitar.' }));
+        extra.push(el('div', { class: 'soTela relAcoes' }, el('button', { type: 'button', text: 'Usar ' + Core.fmtPrazo(sug) + ' como prazo', onclick: () => { cfg.prazoH = sug; salvaCfg(); $('#cfgPrazo').value = sug; topo(); render(); if (relAberto) renderRel(); } }), ir)); }
+      else extra.push(el('div', { class: 'soTela relAcoes' }, ir));
+    }
+    return [el('div', { class: 'relNums' }, cards), ...extra];
   } });
   defs.push({ id: 'achados', tit: 'O que o Raio X encontrou', frase: 'O que foge do comum e merece atenção.', desenha: () => {
     if (!achados.length) return el('p', { text: 'O Raio X não encontrou nada fora do comum nestes registros.' });
@@ -5988,32 +6011,50 @@ function relDefs(c, L) {
         const mE = agrupa(L, r => (r.v[cd] || '').slice(0, 7)), mS = duas ? agrupa(L, r => (r.v[saida] || '').slice(0, 7)) : new Map(), meses = [...new Set([...mE.keys(), ...mS.keys()])].sort();
         const lin = meses.map(m => ({ m, e: mE.has(m) ? mE.get(m) : [], s: mS.has(m) ? mS.get(m) : [] }));
         const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', cap(pl)], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
-        const forma = ctx.forma, de0 = 'Unidade: ' + pl + ' · sobre: ' + sob(L.length) + ' · conta: contagem por mês da coluna ' + cd + (duas ? ' (entrada) e ' + saida + ' (saída)' : '');
+        const forma = ctx.forma, fG = forma === 'tabela' ? 'barras' : forma, de0 = 'Unidade: ' + pl + ' · sobre: ' + sob(L.length) + ' · conta: contagem por mês da coluna ' + cd + (duas ? ' (entrada) e ' + saida + ' (saída)' : '');
+        let graf;   // V2.19 E19c (H-03): o gráfico e a tabela têm os mesmos números; só um aparece, e o botão troca
         if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
-          return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab, deOnde(de0)]; }
-        if (forma === 'tabela') return [tab, deOnde(de0)];
-        if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab, deOnde(de0)];
-        const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
-        if (forma === 'linha') {
+          graf = [tiraH3(desenhaItem(b, { forma: fG, titulo: ctx.titulo }, L, c))]; }
+        else if (fG === 'area') graf = [area2Svg(lin, abre, ctx.titulo)];
+        else if (fG === 'linha') {
+          const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
           const W = 300, H = 100, P = 8, n = linG.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
           [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: linG.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); linG.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
-          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') })), tab, deOnde(de0)];
+          graf = [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') }))];
+        } else {
+          const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
+          graf = [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
+            el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
+            el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length }))))))];
         }
-        return [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
-          el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
-          el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length })))))), tab, deOnde(de0)];
+        return [...quadro('entrou', forma, graf, [tab]), deOnde(de0)];
       } });
   }
   nOk.forEach(k => defs.push({ id: 'dist:' + k.n, tit: k.n + ': como os valores se distribuem', frase: 'Média, mediana, menores e maiores de ' + k.n + '.', desenha: () => {
     const { e } = distDe(k), com = L.filter(r => Core.numero(r.v[k.n]) != null), g1 = gs[0], it = com.map(r => ({ codigo: r.codigo, valor: Core.numero(r.v[k.n]), grupo: g1 ? r.v[g1.n] || '' : '' }));
-    const quad = (rot, v) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n, com) }, el('span', { text: rot }), el('b', { text: fmtN(v) }));
+    const quad = (rot, v, fmt) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n, com) }, el('span', { text: rot }), el('b', { text: (fmt || fmtN)(v) }));
     const tab = (tit, maiores) => [el('h4', { text: tit }), tabelaTxt(['Código'].concat(g1 ? [g1.n] : [], [k.n]), Core.extremos(it, 5, maiores).map(x => [x.codigo].concat(g1 ? [x.grupo] : [], [fmtN(x.valor)])))];
-    return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
+    // V2.19 E19c (H-04): "de quem" = de cada registro (o jeito de sempre) ou do total de cada categoria
+    const k0 = c + '\u0001dist:' + k.n, st = relUi.get(k0) || (relUi.set(k0, {}), relUi.get(k0)), um = bc && bc.cr.firme ? bc.um : 'registro';
+    const cont = el('div', { class: 'relDe' }), sel = el('select', { 'aria-label': 'De quem' }, el('option', { value: '', text: 'cada ' + um }), gOrd.map(g => el('option', { value: g.n, text: 'por ' + g.n })));
+    sel.value = gOrd.some(g => g.n === st.de) ? st.de : ''; const rotulo = el('label', { class: 'f soTela' }, 'De quem', sel);
+    const corpo = () => {
+      const g = gOrd.find(x => x.n === sel.value); st.de = g ? g.n : '';
+      if (!g) return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
+      const tot = [...agrupa(L, r => r.v[g.n])].map(([nome, l]) => ({ nome, v: numeros(l, k.n), l })).filter(x => x.v.length).map(x => ({ codigo: x.nome, nome: x.nome, valor: x.v.reduce((a, y) => a + y, 0), l: x.l })), ec = Core.estat(tot.map(x => x.valor)); if (!ec) return [el('p', { text: 'Nenhum total para calcular.' })];
+      const fd = x => fmtDin(k.n, x), q2 = (rot, v) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n + ' por ' + g.n, com) }, el('span', { text: rot }), el('b', { text: fd(v) }), el('small', { text: 'total de ' + k.n + ' de cada ' + g.n }));
+      const tb = (tit, maiores) => [el('h4', { text: tit }), tabelaTxt([g.n, 'Total de ' + k.n], Core.extremos(tot, 5, maiores).map(x => [el('button', { type: 'button', text: x.nome, onclick: () => abre(g.n + ': ' + x.nome, x.l) }), fd(x.valor)]))];
+      return [el('div', { class: 'relNums' }, q2('Média', ec.media), q2('Mediana', ec.mediana), q2('Mínimo', ec.min), q2('Máximo', ec.max)),
+        el('p', { text: 'Olhando o total de ' + k.n + ' de cada ' + g.n + ' (' + fmtI(ec.n) + ' no total): metade ficou abaixo de ' + fd(ec.mediana) + ' e a média é ' + fd(ec.media) + '.' }),
+        ...tb('5 maiores (por ' + g.n + ')', true), ...tb('5 menores (por ' + g.n + ')', false)];
+    };
+    const monta = () => cont.replaceChildren(rotulo, ...corpo()); sel.onchange = monta; monta(); return [cont];
   } }));
   gOrd.forEach(g => { const x0 = concDe(g); if (!x0) return;
     defs.push({ id: 'conc:' + g.n, tit: x0.titulo, frase: 'Quem responde pela maior parte do total.', forma: true, formas: FORMAS_TIPO.cat, desenha: ctx => {
       const x = concDe(g), b = { id: 'cat\u0001' + g.n, nome: '', graf: () => ({ itens: x.itens, abrir: x.abrir, fmt: x.fv }), desenha: () => cartao({ regs: L, nome: '' }, barras(x.itens, x.abrir)) };
-      return [ctx.forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma: ctx.forma, titulo: ctx.titulo }, L, c)), tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)])), el('p', { text: x.frases.join(' ') }),
+      const pcts = el('p', { class: 'muted soTela', text: '% do total e % acumulado: ' + x.cc.linhas.map(l => l.nome + ' ' + fmtP(l.pct) + ' e ' + fmtP(l.acum)).join(' · ') });   // o que a tabela tem a mais vai junto do gráfico (H-03)
+      return [...quadro('conc:' + g.n, ctx.forma, [tiraH3(desenhaItem(b, { forma: ctx.forma === 'tabela' ? 'barras' : ctx.forma, titulo: ctx.titulo }, L, c)), pcts], [tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)]))]), el('p', { text: x.frases.join(' ') }),
         deOnde('Unidade: ' + (n1 ? (Core.cerebro.ehDinheiro(n1.n) ? 'R$' : n1.n) : pl) + ' · sobre: ' + sob(L.length) + ' · conta: ' + (n1 ? 'soma de ' + n1.n + ' de cada ' + g.n + ' (cancelados fora)' : 'contagem de ' + pl + ' de cada ' + g.n))];
     } }); });
   if (ds.length >= 2) defs.push({ id: 'tempo', tit: 'Tempo entre duas datas', frase: 'Quanto tempo passa entre ' + parTempo(ds)[0] + ' e ' + parTempo(ds)[1] + '.', forma: true, formas: FORMAS_TIPO.tempo,
