@@ -60,7 +60,7 @@ def main(tab):
                   'scripts/recorte_wordnet.py. Cada lista é uma família (synset): palavras que podem dizer a mesma coisa num '
                   'rótulo de coluna. O que vem daqui é lembrança provisória (certeza 60%) até a pessoa confirmar.',
         'fonte': 'OpenWordNet-PT (OWN-PT), de Alexandre Rademaker, Valeria de Paiva e colaboradores',
-        'licenca': 'CC BY 4.0', 'url': 'https://github.com/own-pt/openWordnet-PT',
+        'licenca': 'CC BY-SA 3.0', 'url': 'https://github.com/own-pt/openWordnet-PT',
         'licenca_url': 'https://creativecommons.org/licenses/by/4.0/',
         'alteracoes': 'só um recorte: substantivos de planilha, palavras simples em minúsculas, sem plural repetido',
         'familias': fams,

@@ -3595,7 +3595,7 @@ $('#btnEntender').onclick = () => abrirPainel(F.conjunto);
 $('#btnHist').onclick = $('#btnHist0').onclick = abrirHistorico;   // ⚖️ D-167: o botão também aparece no cliente sem dados (mostra que não há alterações)
 $('#painelFechar').onclick = () => $('#dlgPainel').close();
 $('#versao').textContent = 'Versão ' + VERSAO;
-$('#sobreN').textContent = fmtI(Core.cerebro.familias().palavras);   // F-131: atribuição do OpenWordNet-PT (CC BY 4.0)
+$('#sobreN').textContent = fmtI(Core.cerebro.familias().palavras);   // F-131: atribuição do OpenWordNet-PT (CC BY-SA 3.0)
 
 (async function iniciar() {
   iniciaConfig(); topo();

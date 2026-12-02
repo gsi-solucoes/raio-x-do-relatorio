@@ -36,7 +36,7 @@ carga = json_embutido('memoria_carga.json', lambda c: eh(c) and inteiro(c, 'vers
     eh(c.get(p)) and c[p] and all(pista_ok(f) and eh(cs) and all(forca(w) for w in cs.values()) for f, cs in c[p].items())
     for p in ('tipo', 'data')))
 # F-131 (V2.19 E19d, ⚖️ D-217): recorte do OpenWordNet-PT (família de palavras), até 300 palavras, com fonte e licença
-familias = json_embutido('familias_de_palavras.json', lambda d: eh(d) and 'OpenWordNet-PT' in str(d.get('fonte')) and d.get('licenca') == 'CC BY 4.0'
+familias = json_embutido('familias_de_palavras.json', lambda d: eh(d) and 'OpenWordNet-PT' in str(d.get('fonte')) and d.get('licenca') == 'CC BY-SA 3.0'
                          and isinstance(d.get('familias'), list) and all(isinstance(f, list) and len(f) >= 2 and all(type(w) is str for w in f) for f in d['familias'])
                          and len({w for f in d['familias'] for w in f}) <= 300)
 app = (raiz / 'src/app.html').read_text(encoding='utf-8')

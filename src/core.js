@@ -2645,7 +2645,7 @@ var Core = (function () {
     if (saida && !cn) return 'Entrou e saiu por mês';
     return pl.charAt(0).toUpperCase() + pl.slice(1) + ' por mês (' + (saida ? 'entrada ' + pela(data) + ', saída ' + pela(saida) : pela(data)) + ')';
   }
-  /* ===== V2.19 E19d (F-131): FAMÍLIA DE PALAVRAS. Recorte do OpenWordNet-PT (CC BY 4.0, atribuição no "Sobre"), embutido pelo
+  /* ===== V2.19 E19d (F-131): FAMÍLIA DE PALAVRAS. Recorte do OpenWordNet-PT (CC BY-SA 3.0, atribuição no "Sobre"), embutido pelo
      build.py (marcador FAMILIAS): cada família é um synset com palavras de planilha. O que vem daqui é lembrança provisória: certeza 60%
      (⚖️ D-217) e pergunta, até a pessoa confirmar. ===== */
   var LEMBRANCA = 0.6, FAM = null;

@@ -158,7 +158,7 @@ def test_familia_sem_parente_conhecido_nao_inventa():
 
 def test_D217_recorte_tem_no_maximo_300_palavras_e_a_licenca():
     d = json.load(open(FAMILIAS, encoding='utf-8'))
-    assert 'OpenWordNet-PT' in d['fonte'] and d['licenca'] == 'CC BY 4.0' and d['url'].startswith('https://')
+    assert 'OpenWordNet-PT' in d['fonte'] and d['licenca'] == 'CC BY-SA 3.0' and d['url'].startswith('https://')
     fams = d['familias']
     palavras = [w for f in fams for w in f]
     assert 0 < len(set(palavras)) <= 300
@@ -174,7 +174,7 @@ def test_D217_recorte_tem_no_maximo_300_palavras_e_a_licenca():
 def test_build_embute_o_recorte_no_index():
     html = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read()
     assert '/*FAMILIAS*/' not in html and '"familias":[[' in html
-    assert 'CC BY 4.0' in html and 'OpenWordNet-PT' in html
+    assert 'CC BY-SA 3.0' in html and 'OpenWordNet-PT' in html
 
 
 # ---------------- na tela ----------------
@@ -262,5 +262,5 @@ def test_sobre_tem_a_atribuicao(pg):
     s = pg.locator('#sobre')
     s.locator('summary').click()
     t = s.inner_text()
-    assert 'OpenWordNet-PT' in t and 'CC BY 4.0' in t and re.search(r'\d+ palavras', t), t
+    assert 'OpenWordNet-PT' in t and 'CC BY-SA 3.0' in t and re.search(r'\d+ palavras', t), t
     assert s.locator('a[href^="https://creativecommons.org/licenses/by/4.0"]').count() == 1
