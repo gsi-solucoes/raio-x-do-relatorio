@@ -286,5 +286,198 @@
   "vistoria",
   "volume"
  ],
- "_rotulos_genericos": "lista permitida (F-106, M-4): só palavra daqui pode virar pista rot:/viz: na memória do uso, na carga da sala de aula e na carga embutida. Rótulos genéricos de negócio; nunca nome de pessoa, de cliente ou valor de célula. Palavra nova entra por decisão (revisão), não por aprendizado."
+ "_rotulos_genericos": "lista permitida (F-106, M-4): só palavra daqui pode virar pista rot:/viz: na memória do uso, na carga da sala de aula e na carga embutida. Rótulos genéricos de negócio; nunca nome de pessoa, de cliente ou valor de célula. Palavra nova entra por decisão (revisão), não por aprendizado.",
+ "_momentos_do_registro": "V2.18 (2ª volta): o papel de cada data no andamento do registro inteiro. Raízes do rótulo; a ordem das datas no registro e o andamento (data que só existe quando concluído = Fim) também decidem. Abertura não vem depois do Fim. Previsão/prazo e outras datas fora do andamento não entram nos intervalos.",
+ "momentos_do_registro": {
+  "Abertura": [
+   "abert",
+   "pedid",
+   "solicit",
+   "emiss",
+   "emitid",
+   "criad",
+   "criac",
+   "cadastr",
+   "registr",
+   "entrada",
+   "chamad",
+   "receb"
+  ],
+  "Início": [
+   "inici",
+   "comec",
+   "partida",
+   "chegad"
+  ],
+  "Fim": [
+   "fim",
+   "final",
+   "conclu",
+   "termin",
+   "encerr",
+   "fech",
+   "baixa",
+   "exec",
+   "realiz",
+   "saida",
+   "entreg",
+   "resolv",
+   "resolu",
+   "solucion"
+  ],
+  "Previsão": [
+   "prev",
+   "program",
+   "agend",
+   "prazo",
+   "venc",
+   "estimad",
+   "limit"
+  ],
+  "Outra": [
+   "nasc",
+   "compet",
+   "referen",
+   "period",
+   "valid"
+  ]
+ },
+ "_intervalos": "V2.18: o nome é do INTERVALO entre dois momentos, não das datas. Com 2 momentos, 1 intervalo; com 3 ou mais, os pares seguidos e o primeiro → último. Outro par: 'Tempo de <A> até <B>'.",
+ "intervalos": [
+  {
+   "de": "Abertura",
+   "ate": "Início",
+   "nome": "Tempo de atendimento",
+   "kpi": "Tempo médio de atendimento",
+   "o_que_e": "quanto o pedido espera até alguém começar o serviço"
+  },
+  {
+   "de": "Início",
+   "ate": "Fim",
+   "nome": "Tempo trabalhado",
+   "o_que_e": "quanto dura o serviço, do início ao fim (por colaborador quando a data é de cada um)"
+  },
+  {
+   "de": "Abertura",
+   "ate": "Fim",
+   "nome": "Tempo até resolver",
+   "o_que_e": "quanto o registro fica em aberto, da abertura até a finalização"
+  }
+ ],
+ "_relatorios_do_registro": "V2.18: o que dá para tirar do registro inteiro, com nome, conforme o que ele tem.",
+ "relatorios_do_registro": [
+  {
+   "nome": "<intervalo>",
+   "quando": "há dois momentos com papel (abertura, início, fim)"
+  },
+  {
+   "nome": "Tempo médio de atendimento",
+   "quando": "há abertura e início"
+  },
+  {
+   "nome": "<intervalo> por <categoria>",
+   "quando": "há intervalo e coluna de categoria que se repete (relação, D-197)"
+  },
+  {
+   "nome": "Em aberto há mais tempo",
+   "quando": "há situação e data de abertura"
+  },
+  {
+   "nome": "Entrada por mês",
+   "quando": "há data de abertura"
+  },
+  {
+   "nome": "Sem valor em <coluna>",
+   "quando": "há coluna preenchida só em parte dos registros"
+  }
+ ],
+ "exercicios_momentos": [
+  {
+   "datas": [
+    "Data Pedido",
+    "Data Final"
+   ],
+   "ordem": "Pedido antes de Final",
+   "gabarito": {
+    "papeis": [
+     "Abertura",
+     "Fim"
+    ],
+    "intervalos": [
+     "Tempo até resolver"
+    ]
+   }
+  },
+  {
+   "datas": [
+    "Data 1",
+    "Data 2",
+    "Data 3"
+   ],
+   "ordem": "1 antes de 2 antes de 3",
+   "gabarito": {
+    "papeis": [
+     "Abertura",
+     "Início",
+     "Fim"
+    ],
+    "intervalos": [
+     "Tempo de atendimento",
+     "Tempo trabalhado",
+     "Tempo até resolver"
+    ]
+   }
+  },
+  {
+   "datas": [
+    "Data A",
+    "Data B"
+   ],
+   "ordem": "A antes de B; B só existe quando concluído",
+   "gabarito": {
+    "papeis": [
+     "Abertura",
+     "Fim"
+    ],
+    "intervalos": [
+     "Tempo até resolver"
+    ]
+   }
+  },
+  {
+   "datas": [
+    "Data Abertura",
+    "Data Encerramento"
+   ],
+   "ordem": "Abertura DEPOIS de Encerramento",
+   "gabarito": {
+    "papeis": [
+     "Fim",
+     "Abertura"
+    ],
+    "intervalos": [
+     "Tempo até resolver"
+    ],
+    "perguntar": true
+   }
+  },
+  {
+   "datas": [
+    "Data Abertura",
+    "Prazo",
+    "Data Conclusão"
+   ],
+   "ordem": "Abertura, Conclusão; Prazo é previsão",
+   "gabarito": {
+    "papeis": [
+     "Abertura",
+     "Previsão",
+     "Fim"
+    ],
+    "intervalos": [
+     "Tempo até resolver"
+    ]
+   }
+  }
+ ]
 }

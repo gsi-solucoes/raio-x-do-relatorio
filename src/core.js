@@ -2249,6 +2249,104 @@ var Core = (function () {
       ordemDoPapel: function (p) { var lv = livro(); return lv && p != null && lv.ORDEM.has(p) ? lv.ORDEM.get(p) : 999; } };
   })();
 
+  /* ===== V2.18 (F-119): 2ª VOLTA DO CÉREBRO, o registro inteiro. Papel de cada data (momento) pelas pistas do registro:
+     rótulo (livro: momentos_do_registro), ordem das datas no registro, andamento (só existe quando concluído = Fim) e senso
+     crítico (abertura não vem depois do fim). datas = [{ n }]; registros = [{ v }] (ou objetos de valores); opcoes.aberto(r)
+     = true (em aberto) / false (concluído) / null; opcoes.unidade = nome do registro. Devolve na ordem do tempo:
+     [{ n, papel: 'Abertura'|'Início'|'Fim'|'Previsão'|'Outra', certeza, pistas: [texto], aviso? }] ===== */
+  var RANK_M = { 'Abertura': 0, 'Início': 1, 'Fim': 2 }, ARTIGO_M = { 'Abertura': 'a abertura', 'Início': 'o início', 'Fim': 'o fim', 'Previsão': 'uma previsão', 'Outra': 'outra data' };
+  function livroM() { var lv = cerebro.livro() || {}; return { voc: ehObjM(lv.momentos_do_registro) ? lv.momentos_do_registro : {}, ints: Array.isArray(lv.intervalos) ? lv.intervalos : [] }; }
+  function ehObjM(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  function momentoDoNome(nome, voc) {
+    var ts = String(nome || '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 3; });
+    var ps = Object.keys(voc);
+    for (var i = 0; i < ts.length; i++) for (var j = 0; j < ps.length; j++) {
+      var rs = Array.isArray(voc[ps[j]]) ? voc[ps[j]] : [];
+      for (var k = 0; k < rs.length; k++) if (typeof rs[k] === 'string' && (ts[i].indexOf(rs[k]) === 0 || (ts[i].length <= 4 && rs[k].indexOf(ts[i]) === 0))) return ps[j];
+    }
+    return null;
+  }
+  function pctM(x) { return Math.round(100 * x) + '%'; }
+  function momentos(datas, registros, opcoes) {
+    opcoes = opcoes || {}; var voc = livroM().voc, uni = opcoes.unidade || 'registro';
+    var D = (datas || []).slice(0, 12).map(function (d, i) { var n = String(d && d.n != null ? d.n : d); return { n: n, i: i, nome: momentoDoNome(n, voc) }; });
+    var k = D.length, antes = D.map(function () { return D.map(function () { return 0; }); });
+    var abN = 0, coN = 0, abCh = D.map(function () { return 0; }), coCh = D.map(function () { return 0; }), ab = typeof opcoes.aberto === 'function' ? opcoes.aberto : null;
+    (registros || []).forEach(function (r) {
+      var v = r && r.v ? r.v : (r || {}), tm = D.map(function (d) { return msISO(v[d.n]); });
+      for (var a = 0; a < k; a++) if (tm[a] != null) for (var b = 0; b < k; b++) if (a !== b && tm[b] != null && tm[a] < tm[b]) antes[a][b]++;
+      if (ab) { var s = ab(r); if (s === true || s === false) { if (s) abN++; else coN++; tm.forEach(function (x, a) { if (x != null) { if (s) abCh[a]++; else coCh[a]++; } }); } }
+    });
+    var prec = function (a, b) { var t = antes[a][b] + antes[b][a]; return t ? antes[a][b] / t : null; };
+    var fora = D.filter(function (d) { return d.nome === 'Previsão' || d.nome === 'Outra'; }), R = D.filter(function (d) { return fora.indexOf(d) < 0; });
+    R.forEach(function (d) { d.s = 0; R.forEach(function (e) { if (e !== d) { var p = prec(d.i, e.i); d.s += p == null ? 0.5 : p; } }); });
+    R.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+    var m = R.length, firme = true;
+    for (var q = 0; q + 1 < m; q++) { var p0 = prec(R[q].i, R[q + 1].i); if (p0 == null || p0 < 0.8) firme = false; }   // ⚖️ D-200
+    R.forEach(function (d) { d.fimAnd = !!ab && abN >= 3 && coN > 0 && coCh[d.i] / coN >= 0.5 && abCh[d.i] / abN <= 0.1; });   // ⚖️ D-201
+    var posP = function (p) { return m < 2 ? null : p === 0 ? 'Abertura' : p === m - 1 ? 'Fim' : p === 1 ? 'Início' : 'Outra'; };
+    // senso crítico: um rótulo que vem firme antes de outro de papel anterior desmente a ordem
+    var briga = [];
+    R.forEach(function (a) { R.forEach(function (b) { if (a !== b && a.nome && b.nome && RANK_M[a.nome] > RANK_M[b.nome] && (prec(a.i, b.i) || 0) >= 0.8) briga.push([a, b]); }); });
+    var temN = function (p) { return R.some(function (d) { return d.nome === p; }); }, iniUsado = temN('Início');
+    var ordTxt = function (d, p) {
+      var out = []; if (p > 0) { var pa = prec(R[p - 1].i, d.i); if (pa != null) out.push('vem depois de "' + R[p - 1].n + '" em ' + pctM(pa) + ' dos registros que têm as duas'); }
+      if (p + 1 < m) { var pb = prec(d.i, R[p + 1].i); if (pb != null) out.push('vem antes de "' + R[p + 1].n + '" em ' + pctM(pb) + ' dos registros que têm as duas'); }
+      return out.length ? 'ordem: ' + out.join('; ') : null;
+    };
+    var res = R.map(function (d, p) {
+      var o = { n: d.n, papel: null, certeza: 0, pistas: [] }, op = posP(p), ot = ordTxt(d, p);
+      var andTxt = d.fimAnd ? 'andamento: só existe quando ' + (/^[aeiou]/i.test(uni) ? 'o ' : 'a ') + uni + ' está concluída (preenchida em ' + pctM(coCh[d.i] / coN) + ' das concluídas e em ' + pctM(abCh[d.i] / abN) + ' das em aberto)' : null;
+      if (briga.length) {
+        o.papel = op || 'Outra'; o.certeza = 0.4; if (ot) o.pistas.push(ot);
+        var b = briga.filter(function (x) { return x[0] === d || x[1] === d; })[0];
+        if (d.nome) o.pistas.push('rótulo: "' + d.n + '" tem nome de ' + ARTIGO_M[d.nome].replace(/^(a|o) /, ''));
+        if (b) o.aviso = '"' + b[0].n + '" tem nome de ' + ARTIGO_M[b[0].nome].replace(/^(a|o) /, '') + ', mas vem antes de "' + b[1].n + '" (' + ARTIGO_M[b[1].nome].replace(/^(a|o) /, '') + ') em ' + pctM(prec(b[0].i, b[1].i)) + ' dos registros: pensei de novo pela ordem';
+        return o;
+      }
+      if (d.nome) {
+        o.papel = d.nome; o.pistas.push('rótulo: "' + d.n + '" é nome de ' + ARTIGO_M[d.nome].replace(/^(a|o) /, ''));
+        if (ot) o.pistas.push(ot); if (andTxt && d.nome === 'Fim') o.pistas.push(andTxt);
+        o.certeza = op === d.nome && firme ? 0.9 : 0.8;   // ⚖️ D-202
+        return o;
+      }
+      if (d.fimAnd && !temN('Fim')) { o.papel = 'Fim'; o.pistas.push(andTxt); if (ot) o.pistas.push(ot); o.certeza = 0.85; return o; }
+      var pp = p === 0 && !temN('Abertura') ? 'Abertura' : p === m - 1 && m >= 2 && !temN('Fim') && !R.some(function (e) { return e.fimAnd && e !== d; }) ? 'Fim' : !iniUsado && p > 0 && p < m - 1 ? 'Início' : 'Outra';
+      if (pp === 'Início') iniUsado = true;
+      o.papel = pp; if (ot) o.pistas.push(ot); o.certeza = firme && pp !== 'Outra' ? 0.65 : 0.5;
+      return o;
+    });
+    fora.forEach(function (d) { res.push({ n: d.n, papel: d.nome, fora: true, certeza: 0.8, pistas: ['rótulo: "' + d.n + '" é ' + ARTIGO_M[d.nome] + ' (fica fora das contas de tempo)'] }); });
+    return res;
+  }
+  // intervalos entre os momentos (ordem do tempo): pares seguidos e o primeiro → último; o nome é do INTERVALO (livro: intervalos)
+  function intervalos(ms) {
+    var ints = livroM().ints, M = (ms || []).filter(function (x) { return x && !x.fora && x.papel !== 'Previsão'; });
+    var pares = [];
+    for (var i = 0; i + 1 < M.length; i++) pares.push([M[i], M[i + 1]]);
+    if (M.length >= 3) pares.push([M[0], M[M.length - 1]]);
+    var out = pares.map(function (pr) {
+      var a = pr[0], b = pr[1], def = ints.filter(function (x) { return x && x.de === a.papel && x.ate === b.papel && typeof x.nome === 'string'; })[0];
+      var nome = def ? def.nome : 'Tempo de ' + a.n + ' até ' + b.n;
+      var porque = '"' + a.n + '" é ' + (ARTIGO_M[a.papel] || 'uma data') + ' (' + a.pistas.join('; ') + ') e "' + b.n + '" é ' + (ARTIGO_M[b.papel] || 'uma data') + ' (' + b.pistas.join('; ') + ')' +
+        (def ? ': de ' + ARTIGO_M[a.papel].replace(/^(a|o) /, '') + ' até ' + ARTIGO_M[b.papel].replace(/^(a|o) /, '') + ' é "' + def.nome + '"' + (def.o_que_e ? ' (' + def.o_que_e + ')' : '') : '');
+      return { de: a.n, ate: b.n, chave: a.n + '→' + b.n, nome: nome, certeza: Math.min(a.certeza, b.certeza), porque: porque, kpi: def && typeof def.kpi === 'string' ? def.kpi : null, aviso: a.aviso || b.aviso || null };
+    });
+    var vistos = {}; out.forEach(function (x) { vistos[x.nome] = (vistos[x.nome] || 0) + 1; });
+    out.forEach(function (x) { if (vistos[x.nome] > 1) x.nome += ' (até ' + x.ate + ')'; });   // ⚖️ D-203
+    return out;
+  }
+  // o que dá para tirar do registro inteiro, com nome (livro: relatorios_do_registro)
+  function relatoriosDoRegistro(o) {
+    o = o || {}; var out = [], add = function (n, p) { if (out.every(function (x) { return x.nome !== n; })) out.push({ nome: n, porque: p }); };
+    (o.intervalos || []).forEach(function (x) { add(x.nome, 'de ' + x.de + ' até ' + x.ate); if (x.kpi) add(x.kpi, 'média de ' + x.nome.toLowerCase()); });
+    (o.intervalos || []).forEach(function (x) { (o.relacoes || []).forEach(function (c) { add(x.nome + ' por ' + c, 'cada ' + c + ' com média, mediana e maior'); }); });
+    if (o.situacao && o.abertura) add('Em aberto há mais tempo', 'pela situação e pela ' + o.abertura);
+    if (o.abertura) add('Entrada por mês', 'pela ' + o.abertura);
+    (o.incompletas || []).forEach(function (c) { add('Sem valor em ' + c, 'coluna preenchida só em parte'); });
+    return out;
+  }
+
   /* ===== V2.16 (F-115): ORDEM AUTOMÁTICA DAS COLUNAS. cols = [{ n, t, papel?, cheio (0..1 preenchido) }]; devolve os índices na ordem:
      1º o código; depois as datas (abertura/pedido primeiro, as outras na ordem natural do tempo, as sem papel conhecido no fim delas);
      depois o resto na ordem do arquivo; por último as mais vazias (⚖️ D-182: mais de 50% sem valor), da mais cheia para a mais vazia. ===== */
@@ -2280,6 +2378,6 @@ var Core = (function () {
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas };
+    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
