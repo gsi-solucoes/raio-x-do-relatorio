@@ -3727,6 +3727,22 @@ $('#btnEntender').onclick = () => abrirPainel(F.conjunto);
 $('#btnHist').onclick = $('#btnHist0').onclick = abrirHistorico;   // ⚖️ D-167: o botão também aparece no cliente sem dados (mostra que não há alterações)
 $('#painelFechar').onclick = () => $('#dlgPainel').close();
 $('#versao').textContent = 'Versão ' + VERSAO;
+// F-90: selo de versão no canto de cima. Confere no próprio site (index.html) se há versão nova: igual = "✓ Versão mais recente";
+// diferente = botão "Nova versão disponível: atualizar" (recarrega); sem internet = mostra a versão rodando e avisa que não conferiu.
+let conferindoV = false;
+async function conferirVersao() {
+  const selo = $('#seloVersao'); if (!selo || conferindoV) return; conferindoV = true;
+  const quando = 'Versão de ' + VERSAO_DATA;
+  try {
+    const r = await fetch('index.html?conferir=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('http');
+    const m = /const VERSAO = "([0-9a-f]{6,40})"(?:, VERSAO_DATA = "([^"]{1,40})")?/.exec(await r.text());
+    selo.textContent = '';
+    if (m && m[1] !== VERSAO) selo.append(el('button', { type: 'button', class: 'prim', text: 'Nova versão disponível: atualizar', title: m[2] ? 'Versão de ' + m[2] : '', onclick: () => location.reload() }));
+    else selo.textContent = '✓ Versão mais recente: ' + VERSAO_DATA;
+  } catch (e) { selo.textContent = quando + ' · sem internet: não conferi se há versão nova'; }
+  finally { conferindoV = false; }
+}
+conferirVersao(); window.addEventListener('online', conferirVersao); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') conferirVersao(); });
 $('#sobreN').textContent = fmtI(Core.cerebro.familias().palavras);   // F-131: atribuição do OpenWordNet-PT (CC BY-SA 3.0)
 
 (async function iniciar() {

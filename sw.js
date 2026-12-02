@@ -6,6 +6,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== location.origin) return; // nada fora da própria origem
+  if (u.searchParams.has('conferir')) return;   // F-90: a conferência de versão vai direto à rede (sem cópia guardada)
   // leitor de imagens (OCR): guardado primeiro; na 1ª resposta 200 grava em cache separado (valem offline depois)
   if (/\/vendor\/ocr\//.test(u.pathname)) {
     e.respondWith(caches.open(OCR).then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.status === 200) c.put(r, res.clone()); return res; }))));

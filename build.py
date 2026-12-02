@@ -47,7 +47,9 @@ assert '/*CARGA*/' not in core and '/*LIVRO*/' not in core and '/*FAMILIAS*/' no
 js = (raiz / 'src/app.js').read_text(encoding='utf-8')
 assert app.count('/*CORE*/') == 1 and app.count('/*CSPHASH*/') == 1, 'marcadores /*CORE*/ e /*CSPHASH*/ precisam aparecer uma vez'
 versao = hashlib.sha256((core + js + app).encode()).hexdigest()[:10]
-script = core + '\nconst VERSAO = "' + versao + '";\n' + js
+import datetime as _dt
+data_v = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=3)).strftime('%d/%m/%Y %Hh%M')   # F-90: data/hora da versão (Brasília)
+script = core + '\nconst VERSAO = "' + versao + '", VERSAO_DATA = "' + data_v + '";\n' + js
 h = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode()
 assert '/*CSPHASH*/' not in script and '/*CORE*/' not in script, 'o script não pode ter marcador do app.html'
 out = re.sub(r'/\*(CORE|CSPHASH)\*/', lambda m: script if m.group(1) == 'CORE' else h, app)      # uma passada só (B-2)

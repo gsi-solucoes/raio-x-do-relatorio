@@ -124,11 +124,13 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
 #cliAbas{display:flex;gap:4px;overflow-x:auto;flex:1}
 .cliAba{border:1px solid var(--c);border-top:4px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));color:var(--ink);min-height:40px;white-space:nowrap}
 .cliAba.on{background:var(--c);color:#fff}
+.selo{position:absolute;top:10px;right:14px;font-size:.8rem;color:#c9d3ee}.selo button{font-size:.8rem}.band.top{position:relative}
 </style>
 </head>
 <body>
 <header class="band top">
   <h1><span id="logoTopo"></span>Raio X do Relatório <span id="clienteTopo" class="cli"></span></h1>
+  <div id="seloVersao" class="selo" role="status" aria-live="polite"></div>
   <p>Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
   <div class="cmd">
     <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label><button type="button" id="tirarFotos">Tirar fotos</button><label class="f" id="lOcrIdioma">Idioma do documento<select id="ocrIdioma"><option value="por">Português</option><option value="eng">Inglês</option><option value="spa">Espanhol</option><option value="por+eng">Português + Inglês</option></select></label>

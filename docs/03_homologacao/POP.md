@@ -24,6 +24,8 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 
 **Regras e limites:** nada sai do aparelho: sem login, sem servidor, sem envio de dados. Os dados ficam só naquele navegador daquele aparelho; para levar a outro, use o backup (P-x).
 
+**Selo de versão (F-90):** no canto de cima aparece **✓ Versão mais recente: data e hora**. Quando há versão nova publicada, o selo vira o botão **Nova versão disponível: atualizar**: um toque recarrega o programa já na versão nova. Sem internet, o selo mostra a versão que está rodando e avisa "sem internet: não conferi se há versão nova". A conferência pergunta só ao próprio site do programa ⚖️ D-243.
+
 ### P-b. Pôr o nome do cliente, a área e o logo (Config)
 **Para que serve:** o relatório sair com a cara do cliente, sem nada fixo no programa.
 
@@ -640,3 +642,4 @@ Regras e limites: hierarquia só com 95% ou mais de fidelidade, A com mais valor
 | D-240 | P-g: achados (F-133) | A coluna de hora que o programa separa da data (D-199) não vira achado "Campo vazio": quem diz se falta é a própria data | "Campo vazio: Hora de Abertura" apontava uma coluna que não existe no arquivo | Mostrar também a hora vazia | Sim | |
 | D-241 | P-c: linhas do registro (F-133) | Com mais de 80 grupos na ficha, a correção "valor lido como nome de coluna" fica de fora (a conta cresce rápido demais) | Arquivo muito grande travava a tela de colunas | Outro limite | Sim | |
 | D-242 | P-m: compartilhar aprendizado (F-134) | No arquivo para a GSI, o nome de coluna só vai se todas as palavras são do livro de conceitos (rótulos genéricos, raízes das cenas e das datas, palavras de ligação); senão vai só o tipo | Nome curto, em ordem trocada ou em outro alfabeto podia ser dado do cliente | Mandar todos os nomes que passam na peneira | Sim | |
+| D-243 | P-a: selo de versão (F-90) | O selo confere a versão ao abrir, ao voltar para a aba e quando a internet volta, lendo o index.html do próprio site sem a cópia guardada; atualizar = recarregar | Pedido do Galindo (26/11): saber se está na versão nova sem limpar cache | Conferir também de tempos em tempos (ex.: a cada hora) | Sim | |

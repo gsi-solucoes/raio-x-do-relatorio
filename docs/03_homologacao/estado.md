@@ -294,3 +294,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 
 ## F-135 Pendência da F-102 (02/12/2026)
 - O cache do OCR no aparelho (`sw.js`) leva no nome a impressão de `vendor/ocr/SHA256.txt` (feita pelo `build.py`): arquivo de idioma novo = cache novo, o velho é apagado na ativação. Testes: `tests/test_f135.py` 3/3; OCR offline e service worker verdes.
+
+## F-90 Selo de versão (02/12/2026)
+- Canto de cima: "✓ Versão mais recente: data/hora" (VERSAO_DATA gravada pelo build.py); versão nova = botão "Nova versão disponível: atualizar"; sem internet = versão rodando + aviso. O sw.js deixa a conferência (`?conferir=`) ir direto à rede ⚖️ D-243. Testes: `tests/test_f90.py` 3/3.
