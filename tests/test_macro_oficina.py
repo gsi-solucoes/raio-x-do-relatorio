@@ -1,13 +1,13 @@
 """Oficina de testes da macro VBA no LibreOffice headless (sem Playwright).
 Roda excel/RaioX_Relatorio.bas de ponta a ponta e confere o .xlsx gerado com openpyxl.
 O que o LibreOffice nao cobre esta em docs/03_homologacao/roteiro-excel.md."""
-import csv, pathlib, shutil, sys
+import csv, os, pathlib, shutil, sys
 from collections import Counter
 import pytest
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tests" / "oficina"))
-DADOS = RAIZ / "tests" / "dados"
+DADOS = pathlib.Path(os.environ.get("RAIOX_DADOS") or (RAIZ / "tests" / "dados"))  # F-127: pasta dos dados gerados
 
 pytestmark = pytest.mark.skipif(
     shutil.which("soffice") is None and not pathlib.Path("/usr/bin/soffice").exists(),

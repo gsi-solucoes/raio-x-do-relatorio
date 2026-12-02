@@ -7,7 +7,7 @@ import os, re, pathlib, shutil, socket, subprocess, sys, tempfile, time
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 BAS = RAIZ / "excel" / "RaioX_Relatorio.bas"
-DADOS = RAIZ / "tests" / "dados"
+DADOS = pathlib.Path(os.environ.get("RAIOX_DADOS") or (RAIZ / "tests" / "dados"))  # F-127
 SOFFICE = shutil.which("soffice") or "/usr/bin/soffice"
 
 

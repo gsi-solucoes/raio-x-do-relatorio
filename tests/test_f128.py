@@ -4,7 +4,7 @@ import csv, os, re
 from test_f104 import node
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CSV = os.path.join(RAIZ, 'tests', 'dados', 'vendas.csv')
+CSV = os.path.join(os.environ.get('RAIOX_DADOS') or os.path.join(RAIZ, 'tests', 'dados'), 'vendas.csv')  # F-127
 
 
 def vendas():

@@ -1,9 +1,24 @@
-import subprocess, time, pathlib, urllib.request, urllib.error, pytest, shutil, sys
+import os, subprocess, tempfile, time, pathlib, urllib.request, urllib.error, pytest, shutil, sys
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 URL = "http://localhost:8767/"
-DADOS = RAIZ / "tests" / "dados"
+
+
+def _pasta_dos_dados():
+    """F-127: os dados de teste são gerados numa pasta temporária (RAIOX_DADOS), não em tests/dados/ (arquivos versionados).
+    Começa com a cópia dos arquivos de tests/dados (o .xls e o .ods só são refeitos se faltarem). Subprocessos herdam a pasta."""
+    if os.environ.get("RAIOX_DADOS"):
+        return pathlib.Path(os.environ["RAIOX_DADOS"])
+    d = pathlib.Path(tempfile.mkdtemp(prefix="raiox_dados_"))
+    for p in (RAIZ / "tests" / "dados").glob("*"):
+        if p.is_file():
+            shutil.copy2(p, d / p.name)
+    os.environ["RAIOX_DADOS"] = str(d)
+    return d
+
+
+DADOS = _pasta_dos_dados()
 
 
 @pytest.fixture(scope="session", autouse=True)

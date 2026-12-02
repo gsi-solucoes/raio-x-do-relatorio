@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Gera dados FICTICIOS de teste, com semente fixa (CA-83). Saida: tests/dados/."""
-import csv, random, datetime, pathlib
+"""Gera dados FICTICIOS de teste, com semente fixa (CA-83). Saida: tests/dados/, ou a pasta de RAIOX_DADOS
+(F-127: os testes geram numa pasta temporaria e nao regravam os arquivos versionados)."""
+import csv, os, random, datetime, pathlib
 
-D = pathlib.Path(__file__).parent / "dados"
-D.mkdir(exist_ok=True)
+D = pathlib.Path(os.environ.get("RAIOX_DADOS") or (pathlib.Path(__file__).parent / "dados"))
+D.mkdir(parents=True, exist_ok=True)
 rnd = random.Random(20261125)
 
 CLIENTES = ["Alfa Comercial", "Beta Distribuidora", "Gama Papelaria", "Delta Moveis", "Epsilon Tecidos",

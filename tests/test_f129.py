@@ -5,7 +5,7 @@ import csv, json, os, re
 from test_f104 import node
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DADOS = os.path.join(RAIZ, 'tests', 'dados')
+DADOS = os.environ.get('RAIOX_DADOS') or os.path.join(RAIZ, 'tests', 'dados')  # F-127
 
 VENDAS_COLS = [['Código', 'codigo'], ['Data', 'data'], ['Cliente', 'categoria'], ['Região', 'categoria'], ['Vendedor', 'categoria'],
                ['Valor', 'numero'], ['Situação', 'situacao']]
