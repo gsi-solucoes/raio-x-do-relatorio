@@ -707,7 +707,9 @@
     "manut",
     "oficin",
     "reparo",
-    "conserto"
+    "conserto",
+    "defeit",
+    "avari"
    ],
    "papeis": {
     "quem_faz": {
@@ -765,7 +767,8 @@
       "categ",
       "ativo",
       "maquin",
-      "veicul"
+      "veicul",
+      "defeit"
      ],
      "plural": "O.S."
     }
@@ -958,7 +961,8 @@
       "mater",
       "sku",
       "peca",
-      "categ"
+      "categ",
+      "grupo"
      ],
      "plural": "movimentos"
     }
@@ -1008,7 +1012,7 @@
    "bruto"
   ]
  },
- "_frases_modelo": "V2.19 (F-129, ⚖️ D-213): título de um quadro por categoria. Com papel e verbo: dinheiro = '<categoria> que mais <verbo>'; outro número = '<categoria> que mais <verbo> (soma de <número>)'; contagem = '<categoria> <frase_contagem>' ou '<categoria> com mais <plural>'. Papel sem verbo: '<categoria> com maior soma de <número>' / '<categoria> com mais <plural>'. Sem papel (ou certeza abaixo de 75%): neutro, 'Total de <número> por <categoria>' / 'Total de <plural> por <categoria>'. Por mês: '<Plural> por mês (pela data <da cena ou da coluna>)'.",
+ "_frases_modelo": "V2.19 item 6 (F-129, F-132): as frases-modelo da boca do painel (Core.cerebro.frase, fraseTop, porMes). {coluna} = nome da categoria, {numero} = nome do número, {verbo} e {plural} vêm do papel na cena (capítulo `cenas`). Sem papel conhecido: sempre a frase neutra, nunca verbo. A frase só sai se o número conferir com a conta.",
  "exercicios_cenas": [
   {
    "colunas": [
@@ -1067,5 +1071,71 @@
     }
    }
   }
- ]
+ ],
+ "_jeito_de_somar": "V2.19 item 3 (⚖️ D-215, F-132): o jeito de somar de cada número, pelo rótulo (começo ou meio da palavra, sem acento). 'nunca' = só média, mínimo e máximo (preço, %, nota); 'media' = não soma no tempo (saldo, estoque); o resto soma. Valores todos com % entre 0 e 100 também = 'nunca'. O núcleo lê daqui (Core.jeitoSomar).",
+ "jeito_de_somar": {
+  "nunca": [
+   "preco",
+   "unit",
+   "%",
+   "taxa",
+   "media",
+   "nota",
+   "temperatura",
+   "desconto",
+   "percent",
+   "indice"
+  ],
+  "media": [
+   "saldo",
+   "estoque"
+  ]
+ },
+ "_ciclo_de_situacao": "V2.19 item 3 (⚖️ D-214, F-132): o ciclo da coluna de situação. Os registros 'cancelado' ficam fora das somas e médias de dinheiro e quantidade e aparecem à parte; a pessoa pode marcar outros valores. O núcleo lê 'cancelado' daqui (Core.cancelado); as outras fases são referência para as aulas.",
+ "ciclo_de_situacao": {
+  "aberto": [
+   "abert",
+   "pendent",
+   "novo",
+   "aguard"
+  ],
+  "andamento": [
+   "andament",
+   "execuc",
+   "em atendiment",
+   "em transport"
+  ],
+  "concluido": [
+   "conclu",
+   "finaliz",
+   "encerr",
+   "fechad",
+   "entreg",
+   "resolvid",
+   "pag"
+  ],
+  "cancelado": [
+   "cancel",
+   "desfeit",
+   "estorn",
+   "anulad",
+   "devolv"
+  ]
+ },
+ "frases_modelo": {
+  "sem_papel": "Total de {medida} por {coluna}",
+  "contagem": "{coluna} {frase_contagem}",
+  "contagem_sem_frase": "{coluna} com mais {plural}",
+  "dinheiro": "{coluna} que mais {verbo}",
+  "soma": "{coluna} que mais {verbo} (soma de {numero})",
+  "sem_verbo": "{coluna} com maior soma de {numero}",
+  "primeiros": "Os {k} que mais {verbo_plural} ({coluna}) fazem {pct} da soma de {numero}.",
+  "por_mes": "{Plural} por mês (pela data d{artigo} {nome})"
+ },
+ "_familias": "V2.19 item 5 (⚖️ D-217, F-131): família de palavras. O recorte fica em src/familias_de_palavras.json (embutido pelo build.py); o que vem dele é lembrança provisória com certeza 60% até a pessoa confirmar.",
+ "familias": {
+  "arquivo": "familias_de_palavras.json",
+  "certeza": 0.6,
+  "maximo_de_familias": 300
+ }
 }

@@ -255,3 +255,9 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Testes: `tests/test_f131.py` 15/15 (CA-421, CA-422). A macro Excel não muda (V2.19 é sem macro).
 - Pendente: trocar a fonte do recorte pela do repositório OWN-PT (CC BY 4.0) quando houver acesso (D-230); E19e (aulas na oficina).
 
+
+## F-132 V2.19 E19e — aulas na sala de aula e capítulos do livro (02/12/2026)
+- Livro de conceitos: capítulos novos `jeito_de_somar`, `ciclo_de_situacao`, `frases_modelo` e `familias` (com explicação `_<capítulo>`); `cenas` aprendeu "defeito"/"avaria" (O.S.) e "grupo" (o quê do estoque) na aula.
+- Núcleo: `Core.jeitoSomar` e `Core.cancelado` leem o vocabulário do livro (antes fixo no código); mesmas respostas de antes.
+- Sala de aula da `gsi-oficina`: `sala-de-aula/significado.py` (exercícios de 5 ramos + nomes neutros, gabarito de cena, papel, título e jeito de somar) e `test_significado.py`. Prova: 90,9, 0 erros calados, títulos 32/32, jeito 55/55.
+- Testes: `tests/test_f132.py` 4/4. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra). Sem macro (V3).
