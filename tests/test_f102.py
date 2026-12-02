@@ -123,3 +123,12 @@ def test_CA372_sem_permissao_avisa_e_escolher_arquivo_continua(browser):
         assert "500" in pg.locator("#kTotal b").inner_text()
     finally:
         b.close()
+
+
+def test_app_js_sem_erro_de_sintaxe():
+    """Regressão (F-102): um comentário no meio de uma linha de uma só função cortou o resto do app.js; o app inteiro parava."""
+    import subprocess, os
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for f in ("app.js", "core.js"):
+        p = subprocess.run(["node", "--check", os.path.join(raiz, "src", f)], capture_output=True, text=True)
+        assert p.returncode == 0, (f, p.stderr[-800:])
