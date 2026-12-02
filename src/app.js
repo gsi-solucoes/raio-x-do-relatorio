@@ -1472,6 +1472,7 @@ async function renomearCampo(c, de, para0) {
 const camposVis = c => ((conjs[c] || {}).campos || []).filter(k => !k.x);
 const camposDe = (c, t) => camposVis(c).filter(x => x.t === t || (t === 'categoria' && x.t === 'situacao'));   // situação também é categoria
 const doConj = c => regs.filter(r => r.conjunto === c);
+const conjAtual = () => F.conjunto;
 function campoData(c) { const ds = camposDe(c, 'data'); return (ds.find(x => x.n === F.cd) || ds[0] || {}).n; }
 const buscaTx = new WeakMap();   // F-117 (c): texto normalizado de cada registro, guardado por objeto de valores (troca de valores = objeto novo)
 function textoBusca(r) { let t = buscaTx.get(r.v); if (!t || t.c !== r.codigo) { t = { c: r.codigo, s: Core.norm(r.codigo + ' ' + Object.values(r.v).join(' ')) }; buscaTx.set(r.v, t); } return t.s; }
@@ -1793,7 +1794,23 @@ const fmtM = k => k.slice(5) + '/' + k.slice(0, 4);
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const NAO_ABERTO = ['conclu', 'finaliz', 'encerr', 'fechad', 'entreg', 'cancel', 'resolvid', 'pag'];
 const emAberto = (r, sit) => { const s = Core.norm(r.v[sit] || '').toLowerCase(); return !NAO_ABERTO.some(p => s.startsWith(p)); };
-const numeros = (L, f) => L.map(r => Core.numero(r.v[f])).filter(n => n != null);
+// V2.19 E19a (D-214/D-215): cancelados ficam fora das contas de valor e quantidade; cada número tem seu jeito de somar
+const sitDe = c => { const x = camposDe(c, 'situacao')[0]; return x && x.n; };
+const extrasCanc = c => ((conjs[c] || {}).cancelados || []);
+function cancelDe(c) {   // devolve r => é cancelado? (null se o conjunto não tem situação)
+  const sit = sitDe(c); if (!sit) return null; const ex = extrasCanc(c).map(x => Core.norm(x)), memo = new Map();
+  return r => { const v = r.v[sit]; if (v == null || v === '') return false; let b = memo.get(v); if (b === undefined) { b = Core.ehCancelado(v, ex); memo.set(v, b); } return b; };
+}
+const jeitoMemo = new Map();
+function jeitoDe(c, nome) {
+  const ch = c + '\u0001' + nome + '\u0001' + (regs.length); let j = jeitoMemo.get(ch);
+  if (j === undefined) { if (jeitoMemo.size > 400) jeitoMemo.clear(); const v = []; for (const r of doConj(c)) { const n = Core.numero(r.v[nome]); if (n != null) { v.push(n); if (v.length >= 2000) break; } } j = Core.jeitoDeSomar(nome, v); jeitoMemo.set(ch, j); }
+  return j;
+}
+const numeros = (L, f) => {
+  const c = F.conjunto, ec = c && jeitoDe(c, f) !== 'nunca' ? cancelDe(c) : null;
+  return (ec ? L.filter(r => !ec(r)) : L).map(r => Core.numero(r.v[f])).filter(n => n != null);
+};
 const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'pt'));
 // top 10 + "Outros" (itens: [nome, lista])
 function top10(gr, valor) {
@@ -1850,11 +1867,13 @@ function catalogo(c, soIds) {
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])); return g.length ? k.n + ': ' + g[0][0] + ' lidera com ' + fmtI(g[0][1].length) : null; },
     graf: L => ({ itens: top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), abrir: (n, l) => abrir(k.n + ': ' + n, l) }),
     desenha: L => cartao({ regs: L, nome: 'Por ' + k.n }, barras(top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), (n, l) => abrir(k.n + ': ' + n, l))) }));
-  ns.forEach(k => out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: k.n + ' (soma, média e mediana)', oque: 'a soma, a média e a mediana de ' + k.n, conta: 'soma, média e mediana do campo ' + k.n, campos: k.n,
-    ex: L => { const v = numeros(L, k.n); return v.length ? 'Soma: ' + fmtN(v.reduce((a, b) => a + b, 0)) + ' · Média: ' + fmtN(v.reduce((a, b) => a + b, 0) / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : null; },
-    desenha: L => { const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com);
-      return cartao({ regs: L, nome: k.n + ' (soma, média e mediana)' }, kpiBtn('Soma: ', v.length ? fmtN(soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)); } }));
-  ns.forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
+  ns.forEach(k => { const jt = () => jeitoDe(conjAtual(), k.n), soma0 = () => jt() === 'soma', nm = k.n + (soma0() ? ' (soma, média e mediana)' : ' (média, mínimo e máximo)');
+   out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: nm, oque: soma0() ? 'a soma, a média e a mediana de ' + k.n : 'a média, o mínimo e o máximo de ' + k.n + ' (este número não se soma)', conta: soma0() ? 'soma, média e mediana do campo ' + k.n : 'média, mínimo e máximo do campo ' + k.n + ' (nunca soma)', campos: k.n,
+    ex: L => { const v = numeros(L, k.n); if (!v.length) return null; const sm = v.reduce((a, b) => a + b, 0); return soma0() ? 'Soma: ' + fmtN(sm) + ' · Média: ' + fmtN(sm / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : 'Média: ' + fmtN(sm / v.length) + ' · Mínimo: ' + fmtN(Math.min(...v)) + ' · Máximo: ' + fmtN(Math.max(...v)); },
+    desenha: L => { const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com), vz = '—';
+      return cartao({ regs: L, nome: nm }, ...(soma0() ? [kpiBtn('Soma: ', v.length ? fmtN(soma) : vz, '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : vz, '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : vz, '', ab)]
+        : [kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : vz, '', ab), kpiBtn('Mínimo: ', v.length ? fmtN(Math.min(...v)) : vz, '', ab), kpiBtn('Máximo: ', v.length ? fmtN(Math.max(...v)) : vz, '', ab)])); } }); });
+  ns.filter(k => jeitoDe(conjAtual(), k.n) === 'soma').forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
     ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
     graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
     desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
@@ -2915,7 +2934,8 @@ function relDefs(c, L) {
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
   const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && agora - m > cfg.prazoH * 3600000; }).map(x => x.r);
-  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns[0];
+  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(c, k.n) === 'soma');
+  const ecanc = cancelDe(c), canc = ecanc ? L.filter(ecanc) : [];
   const achados = relAchados(c, L);
   let _base; const base = () => _base === undefined ? (_base = relBase(c)) : _base;
   const concDe = g => {
@@ -2961,6 +2981,10 @@ function relDefs(c, L) {
     const comp = fn => !B ? 'sem base para comparar' : textoComp(Core.compara(fn(B.A), fn(B.P)), B.rotA === B.rotP ? B.rotP : B.rotP);
     const metaOpts = pct => { const m = Core.meta(pct, cfg.meta); return { fora: !!m.txt && !m.ok, bom: m.ok, txt: m.txt }; };
     cards.push(kpi('Total de registros', fmtI(N), { titulo: 'Todos os registros', sub: [comp(x => x.length)] }));
+    if (canc.length) {
+      const nc = ns.find(k => jeitoDe(c, k.n) === 'soma'), vc = nc ? canc.map(r => Core.numero(r.v[nc.n])).filter(x => x != null).reduce((a, x) => a + x, 0) : null;
+      cards.push(kpi('Cancelados: ' + fmtI(canc.length) + (vc != null ? ', ' + fmtN(vc) : ''), fmtI(canc.length), { lista: canc, titulo: 'Cancelados', sub: ['fora das somas e médias de valor e quantidade', N + ' registros no total, ' + fmtI(canc.length) + ' cancelados fora das contas de valor'] }));
+    }
     if (sit && N) {
       cards.push(kpi('Em aberto', fmtI(abertos.length), { lista: abertos, sub: [fmtP(100 * abertos.length / N) + ' do total', comp(x => x.filter(r => emAberto(r, sit)).length)] }));
       const conc = L.filter(r => !emAberto(r, sit)), pc = 100 * conc.length / N, mo = metaOpts(pc);
@@ -2970,9 +2994,21 @@ function relDefs(c, L) {
     if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt] })); } }
     nOk.forEach(k => {
       const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
-      cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [comp(soma)] }));
-      cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
+      const jt = jeitoDe(c, k.n), mx = fx => { const w = numeros(fx, k.n); return w.length ? w.reduce((a, x) => a + x, 0) / w.length : null; };
+      if (jt === 'soma') {
+        cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [canc.length ? 'sem os ' + fmtI(canc.length) + ' cancelados' : '', comp(soma)] }));
+        cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
+      } else {   // não soma no tempo / nunca soma: média, mínimo e máximo
+        cards.push(kpi('Média de ' + k.n, v.length ? fmtN(v.reduce((a, x) => a + x, 0) / v.length) : '—', { lista: com, titulo: k.n, sub: [jt === 'nunca' ? 'este número não se soma' : 'saldo: não se soma no tempo', comp(mx)] }));
+        cards.push(kpi('Mínimo e máximo de ' + k.n, v.length ? fmtN(Math.min(...v)) + ' a ' + fmtN(Math.max(...v)) : '—', { lista: com, titulo: k.n }));
+      }
     });
+    if (sit && N) {   // D-214: a pessoa marca outro valor da situação como cancelado (guardado no conjunto, entra no backup)
+      const vals = [...new Set(L.map(r => r.v[sit]).filter(Boolean))].filter(x => !Core.ehCancelado(x, [])).slice(0, 8);
+      if (vals.length) cards.push(el('button', { class: 'kpi', type: 'button', id: 'btnMarcaCanc', onclick: async () => {
+        const r = await perguntar('Marcar outro valor como cancelado', 'Os registros com o valor escolhido saem das somas e médias de valor e quantidade.', vals.map(x => ({ t: x, v: x })).concat([{ t: 'Fechar', v: null }]));
+        if (r == null) return; const cj = conjs[c]; cj.cancelados = (cj.cancelados || []).concat([r]); salvaConjs(); renderRel(); } }, el('span', { text: 'Marcar outro valor como cancelado' })));
+    }
     return el('div', { class: 'relNums' }, cards);
   } });
   defs.push({ id: 'achados', tit: 'O que o Raio X encontrou', frase: 'O que foge do comum e merece atenção.', desenha: () => {

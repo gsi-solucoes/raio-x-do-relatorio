@@ -644,6 +644,21 @@ var Core = (function () {
     por('A9', A);
     return out;
   }
+  // V2.19 E19a (D-214, D-215): jeito de somar de cada número e ciclo "cancelado" da situação
+  var CANC_RAIZ = /(^| )(CANCEL|DESFEIT|ESTORN|ANULAD|DEVOLV)/;
+  function ehCancelado(valor, extras) {
+    var n = norm(String(valor == null ? '' : valor)); if (!n) return false;
+    if (extras && extras.indexOf(n) >= 0) return true;
+    return CANC_RAIZ.test(n);
+  }
+  // 'soma' (valor, quantidade) | 'media' (saldo, estoque: não soma no tempo) | 'nunca' (preço unitário, %, nota, taxa)
+  function jeitoDeSomar(rotulo, valores) {
+    var r = ' ' + norm(rotulo) + ' ', v = (valores || []).filter(function (x) { return x != null && !isNaN(x); });
+    if (/ (PRECO|PRECOS) | UNIT| UNITARIO | TAXA | TAXAS | NOTA | NOTAS | TEMPERATURA | PERC | PERCENTUAL | PCT | MEDIA | MEDIAS /.test(r) || /%/.test(rotulo || '')) return 'nunca';
+    if (/ SALDO | ESTOQUE /.test(r)) return 'media';
+    if (/ DESCONTO | DESC /.test(r) && v.length && v.every(function (x) { return x >= 0 && x <= 100; })) return 'nunca';
+    return 'soma';
+  }
   function faixaIdade(d) { return d == null || d < 0 ? -1 : d <= 7 ? 0 : d <= 15 ? 1 : d <= 30 ? 2 : 3; }
   // R-165 / D-66: múltiplo de 24 e >= 48 vira dias
   function fmtPrazo(h) { return h >= 48 && h % 24 === 0 ? (h / 24) + ' dias' : h + ' h'; }
@@ -2506,7 +2521,7 @@ var Core = (function () {
 
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
-    compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
+    compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, ehCancelado: ehCancelado, jeitoDeSomar: jeitoDeSomar, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
