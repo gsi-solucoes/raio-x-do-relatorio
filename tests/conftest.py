@@ -2,7 +2,8 @@ import os, subprocess, tempfile, time, pathlib, urllib.request, urllib.error, py
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-URL = "http://localhost:8767/"
+PORTA = os.environ.get("RAIOX_PORTA", "8767")   # várias partes da suíte ao mesmo tempo, cada uma na sua porta (tests/rodar_partes.sh)
+URL = f"http://localhost:{PORTA}/"
 
 
 def _pasta_dos_dados():
@@ -28,10 +29,10 @@ def servidor():
     # e os testes passariam contra o código errado (25/11/2026).
     try:
         urllib.request.urlopen(URL, timeout=1)
-        pytest.exit(f"Porta 8767 já ocupada por outro servidor; feche-o antes de testar ({URL})", returncode=2)
+        pytest.exit(f"Porta {PORTA} já ocupada por outro servidor; feche-o antes de testar ({URL})", returncode=2)
     except urllib.error.URLError:
         pass
-    p =subprocess.Popen([sys.executable, "-m", "http.server", "8767", "--directory", str(RAIZ)],
+    p =subprocess.Popen([sys.executable, "-m", "http.server", PORTA, "--directory", str(RAIZ)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(30):
         try:

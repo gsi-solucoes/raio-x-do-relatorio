@@ -20,7 +20,7 @@ Nota: test_etapa7a.py ainda afirma que .pdf e 'formato não suportado' e que o a
 """
 import re, io, collections
 import pytest
-from conftest import DADOS
+from conftest import DADOS, URL
 from test_etapa1 import (le_csv, enviar, mapear_se_preciso, fechar_acompanhar, carregar, backup)
 from test_etapa2 import dlg, JANELA
 from test_etapa7a import (por_codigo, confere_vendas, confere_exemplos, mapear_tudo, fechar_todos, codigos,
@@ -412,7 +412,7 @@ def test_CA80_mesmo_pdf_duas_vezes_nao_duplica(page):
 def test_regra5_nenhuma_requisicao_externa_ao_ler_pdf(ctx, page):
     abrir_pdf(page, "vendas.pdf")
     resolver(page)
-    externas = [u for u in ctx.reqs if not u.startswith(("http://localhost:8767", "data:", "blob:"))]
+    externas = [u for u in ctx.reqs if not u.startswith((URL.rstrip("/"), "data:", "blob:"))]
     assert not externas, externas
 
 
