@@ -60,11 +60,27 @@ def test_CA361_link_de_email_com_assunto_e_corpo(page):
 
 
 def test_nucleo_peneira_texto_que_contem_valor_e_mantem_nome_de_coluna():
+    # revisão F-101 (A-1): sem isenção de coluna; um nome de coluna igual a um valor de célula também sai
     r = node("""const u = Core.cerebro.usoVazio();
       const o = Core.aprendizadoGSI({ uso: u, regras: [{ frase: 'Coluna com Zeta Ferragens é cliente', estado: 'firme', acertos: 3, correcoes: 0 }, { frase: 'Rótulo Cliente é categoria', estado: 'firme', acertos: 3, correcoes: 0 }],
-        fmts: { a: { conjunto: 'Relatório da Loja Zeta Ferragens', cols: [{ n: 'Cliente', t: 'categoria' }, { n: 'Valor', t: 'numero' }] } }, valores: ['Zeta Ferragens', 'Cliente', '10,00'], versao: 'v', hoje: '2026-12-02' });
+        fmts: { a: { conjunto: 'Relatório da Loja Zeta Ferragens', cols: [{ n: 'Cliente', t: 'categoria' }, { n: 'Valor', t: 'numero' }] } }, valores: ['Zeta Ferragens', '10,00'], versao: 'v', hoje: '2026-12-02' });
       saida(o);""")
     txt = json.dumps(r, ensure_ascii=False)
     assert "Zeta" not in txt and "Loja" not in txt, txt
     assert [x["frase"] for x in r["regras"]] == ["Rótulo Cliente é categoria"]
     assert r["formatos"] == [{"cols": [{"n": "Cliente", "t": "categoria"}, {"n": "Valor", "t": "numero"}], "modo": "tabela"}]
+
+
+def test_A1_revisao_rotulo_aprendido_numero_e_valor_curto_nao_vao_no_arquivo():
+    """Revisão F-101 (A-1): a memória de rótulos (F-127) tem como chave o texto do arquivo; valor numérico, de 1-2 letras
+    e valor que virou nome de coluna não podem sair. Dados fictícios."""
+    r = node("""let u = Core.cerebro.usoVazio();
+      u = Core.cerebro.aprendeRotulo(u, 'FULANO TESTE', 'valor'); u = Core.cerebro.aprendeRotulo(u, '12345678', 'valor'); u = Core.cerebro.aprendeRotulo(u, 'JO', 'valor');
+      const o = Core.aprendizadoGSI({ uso: u, regras: [], fmts: { a: { conjunto: 'x', cols: [{ n: 'Fulano Teste', t: 'texto' }, { n: 'Pedido 12345678', t: 'texto' }, { n: 'Cliente', t: 'categoria' }, { n: 'X'.repeat(80), t: 'texto' }] } },
+        valores: ['Fulano Teste', '12345678', 'JO'], versao: 'v', hoje: '2026-12-02' });
+      saida(o);""")
+    txt = json.dumps(r, ensure_ascii=False)
+    for v in ["FULANO", "Fulano", "12345678", '"JO"', "rotulos", "XXXXXXXXXX"]:
+        assert v not in txt, (v, txt[:400])
+    assert [c["n"] for c in r["formatos"][0]["cols"]] == ["Cliente"], r["formatos"]
+    assert set(r["memoria"]) <= {"versao", "tipo", "data", "regras", "candidatas", "respostas"}, list(r["memoria"])
