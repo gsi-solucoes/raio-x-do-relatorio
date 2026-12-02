@@ -147,6 +147,15 @@ colaborador (fica para depois da F-125). Feitos na F-125: o aprendizado também 
 com o par Data + Hora e os intervalos com nome (D-206, D-207, ver P-z) e os exercícios com gabarito na sala de aula da
 oficina (`gsi-oficina/sala-de-aula/momentos.py`). No Excel gerado pelo app a Data continua com dia e hora e a Hora vem numa coluna ao lado.
 
+**Linhas do registro e cabeçalho × valor (V2.18c, F-126 — núcleo pronto, tela ainda não):** numa ficha (cabeçalho da O.S. +
+linhas de serviço) o cérebro já separa as colunas do **cabeçalho** (um valor por registro) das colunas da **linha**
+(Colaborador, Início, Fim: vários valores, um por linha do arquivo) ⚖️ D-209, mantém cada linha **alinhada** (linha sem Fim
+fica com Fim vazio, nada escorrega), trata as datas da linha como o **trabalho de cada um** (Início do trabalho → Fim do
+trabalho = "Tempo trabalhado", por Colaborador) ⚖️ D-212 e corrige o **cabeçalho lido como valor** (título "ORDEM DE
+SERVIÇO" em cima: "O.S.", "Abertura", "Cliente", "Situação" voltam a ser nomes de coluna) ⚖️ D-211. **Ainda não aparece na
+tela:** a tela de colunas com "Corrigi sozinho", a gravação do conjunto "<conjunto> · linhas" ⚖️ D-210 e o painel do
+trabalho por colaborador ficam para a próxima tarefa (CA-409, CA-410).
+
 ### P-f. Pedir um indicador por escrito ("É isso?")
 **Para que serve:** criar um bloco que não está no catálogo, escrevendo como se fala.
 
@@ -227,6 +236,7 @@ oficina (`gsi-oficina/sala-de-aula/momentos.py`). No Excel gerado pelo app a Dat
 | No Painel escolhe período, campo de data, campo de categoria, categoria e **campo número** | Mostra o total, a contagem por categoria e a tabela **Indicadores** (soma, média, mediana, mínimo, máximo, sem valor, soma por categoria, registros por mês) |
 | Clica em **Gerar relatório** | Cria um arquivo novo com Capa, Resumo, Indicadores e Registros, só com valores ⚖️ D-24 |
 | Importa um relatório com data e hora na mesma célula (F-125) | A data guarda a hora. Na aba Dados a coluna mostra "dd/mm/aaaa hh:mm"; no relatório, a aba Registros mostra a Data só com o dia e, ao lado, a **Hora** ("hh:mm", mesmo nome da tela: "Data/Hora Abertura" → "Hora Abertura") ⚖️ D-206 |
+| Importa um CSV com Data ou Valor que é fórmula ("=1+1", "+3", "@SOMA(1)") (F-126) | A célula fica **vazia** no registro (não vira data 0 nem hora 00:00, nem fórmula na aba Dados); outro texto que não é data continua como texto ⚖️ D-208 |
 | Tem duas ou mais datas no relatório (F-125) | A tabela Indicadores ganha os **intervalos com nome** ("Tempo de atendimento", "Tempo trabalhado", "Tempo até resolver", "Tempo médio de atendimento"), pelo rótulo e pela ordem das datas: média, mediana e maior em horas (número com 2 casas) e quantos registros têm as duas datas ⚖️ D-207. Datas que nunca aparecem juntas no mesmo registro (relatórios diferentes juntados) são pensadas em grupos separados |
 
 **Regras e limites:** ficam de fora da versão Excel: pedido escrito, contas personalizadas, Editar layout, leitura de PDF e imagem, % por situação e o "Tempo entre duas datas" com seletores (Excel 2016 não comporta bem); na macro os papéis das datas saem só do rótulo e da ordem (sem andamento, sem "Já identifiquei sozinho" e sem aprendizado do nome). O app tem tudo isso.
@@ -518,3 +528,8 @@ oficina (`gsi-oficina/sala-de-aula/momentos.py`). No Excel gerado pelo app a Dat
 | D-205 | P-r: aprendizado do intervalo no cérebro (F-125) | "Sim"/"Renomear" vão também para a memória do cérebro do cliente; vale em outro relatório com as mesmas duas colunas de data (nome igual sem acento e maiúscula, na mesma ordem); até 100 por cliente (o mais antigo sai); nome sem aspas nem invisíveis; o relatório ganha da memória | Não perguntar de novo o que a pessoa já respondeu | Generalizar pelo papel (Abertura → Início) em vez do nome das colunas: tarefa média | Sim | |
 | D-206 | P-z: macro, data + hora (F-125) | A Hora só aparece no relatório (aba Registros, ao lado da Data); na aba Dados a data fica num valor só com dia e hora; papéis das datas na macro só por rótulo e ordem (80%) | Excel 2016 sem a tela de colunas da web; a aba Dados continua uma coluna por campo | Pôr a Hora também na aba Dados: tarefa pequena | Sim | |
 | D-207 | P-z: macro, intervalos (F-125) | Tempos em horas com 2 casas, como número; datas que nunca aparecem juntas num registro formam grupos separados | A planilha soma e ordena; relatórios juntados na aba Dados não se misturam | Mostrar em "h min" (texto): trivial, mas não soma | Sim | |
+| D-208 | P-z: macro, fórmula no CSV (F-126) | Data ou Valor que não é data/número e começa por "=", "+", "-" ou "@" fica vazio; outro texto inválido continua texto | Antes virava data 0 / hora 00:00 (LibreOffice) ou fórmula na aba Dados (Excel) | Guardar o texto com apóstrofo: trivial | Sim | |
+| D-209 | P-r: coluna da linha (F-126) | Coluna com 2 ou mais valores em linhas diferentes do arquivo em pelo menos 2 registros é da linha; as que dividem linhas formam uma tabela de linhas | Separa as linhas de serviço do cabeçalho da O.S. | Outro limite: troca de número | Sim | |
+| D-210 | P-r: gravação das linhas (F-126, tela na próxima tarefa) | O registro continua com "a; b"; as linhas vão para o conjunto "<conjunto> · linhas", código "<registro> · n" (posição na ficha) | Nada muda para quem já usa | Guardar as linhas dentro do registro: tarefa grande | Sim | |
+| D-211 | P-r: cabeçalho × valor (F-126) | Texto sempre igual (90%), na linha logo acima e na mesma coluna de outra coluna (90%), é nome de coluna; "Corrigi sozinho" com 85% | Título em cima da ficha fazia os rótulos virarem valores | Outro limite: troca de número | Sim | |
+| D-212 | P-r: trabalho da linha (F-126) | Datas da linha: a que vem antes = Início do trabalho, a de depois = Fim; "Tempo trabalhado"; pessoa = 1ª coluna de texto da linha que repete | Datas por colaborador são o trabalho de cada um | Usar também o andamento: tarefa média | Sim | |
