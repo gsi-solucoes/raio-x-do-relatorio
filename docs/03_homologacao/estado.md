@@ -291,3 +291,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - "Idioma do documento" (Português, Inglês, Espanhol, Português + Inglês), lembrado por cliente; arquivos `eng`/`spa` (`@tesseract.js-data` 1.0.0, 4.0.0_best_int) em `vendor/ocr/lang`, com SHA-256 em `vendor/ocr/SHA256.txt` ⚖️ D-106.
 - "Tirar fotos": câmera traseira, fila com miniaturas e X, "+ Adicionar foto", "Ler as fotos" (páginas de um documento, na ordem) e Fechar; sem câmera: "Não consegui abrir a câmera".
 - Testes: `tests/test_f102.py` 4/4 (CA-370 tabela em inglês ≥ 95%, idioma lembrado, CA-371 câmera falsa, CA-372 sem permissão). Feito pelo coordenador em Opus (conversa do Galindo).
+
+## F-135 Pendência da F-102 (02/12/2026)
+- O cache do OCR no aparelho (`sw.js`) leva no nome a impressão de `vendor/ocr/SHA256.txt` (feita pelo `build.py`): arquivo de idioma novo = cache novo, o velho é apagado na ativação. Testes: `tests/test_f135.py` 3/3; OCR offline e service worker verdes.

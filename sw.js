@@ -1,5 +1,5 @@
 // Raio X do Relatório: funciona sem internet depois da primeira abertura
-const V = 'raiox-v6', OCR = 'raiox-ocr-v1';   // OCR: vendor/ocr/ fica fora do precache; vai para o cache na 1ª vez que é usado
+const V = 'raiox-v6', OCR = 'raiox-ocr-91c69be6d3';   // OCR: vendor/ocr/ fica fora do precache; vai para o cache na 1ª vez que é usado
 const ARQS = ['./', 'index.html', 'manifest.webmanifest', 'vendor/jszip.min.js', 'vendor/exceljs.min.js', 'vendor/xlsx.full.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'icons/icon-192.png', 'icons/icon-512.png', 'excel/RaioX_Relatorio.bas'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ARQS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('raiox-') && k !== V && k !== OCR).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

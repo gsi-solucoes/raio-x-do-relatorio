@@ -53,3 +53,12 @@ assert '/*CSPHASH*/' not in script and '/*CORE*/' not in script, 'o script não 
 out = re.sub(r'/\*(CORE|CSPHASH)\*/', lambda m: script if m.group(1) == 'CORE' else h, app)      # uma passada só (B-2)
 (raiz / 'index.html').write_text(out, encoding='utf-8')
 print('index.html gerado, versão', versao)
+# F-135 (revisão F-102, B-3): o cache do OCR no aparelho leva no nome a "impressão" dos arquivos de vendor/ocr/ (SHA256.txt).
+# Mudou um arquivo de idioma ou do leitor -> nome novo -> o sw.js apaga o cache velho na ativação e baixa de novo.
+sw = (raiz / 'sw.js').read_text(encoding='utf-8')
+ocr_v = 'raiox-ocr-' + hashlib.sha256((raiz / 'vendor/ocr/SHA256.txt').read_bytes()).hexdigest()[:10]
+assert len(re.findall(r"OCR = 'raiox-ocr-[0-9a-z-]*'", sw)) == 1, "sw.js precisa de OCR = 'raiox-ocr-…' uma vez"
+sw2 = re.sub(r"OCR = 'raiox-ocr-[0-9a-z-]*'", "OCR = '" + ocr_v + "'", sw)
+if sw2 != sw:
+    (raiz / 'sw.js').write_text(sw2, encoding='utf-8')
+print('sw.js: cache do OCR', ocr_v)
