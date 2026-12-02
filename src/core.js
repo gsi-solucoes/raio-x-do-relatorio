@@ -2296,7 +2296,7 @@ var Core = (function () {
     };
     var res = R.map(function (d, p) {
       var o = { n: d.n, papel: null, certeza: 0, pistas: [] }, op = posP(p), ot = ordTxt(d, p);
-      var andTxt = d.fimAnd ? 'andamento: só existe quando ' + (/^[aeiou]/i.test(uni) ? 'o ' : 'a ') + uni + ' está concluída (preenchida em ' + pctM(coCh[d.i] / coN) + ' das concluídas e em ' + pctM(abCh[d.i] / abN) + ' das em aberto)' : null;
+      var andTxt = d.fimAnd ? 'andamento: só existe quando o registro está concluído (preenchida em ' + pctM(coCh[d.i] / coN) + ' dos ' + uni + ' concluídos e em ' + pctM(abCh[d.i] / abN) + ' dos em aberto)' : null;
       if (briga.length) {
         o.papel = op || 'Outra'; o.certeza = 0.4; if (ot) o.pistas.push(ot);
         var b = briga.filter(function (x) { return x[0] === d || x[1] === d; })[0];

@@ -10,7 +10,7 @@ const el = (tag, p, ...kids) => {
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // F-99 (V2 E5): as chaves de cada cliente levam '@<id>' (o cliente 1 usa as de sempre); c = cliente (padrão: o ativo)
 const store = { get(k, d, c) { try { const v = localStorage.getItem(cliK(k, c || CLI)); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v, c) { try { localStorage.setItem(cliK(k, c || CLI), JSON.stringify(v)); } catch (e) { toast('Sem espaço para guardar neste aparelho.'); } } };
-const TIPOS = [['ignorar', 'Ignorar'], ['codigo', 'Código'], ['data', 'Data'], ['categoria', 'Categoria'], ['situacao', 'Situação'], ['texto', 'Texto'], ['numero', 'Número']];
+const TIPOS = [['ignorar', 'Ignorar'], ['codigo', 'Código'], ['data', 'Data'], ['categoria', 'Categoria'], ['situacao', 'Situação'], ['texto', 'Texto'], ['numero', 'Número'], ['hora', 'Hora']];   // V2.18: 'hora' = metade Hora do par Data + Hora (par: nome da Data)
 
 const nulo = () => Object.create(null);   // mapa sem herança: 'constructor', '__proto__' etc. são chaves comuns
 const copiaNula = o => { const r = nulo(); if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).forEach(k => { r[k] = o[k]; }); return r; };
@@ -36,7 +36,7 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; cj[k] = { campos: x.campos.map(y => y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }) }; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
     if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
@@ -1155,6 +1155,31 @@ async function lerArquivo(f, fila, tabs) {
     else { envio.bytes += x.buf.byteLength; const n0 = tabs.length; Prog.arquivo(x.p, Prog.tam); await lerBuf(x.buf, x.p, tabs, fila); cabeNoEnvio(tabs, n0, x.p); }
   }
 }
+/* ---------- V2.18 (F-119, a): data e hora na mesma célula viram um par (o mesmo momento). A Hora não é guardada à parte:
+   sai do momento guardado na Data (⚖️ D-199); cada metade é renomeável, móvel e pode ser tirada (V2.16). ---------- */
+function nomeHora(n, campos) {
+  let h = /\bdata\s*(?:\/|e|&|-)?\s*hora\b/i.test(n) ? n.replace(/\bdata\s*(?:\/|e|&|-)?\s*hora\b/i, 'Hora') : /\bdata\b/i.test(n) ? n.replace(/\bdata\b/i, 'Hora') : 'Hora de ' + n;
+  h = h.replace(/\s+/g, ' ').trim(); if (h === n) h = 'Hora de ' + n;
+  while (campos.some(k => cliIgual(k.n, h))) h += ' (hora)';
+  return h;
+}
+function parHora(cj, n) {
+  if (cj.campos.some(k => k.t === 'hora' && k.par === n)) return;
+  const i = cj.campos.findIndex(k => k.n === n); if (i < 0) return;
+  cj.campos.splice(i + 1, 0, { n: nomeHora(n, cj.campos), t: 'hora', par: n });
+}
+const horaDe = v => typeof v === 'string' && v.length >= 16 && v[10] === 'T' ? v.slice(11, 16) : '';
+const diaDe = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (v || ''); };
+// texto de uma célula numa lista; hp = Datas cuja Hora está na mesma lista (a Data mostra só o dia)
+const celTxt = (r, c, hp) => c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'hora' ? horaDe(r.v[c.par]) : c.t === 'data' ? (hp && hp.has(c.n) ? diaDe(r.v[c.n]) : fmtData(r.v[c.n])) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '');
+const celCru = (r, c, hp) => c.t === 'numero' && !c.f ? (r.v[c.n] || '') : celTxt(r, c, hp);   // copiar e imprimir: número como veio
+const horasNa = campos => new Set(campos.filter(k => k.t === 'hora').map(k => k.par));
+// aprendizado dos intervalos (V2.18 c): { 'A→B': { ok: 1, nome? } }, até 100, nomes até 200 letras ⚖️ D-204
+function temposLimpo(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const r = nulo(); let n = 0;
+  for (const k of Object.keys(o)) { const x = o[k]; if (n >= 100 || typeof k !== 'string' || k.length > 700 || k.indexOf('\u2192') < 0 || !x || typeof x !== 'object') continue; const y = { ok: 1 }; if (typeof x.nome === 'string' && x.nome.trim() && x.nome.length <= 200 && !NOME_RUIM.test(x.nome)) y.nome = x.nome.trim(); r[k] = y; n++; }
+  return n ? r : null;
+}
 async function importar(fm, corpo, mf, ext) {
   if (alvoLeitura && CLI !== alvoLeitura) return null;   // F-114 (B-31): o cliente mudou no meio da leitura: nada é gravado (quem chamou avisa o descarte)
   // F-97: formato "formula" -> as linhas são os registros da fórmula, cada coluna pelo seu grupo (g); o resto é o caminho de sempre
@@ -1176,10 +1201,10 @@ async function importar(fm, corpo, mf, ext) {
   }
   let c = fm.conjunto; const icod = fm.cols.findIndex(x => x.t === 'codigo'), campos = fm.cols.filter(x => x.t !== 'ignorar' && x.t !== 'codigo');
   const cod = fm.cols[icod].n;
-  const noArq = new Map();
+  const noArq = new Map(), comHora = fm.cols.map(() => [0, 0]);   // V2.18 (a): [preenchidas, com hora diferente de 00:00] por coluna de data
   corpo.forEach(r => {
     const k = Core.t(r[icod]); if (!k) return;
-    const v = nulo(); fm.cols.forEach((x, j) => { if (x.t === 'ignorar' || x.t === 'codigo') return; let s = Core.t(r[j]); if (x.t === 'data') s = Core.dataISO(s); if (s) v[x.n] = s; });
+    const v = nulo(); fm.cols.forEach((x, j) => { if (x.t === 'ignorar' || x.t === 'codigo') return; let s = Core.t(r[j]); if (x.t === 'data') { s = Core.dataISO(s); if (s) { comHora[j][0]++; if (s.slice(11, 16) !== '00:00') comHora[j][1]++; } } if (s) v[x.n] = s; });
     noArq.set(k, Core.juntar(noArq.get(k), v));
   });
   // Junção: mesmo nome de campo código e ao menos um código já guardado num conjunto -> entra nele, campo a campo.
@@ -1189,6 +1214,7 @@ async function importar(fm, corpo, mf, ext) {
   const novoC = !conjs[c], atual = conjs[c] || { campos: [] }, tiradaNoFmt = n => fm.cols.some(y => y.n === n && y.x);   // V2.16: o formato lembrado traz as colunas tiradas e a ordem manual
   [{ n: cod, t: 'codigo' }].concat(campos).forEach(x => { if (!atual.campos.some(y => y.n === x.n)) atual.campos.push(x.t !== 'codigo' && tiradaNoFmt(x.n) ? { n: x.n, t: x.t, x: 1 } : { n: x.n, t: x.t }); });
   if (novoC && Array.isArray(fm.ordem) && fm.ordem.length) { const pos = n => { const i = fm.ordem.indexOf(n); return i < 0 ? 1e9 : i; }; atual.campos = atual.campos.map((k, i) => [k, i]).sort((a, b) => pos(a[0].n) - pos(b[0].n) || a[1] - b[1]).map(x => x[0]); atual.manual = true; }
+  fm.cols.forEach((x, j) => { if (x.t === 'data' && comHora[j][0] && comHora[j][1] * 2 >= comHora[j][0]) parHora(atual, x.n); });   // ⚖️ D-199
   conjs[c] = atual; salvaConjs();
   const mudou = []; let novos = 0;
   const alt = [], comHist = regs.some(r => r.conjunto === c);   // F-100 (V2.6, ⚖️ D-163): a carga que cria o relatório é a base; registro novo só entra no histórico depois dela
@@ -1380,8 +1406,10 @@ function abaHistorico(wb, cs) {
 function ordemAuto(c) {
   const cj = conjs[c]; if (!cj || cj.manual || !Array.isArray(cj.campos)) return false;
   const L = doConj(c), tot = L.length;
-  const info = cj.campos.map(k => { if (k.t === 'codigo' || !tot) return { n: k.n, t: k.t, cheio: 1 }; let ch = 0; for (let i = 0; i < tot; i++) if (L[i].v[k.n]) ch++; return { n: k.n, t: k.t, cheio: ch / tot }; });
-  const novo = Core.ordemColunas(info).map(i => cj.campos[i]);
+  const sem = cj.campos.filter(k => k.t !== 'hora'), hs = cj.campos.filter(k => k.t === 'hora');   // V2.18: a Hora vai logo depois da sua Data
+  const info = sem.map(k => { if (k.t === 'codigo' || !tot) return { n: k.n, t: k.t, cheio: 1 }; let ch = 0; for (let i = 0; i < tot; i++) if (L[i].v[k.n]) ch++; return { n: k.n, t: k.t, cheio: ch / tot }; });
+  const novo = []; Core.ordemColunas(info).forEach(i => { novo.push(sem[i]); hs.forEach(h => { if (h.par === sem[i].n) novo.push(h); }); });
+  hs.forEach(h => { if (novo.indexOf(h) < 0) novo.push(h); });
   if (novo.every((k, i) => k === cj.campos[i])) return false;
   cj.campos = novo; salvaConjs(); sincFmt(c); return true;
 }
@@ -1424,7 +1452,8 @@ async function renomearCampo(c, de, para0) {
   if (cj.campos.some(x => x !== k && cliIgual(x.n, para))) { toast('Já existe a coluna “' + para + '” neste relatório. O nome não mudou.'); render(); return; }
   if ((contas[c] || []).some(x => trocaNaFormula(x.formula, de, para).length > 300)) { toast('Com esse nome, uma conta personalizada passaria de 300 caracteres. O nome não mudou; encurte a conta ou o nome.'); render(); return; }   // F-121 (M-13)
   const troca = s => s === de ? para : s, mudou = [];
-  k.n = para;
+  k.n = para; cj.campos.forEach(x => { if (x.t === 'hora' && x.par === de) x.par = para; });   // V2.18: a Hora acompanha a Data
+  if (cj.tempos) { const tp = nulo(); Object.keys(cj.tempos).forEach(q => { tp[q.split('\u2192').map(troca).join('\u2192')] = cj.tempos[q]; }); cj.tempos = tp; }
   Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
   regs.forEach(r => { if (r.conjunto !== c || !(de in r.v)) return; const v = nulo(); Object.keys(r.v).forEach(q => { v[q === de ? para : q] = r.v[q]; }); r.v = v; mudou.push(r); });
   if (F.conjunto === c) ['cd', 'cat', 'tA', 'tB'].forEach(q => { F[q] = troca(F[q]); });
@@ -1462,7 +1491,7 @@ const textoFiltros = () => { const p = []; if (F.per === 'mes' && F.mes) p.push(
 function fillSel(s, ops, cur) { s.textContent = ''; ops.forEach(([v, t]) => s.append(el('option', { value: v, text: t }))); if (ops.some(o => o[0] === cur)) s.value = cur; }
 function tabela(campos, lista, abre, semCab) {   // F-100: com abre, o código vira botão que abre a janela do registro (Exibir histórico)
   return el('table', null, el('thead', null, el('tr', null, semCab ? [] : campos.map(c => el('th', { text: c.n })))),
-    el('tbody', null, lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : c.t === 'numero' && Core.numero(r.v[c.n]) != null ? fmtN(Core.numero(r.v[c.n])) : (r.v[c.n] || '') }))))));
+    el('tbody', null, (hp => lista.map(r => el('tr', null, campos.map(c => c.t === 'codigo' && abre ? el('td', null, el('button', Object.assign({ type: 'button', class: 'codReg', text: r.codigo, onclick: () => abre(r) }, abre.hc && abre.hc.has(r.codigo) ? { title: 'Tem histórico de alterações: toque para ver' } : {}))) : el('td', { text: celTxt(r, c, hp) })))))(horasNa(campos))));
 }
 // V2.16 (F-115): "Registros" com os títulos que se arrumam: toque no nome = renomear; ◀ ▶ e arrastar = mudar de lugar; × = tirar
 let colEd = null, colArr = null;   // coluna em edição de nome { c, n } e coluna sendo arrastada (só na memória)
@@ -1561,13 +1590,14 @@ function render() {
   const comDado = k => todos.some(r => r.v[k.n]), dsD = ds.filter(comDado);
   if (dsD.length >= 2 && !escolhidos.length) bl.append(cartaoTempo(L, c, dsD));
   if (!escolhidos.length) {   // V2.17: tempos ligados ao registro e às relações dele; sem valor e mais antigo em aberto com a unidade
-    const rels = relacoes(c, todos);
-    if (dsD.length >= 2) quadrosTempoRel(L, c, dsD, rels).forEach(q => bl.append(q));
+    const rels = relacoes(c, todos), sv = segundaVolta(c, todos, dsD);
+    quadrosTempoRel(L, c, sv.ints, rels).forEach(q => bl.append(q));
     const ma = quadroMaisAntigo(L, c, rels); if (ma) bl.append(ma);
-    quadrosSemValor(L, c, todos, rels).forEach(q => bl.append(q));
+    const semV = quadrosSemValor(L, c, todos, rels); semV.forEach(q => bl.append(q));
+    const dt = quadroDaParaTirar(c, sv, rels, semV); if (dt) bl.append(dt);
   }
   if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
-    const qs = quadrosTempoRel(L, c, dsD, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
+    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
   }
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
@@ -1629,28 +1659,88 @@ function quadroAbre(rot, abrir, ...kids) {
   q.onclick = () => abrir(); q.onkeydown = e => { if (e.target === q && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(); } };
   return q;
 }
-function quadrosTempoRel(L, c, ds, rels) {
-  const [A, B] = parTempo(ds), { ok, inv } = tempoRel(L, A, B), e = estatT(ok); if (!e && !inv.length) return [];
-  const cols = colsTempo(c, A, B, rels), base = 'Tempo entre ' + A + ' e ' + B, tit = base + ' (por ' + nomeCod(c).n + ')';
-  const todosT = ok.concat(inv).map(x => x[0]).sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
-  const nInv = inv.length, out = [];
-  out.push(quadroAbre(tit, () => abrirJanela(tit, todosT, c, null, cols),
-    el('p', null, 'Média: ', el('b', { text: e ? Core.hm(e.media) : '—' }), ' · Mediana: ', el('b', { text: e ? Core.hm(e.mediana) : '—' }), ' · Maior: ', el('b', { text: e ? Core.hm(e.maior) : '—' })),
-    el('p', { class: 'muted' }, el('b', { text: fmtI(e ? e.n : 0) }), ' ' + unidN(c, e ? e.n : 0) + ' com as duas datas'),
-    nInv ? el('p', { class: 'muted' }, el('b', { text: fmtI(nInv) }), nInv === 1 ? ' data invertida' : ' datas invertidas', ' (' + B + ' antes de ' + A + '; fora da média)') : null));
-  if (!e) return out;
-  rels.forEach(k => {
-    const t2 = base + ' por ' + k.n, g = ordenaGrupos(agrupa(ok, x => x[0].v[k.n])), vis = g.slice(0, 10);
-    if (!g.length) return;
-    const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(x => x[0]), c, null, cols);
-    const tb = el('ul', { class: 'tempoCat' }, vis.map(([v, it]) => { const s = estatT(it), li = el('li', { tabindex: '0', class: 'abre', title: 'Toque para ver a lista' }, el('b', { text: v }), ': média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n));
-      li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
-    const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(x => x[0]), c, null, cols);
-    h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
-    out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, tb,
-      g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
+/* ---------- V2.18 (F-119, b e c): 2ª volta. O cérebro olha o registro inteiro: papel de cada data (Core.momentos) e o nome do
+   INTERVALO (Core.intervalos); a resposta da pessoa ("Sim" ou o nome novo) fica no relatório (conjs[c].tempos, ⚖️ D-204) ---------- */
+function segundaVolta(c, todos, ds) {
+  if (!ds || ds.length < 2) return { ms: [], ints: [] };
+  const ss = camposDe(c, 'situacao'), sit = ss.length ? ss[0].n : null;
+  const ms = Core.momentos(ds.map(k => ({ n: k.n })), todos, { unidade: unidN(c, 2), aberto: sit ? r => r.v[sit] ? emAberto(r, sit) : null : null });
+  const ap = (conjs[c] || {}).tempos || {}, tem = k => Object.prototype.hasOwnProperty.call(ap, k);
+  const ints = Core.intervalos(ms).map(x => { if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; } return x; });
+  return { ms, ints };
+}
+const LIMIAR_BOCA = 0.75;   // ⚖️ D-107
+let intEd = null;   // intervalo com o nome em edição { c, chave } (só na memória)
+function aprendeIntervalo(c, x, nome) {
+  const cj = conjs[c]; if (!cj) return;
+  if (nome != null) { nome = cliNome(nome); if (!nome || nome.length > 200 || NOME_RUIM.test(nome) || /["“”]/.test(nome)) { toast('Esse nome não serve (sem aspas e sem caracteres invisíveis). O nome não mudou.'); render(); return; } }
+  const tp = cj.tempos || (cj.tempos = nulo()), y = { ok: 1 }; if (nome && nome !== (x.auto || x.nome)) y.nome = nome; else if (nome == null && tp[x.chave] && tp[x.chave].nome) y.nome = tp[x.chave].nome;
+  if (Object.keys(tp).length >= 100 && !tp[x.chave]) { toast('Muitos intervalos guardados neste relatório.'); return; }
+  tp[x.chave] = y; salvaConjs(); render();
+}
+// boca do intervalo: "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?"; "Renomear" sempre
+function bocaIntervalo(c, x) {
+  const para = fn => e => { e.stopPropagation(); fn(e); }, bt = (txt, fn) => el('button', { type: 'button', text: txt, onclick: para(fn), onkeydown: e => e.stopPropagation() });
+  const box = el('div', { class: 'bocaInt', onclick: e => e.stopPropagation(), onkeydown: e => e.stopPropagation() });
+  if (intEd && intEd.c === c && intEd.chave === x.chave) {
+    const inp = el('input', { type: 'text', value: x.nome, maxlength: '200', 'aria-label': 'Novo nome do intervalo' }); let feito = false;
+    const fim = ok => { if (feito) return; feito = true; intEd = null; if (ok && inp.value.trim() && inp.value.trim() !== x.nome) aprendeIntervalo(c, x, inp.value); else render(); };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fim(true); } else if (e.key === 'Escape') { e.preventDefault(); fim(false); } };
+    inp.onblur = () => fim(true);
+    box.append(inp); setTimeout(() => { if (inp.isConnected) { inp.focus(); inp.select(); } }, 0);
+    return box;
+  }
+  const porque = el('p', { class: 'muted porqueInt', hidden: true, text: (x.aviso ? x.aviso + '. ' : '') + x.porque + '.' });
+  const ren = bt('Renomear', () => { intEd = { c, chave: x.chave }; render(); });
+  if (x.confirmado) box.append(el('p', { class: 'muted', text: 'Nome confirmado por você' + (x.auto && x.auto !== x.nome ? ' (eu tinha dito “' + x.auto + '”)' : '') + '.' }), ren);
+  else if (x.certeza >= LIMIAR_BOCA) {
+    const b = bt('Por que esse nome', e => { porque.hidden = !porque.hidden; e.currentTarget.setAttribute('aria-expanded', String(!porque.hidden)); }); b.setAttribute('aria-expanded', 'false');
+    box.append(el('p', null, el('b', { text: 'Já identifiquei sozinho' }), ' (certeza ' + Math.round(100 * x.certeza) + '%)'), b, ren, porque);
+  } else {
+    porque.hidden = false;
+    box.append(el('p', null, el('b', { text: 'Preciso da sua ajuda' }), ' (certeza ' + Math.round(100 * x.certeza) + '%)'), porque,
+      el('p', null, 'É isso? ', bt('Sim', () => aprendeIntervalo(c, x)), ' ', bt('Não, renomear', () => { intEd = { c, chave: x.chave }; render(); })));
+  }
+  return box;
+}
+function quadrosTempoRel(L, c, ints, rels) {
+  const out = [];
+  (ints || []).forEach(x => {
+    const A = x.de, B = x.ate, { ok, inv } = tempoRel(L, A, B), e = estatT(ok); if (!e && !inv.length) return;
+    const cols = colsTempo(c, A, B, rels), base = x.nome, tit = base + ' (por ' + nomeCod(c).n + ')';
+    const todosT = ok.concat(inv).map(y => y[0]).sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
+    const nInv = inv.length;
+    out.push(quadroAbre(tit, () => abrirJanela(tit, todosT, c, null, cols),
+      el('p', { class: 'muted origemInt', text: 'de ' + A + ' até ' + B }),
+      el('p', null, 'Média: ', el('b', { text: e ? Core.hm(e.media) : '—' }), ' · Mediana: ', el('b', { text: e ? Core.hm(e.mediana) : '—' }), ' · Maior: ', el('b', { text: e ? Core.hm(e.maior) : '—' })),
+      el('p', { class: 'muted' }, el('b', { text: fmtI(e ? e.n : 0) }), ' ' + unidN(c, e ? e.n : 0) + ' com as duas datas'),
+      nInv ? el('p', { class: 'muted' }, el('b', { text: fmtI(nInv) }), nInv === 1 ? ' data invertida' : ' datas invertidas', ' (' + B + ' antes de ' + A + '; fora da média)') : null,
+      x.kpi && e ? el('p', { class: 'kpiInt' }, x.kpi + ': ', el('b', { text: Core.hm(e.media) })) : null,
+      bocaIntervalo(c, x)));
+    if (!e) return;
+    rels.forEach(k => {
+      const t2 = base + ' por ' + k.n, g = ordenaGrupos(agrupa(ok, y => y[0].v[k.n])), vis = g.slice(0, 10);
+      if (!g.length) return;
+      const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(y => y[0]), c, null, cols);
+      const tb = el('ul', { class: 'tempoCat' }, vis.map(([v, it]) => { const s = estatT(it), li = el('li', { tabindex: '0', class: 'abre', title: 'Toque para ver a lista' }, el('b', { text: v }), ': média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n));
+        li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
+      const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(y => y[0]), c, null, cols);
+      h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
+      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), tb,
+        g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
+    });
   });
   return out;
+}
+// V2.18 (5): o que dá para tirar do registro inteiro, com nome
+function quadroDaParaTirar(c, sv, rels, semV) {
+  const ab = sv.ms.find(m => m.papel === 'Abertura'), rot = 'O que dá para tirar deste relatório';
+  const l = Core.relatoriosDoRegistro({ intervalos: sv.ints, relacoes: rels.map(k => k.n), situacao: camposDe(c, 'situacao').length > 0, abertura: ab ? ab.n : null,
+    incompletas: semV.map(q => String(q.getAttribute('aria-label') || '').replace(/^Sem valor em /, '')).filter(Boolean) });
+  if (!l.length) return null;
+  return el('div', { class: 'card bloco', role: 'region', 'aria-label': rot }, el('h3', { text: rot }),
+    el('p', { class: 'muted', text: 'O que o Raio X viu olhando cada ' + unidade(c) + ' inteira (datas, situação e categorias).' }),
+    el('ul', null, l.map(x => el('li', null, el('b', { text: x.nome }), ' — ' + x.porque))));
 }
 // "Sem valor em …" e "Mais antigo em aberto" dizem a unidade; a lista traz o código e as relações do registro
 function quadrosSemValor(L, c, todos, rels) {
@@ -2429,12 +2519,12 @@ function abrirJanela(titulo, lista, c, reg, campos0) {   // reg: janela de um re
   return j;
 }
 function copiar(lista, campos) {
-  const tsv = [campos.map(c => c.n).join('\t')].concat(lista.map(r => campos.map(c => (c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')).replace(/[\t\r\n]/g, ' ').replace(/^[=+\-@]/, "'$&")).join('\t'))).join('\n');
+  const hp = horasNa(campos), tsv = [campos.map(c => c.n).join('\t')].concat(lista.map(r => campos.map(c => String(celCru(r, c, hp)).replace(/[\t\r\n]/g, ' ').replace(/^[=+\-@]/, "'$&")).join('\t'))).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(tsv) : Promise.reject()).then(() => toast('Copiado.'), () => toast('Não consegui copiar neste navegador.'));
 }
 function imprimir(titulo, lista, campos, sel) {
   const w = window.open('', '_blank'); if (!w) { toast('O navegador bloqueou a janela de impressão.'); return; }
-  const lin = lista.slice(0, 2000).map(r => '<tr>' + campos.map(c => '<td>' + esc(c.f ? c.f(r) : c.t === 'codigo' ? r.codigo : c.t === 'data' ? fmtData(r.v[c.n]) : (r.v[c.n] || '')) + '</td>').join('') + '</tr>').join('');
+  const hp = horasNa(campos), lin = lista.slice(0, 2000).map(r => '<tr>' + campos.map(c => '<td>' + esc(celCru(r, c, hp)) + '</td>').join('') + '</tr>').join('');
   w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px system-ui,sans-serif}h1{font-size:18px;margin:0}p{margin:2px 0 8px;color:#444}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 5px;text-align:left;font-size:11px}thead{display:table-header-group}tr{page-break-inside:avoid}</style></head><body><h1>Raio X do Relatório · ' + esc(titulo) + '</h1><p>' + esc(ORG()) + '</p>' + (sel ? '<p><b>Seleção:</b> ' + esc(sel) + '</p>' : '') + '<p>' + lista.length + ' registros · ' + esc(new Date().toLocaleDateString('pt-BR')) + '</p><table><thead><tr>' + campos.map(c => '<th>' + esc(c.n) + '</th>').join('') + '</tr></thead><tbody>' + lin + '</tbody></table></body></html>');
   w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
 }
@@ -2598,7 +2688,7 @@ function comoLer(wb, grupos) {
 }
 const primitivoXL = x => cortaCelula(primitivo(x));
 function celulaReg(k, r) {
-  if (k.t === 'codigo') return primitivoXL(r.codigo); const v = r.v[k.n]; if (!v) return null;
+  if (k.t === 'codigo') return primitivoXL(r.codigo); if (k.t === 'hora') return horaDe(r.v[k.par]) || null; const v = r.v[k.n]; if (!v) return null;
   if (k.t === 'data') { const m = Core.msISO(v); return m == null ? primitivoXL(v) : new Date(Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10), +v.slice(11, 13), +v.slice(14, 16))); }
   if (k.t === 'numero') { const n = Core.numero(v); return n == null ? primitivoXL(v) : primitivoXL(n); } return primitivoXL(v);
 }
@@ -3049,7 +3139,7 @@ async function editarFormato(k) {
   fm.cols = fm.cols.map((x, j) => Object.assign({}, x, { t: r.cols[j].t })); store.set('raiox_fmt', fmts);   // F-97: o grupo (g) do formato "formula" continua
   // V2.16: a ordem guardada continua e as colunas tiradas voltam (Config → Editar é um dos caminhos de volta, ⚖️ D-180)
   const cj = conjs[fm.conjunto];
-  if (cj) { const novos = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })), pos = k => { const i = cj.campos.findIndex(y => y.n === k.n); return i < 0 ? 1e9 : i; };
+  if (cj) { const novos0 = fm.cols.filter(x => x.t !== 'ignorar').map(x => ({ n: x.n, t: x.t })), novos = novos0.concat(cj.campos.filter(k => k.t === 'hora' && novos0.some(y => y.t === 'data' && y.n === k.par)).map(k => ({ n: k.n, t: 'hora', par: k.par }))), pos = k => { const i = cj.campos.findIndex(y => y.n === k.n); return i < 0 ? 1e9 : i; };
     cj.campos = novos.map((k, i) => [k, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(x => x[0]); salvaConjs(); ordemAuto(fm.conjunto); sincFmt(fm.conjunto); }
   renderConfig(); render(); toast('Formato atualizado.');
 }

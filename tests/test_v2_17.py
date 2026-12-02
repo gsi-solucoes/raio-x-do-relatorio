@@ -118,9 +118,14 @@ def quadro(page, regex):
     return None
 
 
+# V2.18 (F-119, CA-400): o título "Tempo entre X e Y" foi trocado pelo nome do intervalo; Data Pedido (abertura) →
+# Data Final (fim) = "Tempo até resolver", com a origem "de Data Pedido até Data Final" dentro do quadro.
+TIT = "Tempo até resolver"
+
+
 def quadro_principal(page):
-    q = quadro(page, rf"^Tempo entre {A} e {B}\s*\(por {COD}\)")
-    assert q, f"quadro 'Tempo entre {A} e {B} (por {COD})' ausente do painel"
+    q = quadro(page, rf"^{TIT}\s*\(por {COD}\)")
+    assert q, f"quadro '{TIT} (por {COD})' ausente do painel"
     return q
 
 
@@ -220,7 +225,7 @@ def test_CA391_painel_tem_tempo_principal_e_por_categoria_com_oraculo(page, os_r
     est = stats(regs)
     q = quadro_principal(page)
     txt = " ".join(q.inner_text().split())
-    assert f"Tempo entre {A} e {B}" in txt, "título do quadro deve estar visível dentro dele"
+    assert TIT in txt and f"de {A} até {B}" in txt, "título e origem do quadro devem estar visíveis dentro dele"
     d = durs(txt)
     assert len(d) >= 3, f"esperava média, mediana e maior em {txt!r}"
     for obtido, esperado, nome in zip(d[:3], [est["media"], est["mediana"], est["maior"]], ["média", "mediana", "maior"]):
