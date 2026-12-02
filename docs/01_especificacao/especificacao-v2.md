@@ -465,6 +465,69 @@ partes (age → lembra → pensa → entrega → guarda) sobre o **registro inte
   contagem certas, ±0,05 h) e "Tempo médio de atendimento"; datas neutras "Data 1/2/3" na ordem trocada dão os mesmos
   nomes pela ordem.
 
+### V2.18c (F-126, 02/12/2026): linhas do registro e cabeçalho × valor (2ª volta corrigindo a 1ª)
+Detalha o item 6 da V2.18. Hoje, numa ficha (cabeçalho da O.S. + linhas de serviço), os valores de cada linha de serviço
+chegam juntos numa célula ("ANA; BRUNO", "01/09/2026 09:00; 01/09/2026 13:00"), então a data de cada colaborador não
+vira data e não há conta de tempo por colaborador. E a 1ª volta às vezes troca cabeçalho por valor (numa ficha com
+título "ORDEM DE SERVIÇO" em cima, os rótulos "O.S.", "Abertura", "Cliente", "Situação" viram **valores** de colunas
+"ORDEM DE SERVIÇO · 1..4").
+10. **Linhas do registro (o modelo).** Na ficha (jeito "formula", V2.4), cada valor que a fórmula lê guarda a linha do
+    arquivo de onde veio. A 2ª volta separa as colunas do registro em dois tipos:
+    a) **coluna do cabeçalho**: um valor por registro (O.S., Abertura, Cliente, Situação);
+    b) **coluna da linha**: em pelo menos 2 registros traz 2 ou mais valores, cada um numa linha diferente do arquivo
+       (Colaborador, Início, Fim).
+    Colunas da linha que aparecem nas mesmas linhas do arquivo formam **uma tabela de linhas** (Colaborador + Início +
+    Fim); duas tabelas que nunca dividem linha do arquivo ficam separadas (ex.: serviços e materiais). Cada linha da
+    tabela é **uma linha do registro**: os valores ficam **alinhados pela linha do arquivo** (linha sem "Fim" fica com Fim
+    vazio; nada escorrega para a linha de baixo). A ordem das linhas é a ordem da ficha.
+11. **Gravação das linhas (sem mudar o registro).** Ao confirmar a ficha, além do conjunto dos registros (que continua
+    como hoje, com "a; b" para leitura), o Raio X grava o conjunto **"<conjunto> · linhas"**: uma linha do registro por
+    registro guardado, com código **"<código do registro> · <n>"** (n = posição da linha na ficha), a coluna
+    **"Registro"** (código do registro, tipo Código) e as colunas da linha com o tipo que a tela de colunas deu (data
+    vira data, com o par Data + Hora da V2.18 item 1). Carregar o mesmo arquivo de novo não duplica (mesmo código).
+12. **Datas da linha = trabalho.** Na tabela de linhas, as datas são o **trabalho de cada um**: com uma data só, ela é a
+    "Data do trabalho"; com duas ou mais, a que vem antes (ordem, ⚖️ D-200; o rótulo ajuda) é o **Início do trabalho** e
+    a que vem depois é o **Fim do trabalho**. O intervalo entre elas é **"Tempo trabalhado"** e a coluna de pessoa da
+    linha (a categoria da tabela de linhas, ex.: Colaborador) dá **"Tempo trabalhado por <Colaborador>"**. "Por que esse
+    nome" diz que são datas da linha de serviço (o trabalho de cada um), não do registro.
+13. **Cabeçalho × valor.** A 2ª volta confere o todo e corrige a 1ª: uma coluna que traz **sempre o mesmo texto** com
+    cara de rótulo (em 90% ou mais dos registros), na **linha do arquivo logo acima** e na **mesma posição** de outra
+    coluna do registro (também em 90% ou mais), é o **nome** dessa outra coluna, não valor: a outra coluna passa a se
+    chamar por esse texto ("ORDEM DE SERVIÇO · 1" → "O.S.") e a coluna do rótulo some. O contrário também vale: um texto
+    que é nome de coluna numa ficha e aparece como valor de uma coluna da linha em 2 ou mais registros é valor (ex.:
+    "ALESSANDRO" é valor de "Colaborador"). Cada correção aparece na tela de colunas com "Corrigi sozinho" e o porquê;
+    a pessoa pode desfazer, e a resposta vira aprendizado (V2.2).
+- ⚖️ D-208 (macro, F-126): na macro Excel, Data ou Valor que não é data/número e começa por "=", "+", "-" ou "@" (cara
+  de fórmula) fica **vazio** no registro (antes virava data 0 / hora 00:00 ou fórmula na aba Dados); outro texto
+  inválido continua como texto.
+- ⚖️ D-209 coluna da linha: 2 ou mais valores em linhas diferentes do arquivo em pelo menos 2 registros (ou em todos, se
+  a ficha tem só 1 registro com linhas); colunas de contexto (título de bloco) não entram.
+- ⚖️ D-210 o registro continua com "a; b" nas colunas da linha (nada muda para quem já usa); as linhas vão para o
+  conjunto "· linhas", ligado pelo código. Linha identificada pela posição na ficha: se a ficha mudar a ordem das linhas
+  numa nova carga, a linha de mesma posição é atualizada (não somada).
+- ⚖️ D-211 cabeçalho × valor: o mesmo texto em 90% das vezes em que a coluna aparece, e 90% dessas vezes na linha do
+  arquivo logo acima e na mesma coluna de um valor da outra (pela linha do arquivo, não pelo registro: o rótulo da
+  ficha seguinte pode cair no registro de cima); o texto nunca aparece como valor da outra coluna; a coluna
+  corrigida fica com "Corrigi sozinho" (certeza 85%); abaixo de 90% não corrige e só pergunta se passar de 60%.
+- ⚖️ D-212 trabalho: papéis da linha só por ordem e rótulo (sem andamento); a coluna de pessoa é a 1ª coluna de texto
+  da tabela de linhas que repete valores (categoria).
+- CA-406 (núcleo, modelo): `Core.linhasDoRegistro(mapa)` com a ficha de alunos (`tests/dados/v2/2_ficha_alunos.csv`)
+  → cabeçalho [Matrícula, Nome, Turma, Nascimento] e uma tabela de linhas [Ocorrência, Data]; a matrícula 20260 tem 3
+  linhas alinhadas (ESQUECEU MATERIAL 08/11/2026, ESQUECEU MATERIAL 17/11/2026, FALTA JUSTIFICADA 18/11/2026); a
+  20261 tem 0 linhas.
+- CA-407 (núcleo, alinhamento e trabalho): ficha fictícia de O.S. com título, cabeçalho e linhas "Colaborador | Início
+  | Fim" (uma linha sem Fim) → a linha sem Fim fica com Fim vazio e as outras linhas do mesmo registro não mudam; a
+  tabela de linhas diz Início do trabalho = "Início", Fim do trabalho = "Fim", intervalo "Tempo trabalhado", pessoa =
+  "Colaborador".
+- CA-408 (núcleo, cabeçalho × valor): na mesma ficha, as colunas "ORDEM DE SERVIÇO · 1..4" passam a "O.S.",
+  "Abertura", "Cliente", "Situação"; as colunas que só traziam esses rótulos somem; a correção traz o porquê.
+- CA-409 (tela e gravação): carregar a ficha de O.S. e confirmar → a tela de colunas mostra "O.S.", "Abertura",
+  "Cliente", "Situação" com "Corrigi sozinho"; os conjuntos "<conjunto>" e "<conjunto> · linhas" existem; o "· linhas"
+  tem uma linha por colaborador com "Registro", Início e Fim como data (e Hora); carregar de novo não duplica.
+- CA-410 (painel do trabalho): no conjunto "· linhas" o painel mostra "Tempo trabalhado" e "Tempo trabalhado por
+  Colaborador" com média, mediana e maior certas (oráculo ±0,5 h); "Por que esse nome" cita a linha de serviço.
+- Macro Excel: a macro não lê ficha (só tabela), então 10 a 13 não se aplicam a ela (quando ler, segue as mesmas regras).
+
 ## V2.19 Cérebro do significado: do "o que é" para "o que significa" (Galindo, 01/12/2026; F-69, teste no link)
 Aprovado pelo Galindo em 01/12/2026 (~20h05: "aprovo tudo, por mim pode colocar tudo isso"). Pesquisa e fontes:
 `docs/pesquisa/cerebro-do-significado/pesquisa.md`; apontamentos do teste (H-01 a H-07):
@@ -515,48 +578,48 @@ significado a **todo o resto**: cada categoria, cada número e cada frase do pai
    `frases_modelo`, `familias`); exercícios com gabarito de cena, papel, título e jeito de somar na **sala de aula da
    oficina** (`gsi-oficina`), com relatórios fictícios de vários ramos (vendas, chamados, O.S., compras, estoque),
    como tarefa separada. Os gabaritos são o oráculo.
-- ⚖️ D-208 cena: certeza ≥ 75% (D-107) para "Já identifiquei sozinho"; abaixo, título neutro + pergunta; cena
+- ⚖️ D-213 cena: certeza ≥ 75% (D-107) para "Já identifiquei sozinho"; abaixo, título neutro + pergunta; cena
   "registro" (genérica) quando nenhuma passa de 50%.
-- ⚖️ D-209 cancelado fora das somas: valores do ciclo "cancelado/desfeito" pelo vocabulário (`cancel`, `desfeit`,
+- ⚖️ D-214 cancelado fora das somas: valores do ciclo "cancelado/desfeito" pelo vocabulário (`cancel`, `desfeit`,
   `estorn`, `anulad`, `devolv`); a pessoa pode marcar outro valor como cancelado; o total de registros mostra "(N
   cancelados fora das contas de valor)".
-- ⚖️ D-210 jeito de somar: pelo rótulo (`preco`, `unit`, `%`, `taxa`, `media`, `nota`, `saldo`, `estoque`) e pelos
+- ⚖️ D-215 jeito de somar: pelo rótulo (`preco`, `unit`, `%`, `taxa`, `media`, `nota`, `saldo`, `estoque`) e pelos
   valores (todos entre 0 e 100 com "%" = porcentagem); na dúvida, soma, com o aviso no "Por que".
-- ⚖️ D-211 hierarquia: A dentro de B quando vale em pelo menos 95% das linhas com os dois preenchidos e A tem mais
+- ⚖️ D-216 hierarquia: A dentro de B quando vale em pelo menos 95% das linhas com os dois preenchidos e A tem mais
   valores distintos que B; as linhas que fogem viram achado só se forem até 5% do total.
-- ⚖️ D-212 família de palavras: recorte de até 300 palavras, embutido no `index.html` pelo `build.py`; certeza da
+- ⚖️ D-217 família de palavras: recorte de até 300 palavras, embutido no `index.html` pelo `build.py`; certeza da
   lembrança vinda do dicionário = 60% (pergunta).
-- CA-406 (títulos de venda): `vendas.csv` → quadros "Vendedor que mais vendeu", "Cliente que mais comprou", "Região que
+- CA-411 (títulos de venda): `vendas.csv` → quadros "Vendedor que mais vendeu", "Cliente que mais comprou", "Região que
   mais vendeu" e "Vendas por mês (pela data da venda)"; nenhum título "quem concentra" nem "Entrou por mês"; os números
   de contagem com a unidade ("62 vendas") e os de dinheiro com "R$".
-- CA-407 (outro ramo): `chamados.csv` (fictício) → títulos com o verbo da cena de atendimento (ex.: "Setor que mais
+- CA-412 (outro ramo): `chamados.csv` (fictício) → títulos com o verbo da cena de atendimento (ex.: "Setor que mais
   abriu chamados", "Chamados por mês (pela data de abertura)"); nenhuma palavra de venda.
-- CA-408 (nomes neutros): colunas "Categoria A", "Categoria B", "Número 1" sem rótulo conhecido → títulos neutros
+- CA-413 (nomes neutros): colunas "Categoria A", "Categoria B", "Número 1" sem rótulo conhecido → títulos neutros
   ("Total de Número 1 por Categoria A") e "Preciso da sua ajuda" com a pergunta do papel; responder → título muda e
   fica depois de recarregar.
-- CA-409 (cancelado, H-07): `vendas.csv` → a soma de Valor exclui as linhas "Cancelado" (oráculo: soma das não
+- CA-414 (cancelado, H-07): `vendas.csv` → a soma de Valor exclui as linhas "Cancelado" (oráculo: soma das não
   canceladas, ±0,01) e o painel mostra "Cancelados: N, R$ X" à parte; marcar outro valor como cancelado muda as contas.
-- CA-410 (não soma): coluna "Preço unitário" e coluna "% desconto" → nenhum "Soma de"; aparecem média, mínimo e máximo.
-- CA-411 (de onde vem, H-01): cada KPI do "Números principais" e cada quadro mostra unidade, sobre o quê e a conta; com
+- CA-415 (não soma): coluna "Preço unitário" e coluna "% desconto" → nenhum "Soma de"; aparecem média, mínimo e máximo.
+- CA-416 (de onde vem, H-01): cada KPI do "Números principais" e cada quadro mostra unidade, sobre o quê e a conta; com
   filtro de região ligado, a frase cita o filtro.
-- CA-412 (gráfico ou tabela, H-03): nenhum quadro mostra gráfico e tabela com os mesmos números ao mesmo tempo; "Ver
+- CA-417 (gráfico ou tabela, H-03): nenhum quadro mostra gráfico e tabela com os mesmos números ao mesmo tempo; "Ver
   como tabela" alterna; o Excel gerado continua com a tabela.
-- CA-413 (de quem, H-04): no quadro de distribuição de Valor, "por Vendedor" → média, mínimo e máximo do total de cada
+- CA-418 (de quem, H-04): no quadro de distribuição de Valor, "por Vendedor" → média, mínimo e máximo do total de cada
   vendedor (oráculo) e 5 maiores/menores vendedores.
-- CA-414 (barra, H-05): em 360 px, 768 px e 1366 px de largura, nenhum número de barra coberto pela barra (teste mede
+- CA-419 (barra, H-05): em 360 px, 768 px e 1366 px de largura, nenhum número de barra coberto pela barra (teste mede
   as caixas).
-- CA-415 (atraso, H-02): o KPI "Atrasados" cita o prazo e a Config; com todos os em aberto atrasados, aparece o aviso e
+- CA-420 (atraso, H-02): o KPI "Atrasados" cita o prazo e a Config; com todos os em aberto atrasados, aparece o aviso e
   a sugestão de prazo, e nada muda sem a pessoa aceitar.
-- CA-416 (hierarquia): arquivo fictício com Cidade → Região (98% fiel) → painel oferece "abrir Região por Cidade" e o
+- CA-421 (hierarquia): arquivo fictício com Cidade → Região (98% fiel) → painel oferece "abrir Região por Cidade" e o
   achado das linhas que fogem, com a contagem certa.
-- CA-417 (família): coluna "Comprador" num relatório de venda → papel "quem recebe" com certeza 60% e pergunta;
+- CA-422 (família): coluna "Comprador" num relatório de venda → papel "quem recebe" com certeza 60% e pergunta;
   confirmar → em outro relatório do mesmo cliente vem confirmado.
-- CA-418 (núcleo): `Core.cerebro` decide a cena e os papéis de `vendas.csv` e `chamados.csv` como no gabarito; o jeito
+- CA-423 (núcleo): `Core.cerebro` decide a cena e os papéis de `vendas.csv` e `chamados.csv` como no gabarito; o jeito
   de somar de "Preço unitário", "%", "Saldo" e "Valor" como no gabarito; frases-modelo sem papel nunca usam verbo.
-- Etapas (uma tarefa cada, nesta ordem): **E19a** H-07 + jeito de somar (itens 3; CA-409, CA-410) — provável erro de
-  conta, primeiro; **E19b** livro de cenas, papéis e frases-modelo + boca do painel (itens 1, 2, 6; CA-406 a CA-408,
-  CA-411, CA-418); **E19c** H-03, H-04, H-05 e H-02 (itens 6 e 7; CA-412 a CA-415); **E19d** tema, hierarquia e
-  família de palavras (itens 4 e 5; CA-416, CA-417); **E19e** aulas na sala de aula da oficina (item 8). Depois:
+- Etapas (uma tarefa cada, nesta ordem): **E19a** H-07 + jeito de somar (itens 3; CA-414, CA-415) — provável erro de
+  conta, primeiro; **E19b** livro de cenas, papéis e frases-modelo + boca do painel (itens 1, 2, 6; CA-411 a CA-413,
+  CA-416, CA-423); **E19c** H-03, H-04, H-05 e H-02 (itens 6 e 7; CA-417 a CA-420); **E19d** tema, hierarquia e
+  família de palavras (itens 4 e 5; CA-421, CA-422); **E19e** aulas na sala de aula da oficina (item 8). Depois:
   novo teste do Galindo no link (F-69).
 
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
