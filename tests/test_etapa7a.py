@@ -18,7 +18,7 @@ Suposicoes (texto mais literal):
 """
 import io, json, re, zipfile, collections, datetime
 import pytest
-from conftest import DADOS
+from conftest import DADOS, URL
 from test_etapa1 import (le_csv, enviar, mapear_se_preciso, fechar_acompanhar, carregar, backup, abrir_config,
                          abrir_painel)
 from test_etapa2 import exemplo, lideres, num, valor
@@ -555,7 +555,7 @@ def test_regra5_zip_com_pastas_le_arquivos_de_dentro(page, tmp_path):
 # ---------- regra 7: nada executa, sem rede ----------
 def test_regra7_sem_rede_ao_ler_formatos_novos(ctx, page):
     carregar_tudo(page, "vendas.xlsx", "vendas.json", "vendas.xml", "vendas_mistura.zip")
-    externas = [u for u in ctx.reqs if not u.startswith(("http://localhost:8767", "data:", "blob:"))]
+    externas = [u for u in ctx.reqs if not u.startswith((URL.rstrip("/"), "data:", "blob:"))]
     assert not externas, externas
 
 

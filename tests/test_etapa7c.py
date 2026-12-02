@@ -25,7 +25,7 @@ Cada OCR e lento (10-40 s): timeouts de 240 s. Total de execucoes de OCR na suit
 """
 import re, io, time
 import pytest
-from conftest import DADOS
+from conftest import DADOS, URL
 from test_etapa1 import (le_csv, enviar, mapear_se_preciso, fechar_acompanhar, backup)
 from test_etapa7a import (enviar_vendo_mensagens, confere_vendas, mapear_tudo, fechar_todos, codigos, zip_bytes, grava, vivo, N, VENDAS,
                           CHAMADOS, por_codigo)
@@ -134,7 +134,7 @@ def finalizar(page, maximo=8):
 
 
 def externas(ctx):
-    return [u for u in ctx.reqs if not u.startswith(("http://localhost:8767", "data:", "blob:"))]
+    return [u for u in ctx.reqs if not u.startswith((URL.rstrip("/"), "data:", "blob:"))]
 
 
 def png_branco(tmp_path, nome):
