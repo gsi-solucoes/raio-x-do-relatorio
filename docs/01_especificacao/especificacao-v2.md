@@ -351,6 +351,88 @@ Pedido do Galindo ao usar o app com o relatório real (prints de 01/12/2026). Va
   Especialidade e o Setor daquela O.S.
 - CA-393: coluna "Descrição" (texto longo, quase sem repetição) e coluna 90% vazia não aparecem como relação;
   registro com data final antes da inicial não entra na média e é contado em "datas invertidas".
+- **Nota (V2.18, F-119):** os títulos "Tempo entre X e Y" dos itens acima foram **trocados pelo nome do intervalo**
+  ("Tempo até resolver (por Ordem de Serviço)", "Tempo de atendimento por Especialidade"; ver V2.18 item 3). O quadro
+  geral "Tempo entre duas datas" (com os dois seletores) continua com esse nome. A ⚖️ D-194 (um par só) deixa de valer:
+  agora entram todos os intervalos que fazem sentido.
+
+## V2.18 Segunda volta do cérebro: o registro inteiro (Galindo, 01/12/2026, por voz; F-119)
+Evolução da V2.17. A 1ª volta (V2.1, concepção V2 seção 2) classifica **célula a célula**. A 2ª volta roda as mesmas 5
+partes (age → lembra → pensa → entrega → guarda) sobre o **registro inteiro já classificado** (a O.S. como um todo).
+1. **Data e hora na mesma célula.** Coluna de data em que pelo menos metade dos valores preenchidos traz hora diferente
+   de 00:00 vira **um par**: o campo **Data** (o nome de sempre) e o campo **Hora** ao lado ("Data Pedido" → "Hora
+   Pedido"; "Data/Hora Abertura" → "Hora Abertura"; sem a palavra "Data" → "Hora de <nome>"). Os dois são **o mesmo
+   momento**: em "Registros" e nas listas, a Data mostra só o dia e a Hora só "hh:mm"; cada um pode ser renomeado,
+   mudado de lugar e tirado (V2.16) separadamente; tirar a Hora faz a Data voltar a mostrar dia e hora. Toda conta de
+   tempo usa o par junto (dia + hora). A Hora não é guardada duas vezes: sai do momento guardado na Data.
+2. **2ª volta: o papel de cada data (momento do registro).** Para cada coluna de data o cérebro decide o papel no
+   andamento do registro — **Abertura** (abertura/solicitação/pedido), **Início** (início do serviço), **Fim**
+   (fim/conclusão/encerramento) ou **Outra** (previsão/prazo fica fora das contas de tempo) — somando as pistas:
+   a) **rótulo e vocabulário** (livro de conceitos, `momentos_do_registro`); b) **ordem das datas no registro** (em
+   quase todos os registros A vem antes de B ⇒ A é anterior); c) **andamento**: data que só existe quando o registro
+   está concluído (preenchida nos concluídos e vazia nos em aberto) = Fim; d) **senso crítico**: abertura não vem
+   depois do fim; se o rótulo desmente a ordem, vale a ordem e a certeza cai (pergunta). Com **nomes neutros**
+   ("Data 1", "Data 2", "Data 3") só a ordem e o andamento decidem: a primeira é Abertura, a última é Fim, a do meio é
+   Início.
+3. **Nome do INTERVALO, não das datas** (regra do Galindo). Abertura → Início = **"Tempo de atendimento"**; Início →
+   Fim = **"Tempo trabalhado"**; Abertura → Fim = **"Tempo até resolver"**; outro par = "Tempo de <A> até <B>". Com 2
+   momentos, 1 intervalo; com 3 ou mais, **os pares seguidos e o primeiro → último** (todas as contas que fazem
+   sentido). Cada intervalo tem o quadro principal "<Nome> (por <coluna que identifica>)" e os quadros por relação
+   "<Nome> por <Categoria>" (mesmas regras da V2.17: média, mediana, maior, contagem, datas invertidas, lista ao
+   tocar). Abaixo do título, a origem: "de <A> até <B>". O intervalo de atendimento traz o KPI **"Tempo médio de
+   atendimento"**.
+4. **Boca (entrega) e aprendizado.** Cada intervalo diz **"Já identifiquei sozinho"** (certeza ≥ 75%, ⚖️ D-107) com o
+   botão **"Por que esse nome"** (as pistas: rótulo, ordem, andamento) ou **"Preciso da sua ajuda"** com a conclusão
+   pronta e **"É isso?"** (Sim / Não, renomear). A resposta **vira aprendizado**: fica no relatório (formato lembrado,
+   entra no backup) e na próxima carga o intervalo já vem confirmado, sem perguntar. Todo nome de intervalo é
+   **renomeável** ("Renomear") e o nome novo vale para o quadro principal e os quadros por relação.
+5. **O que dá para tirar (relatórios e indicadores com nome).** O painel mostra o quadro **"O que dá para tirar deste
+   relatório"**: a lista, com nome, dos indicadores que o registro inteiro permite (os intervalos; o KPI de
+   atendimento; "<Nome> por <Categoria>" para cada relação; "Em aberto há mais tempo" se há situação; "Entrada por
+   mês" se há abertura; "Sem valor em …" se há coluna incompleta).
+6. **Cabeçalho × valor (2ª volta corrigindo a 1ª)** — em ficha (cabeçalho da O.S. × linhas de serviço por
+   colaborador), confirma que "Colaborador" é coluna e "Alessandro" é valor dela e corrige a 1ª volta se o todo
+   desmentir; datas por colaborador = trabalho (Início/Fim do trabalho de cada um). **Fica para a próxima parte
+   (F-119b)**: depende da tela de colunas (V2.4) e da ficha; nesta parte entram 1 a 5.
+7. **Ensino (d).** Papéis das datas, nomes dos intervalos e tipos de relatório entram no **livro de conceitos**
+   (`momentos_do_registro`, `intervalos`, `relatorios_do_registro`). Os exercícios com gabarito na **sala de aula da
+   oficina** (`gsi-oficina`) são tarefa separada (F-119c).
+- ⚖️ D-199 par data+hora: metade ou mais dos valores com hora ≠ 00:00; a Hora é calculada da Data (não é guardada à
+  parte); a Data mantém o nome original.
+- ⚖️ D-200 papéis por ordem: A antes de B quando isso vale em pelo menos 80% dos registros que têm as duas; datas
+  neutras: primeira = Abertura, última = Fim, meio = Início; previsão/prazo fica fora dos intervalos.
+- ⚖️ D-201 andamento: "só existe quando concluído" = preenchida em pelo menos metade dos concluídos e em no máximo 10%
+  dos em aberto (com 3 ou mais em aberto).
+- ⚖️ D-202 certeza: rótulo + ordem de acordo = 90%; ordem + andamento = 85%; rótulo coerente sem a ordem = 80%; só a
+  ordem = 65% (pergunta); rótulo desmentido pela ordem = 40% (pergunta, com o aviso do senso crítico). A certeza do
+  intervalo é a menor das duas datas.
+- ⚖️ D-203 nomes: "Tempo até resolver" (a fala "tempo em aberto / tempo até resolver"; um nome só no título); outro par
+  = "Tempo de A até B"; nome repetido entre intervalos ganha "(até <B>)".
+- ⚖️ D-204 aprendizado do intervalo fica no relatório (por cliente, no backup); "Sim" = confirmado; renomear =
+  confirmado com o nome novo.
+- CA-395 (data+hora): O.S. fictícia com "Data/Hora Abertura" ("dd/mm/aaaa hh:mm") → "Registros" mostra "Data/Hora
+  Abertura" só com o dia e, ao lado, "Hora Abertura" com "hh:mm"; renomear "Hora Abertura" para "Hora do chamado" vale
+  e, carregando o mesmo arquivo de novo, não aparece outra coluna de hora; tirar a coluna de hora → a Data volta a
+  mostrar dia e hora; o tempo de atendimento usa dia + hora (oráculo em horas, ±0,5 h).
+- CA-396 (nomes neutros): colunas "Data 1", "Data 2", "Data 3" (na ordem do arquivo trocada: 3, 1, 2) com Situação →
+  o painel mostra "Tempo de atendimento" (Data 1 → Data 2), "Tempo trabalhado" (Data 2 → Data 3) e "Tempo até
+  resolver" (Data 1 → Data 3), com média, mediana, maior e contagem certas (oráculo).
+- CA-397 (rótulos): "Data Abertura", "Data Início", "Data Conclusão" → os três intervalos com "Já identifiquei
+  sozinho"; "Por que esse nome" cita o rótulo e a ordem; o quadro de atendimento traz "Tempo médio de atendimento".
+- CA-398 (senso crítico e ajuda): "Data Abertura" que vem DEPOIS de "Data Encerramento" em todos os registros → o
+  intervalo vem com "Preciso da sua ajuda" e "É isso?"; responder "Sim" → recarregar a página e carregar de novo:
+  sem a pergunta (aprendizado). "Renomear" para "Prazo de entrega" → título do quadro principal e dos quadros por
+  relação mudam e ficam depois de recarregar.
+- CA-399 (andamento): duas datas neutras "Data A" e "Data B" em que "Data B" só existe nas O.S. concluídas → "Data B"
+  é Fim ("Tempo até resolver") e "Por que esse nome" cita que ela só existe quando a O.S. está concluída.
+- CA-400 (V2.17 trocada): no relatório de O.S. da V2.17 (Data Pedido, Data Final) o quadro principal é "Tempo até
+  resolver (por Ordem de Serviço)" e não existe quadro "Tempo entre Data Pedido e Data Final".
+- CA-401 (o que dá para tirar): com Data Abertura, Data Início, Data Conclusão, Funcionário e Situação → o quadro
+  "O que dá para tirar deste relatório" lista "Tempo de atendimento", "Tempo trabalhado", "Tempo até resolver",
+  "Tempo médio de atendimento", "Tempo trabalhado por Funcionário" e "Em aberto há mais tempo".
+- CA-402 (núcleo): `Core.momentos` com 2 datas neutras e ordem 100% → [Abertura, Fim], certeza 65%; com rótulos de
+  acordo → 90%; com abertura depois do fim → 40% e aviso; `Core.intervalos` com 3 momentos → 3 intervalos com os
+  nomes certos.
 
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.

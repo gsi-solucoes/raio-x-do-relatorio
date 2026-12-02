@@ -56,6 +56,23 @@ ligações, não o código; o que se concluiu numa célula ou num relatório vir
 deslocado ou repetido, formulário, título + tabela), ordem natural das datas, código × número × valor (R$).
 Fica num arquivo separado, que o script lê antes de pensar. Hoje está espalhado em `analise_manual.md` e no código.
 
+### 2ª volta: o registro inteiro (Galindo, 01/12/2026, por voz; F-119, especificação V2.18)
+A 1ª volta olha **célula a célula** e conclui o tipo de cada coluna. A 2ª volta roda **as mesmas 5 partes** sobre o
+**registro inteiro já classificado** (a O.S. como um todo), com as mesmas peças (olhos, neurônios, ligações, lembrar,
+raciocínio, senso crítico, memória, boca, escola):
+| Parte | Na 2ª volta |
+|---|---|
+| **Age** (olhos) | Junta as colunas já classificadas de cada registro: as datas (e a hora que vem junto, separada num par Data + Hora do mesmo momento), as categorias, a situação |
+| **Lembra** | Busca no livro de conceitos o vocabulário dos momentos (abertura, início, fim), os nomes dos intervalos e o que o cliente já confirmou neste relatório |
+| **Pensa** (neurônios + raciocínio) | Pistas do papel de cada data: rótulo; **ordem das datas no registro** (quase sempre A antes de B); **andamento** (data que só existe quando concluído = fim); com nomes neutros, só ordem e andamento decidem |
+| **Senso crítico** | Abertura não vem depois do fim: se o rótulo desmente a ordem, vale a ordem e a certeza cai (pergunta) |
+| **Entrega** (boca) | Dá nome ao **intervalo**, não às datas: abertura → início = "Tempo de atendimento"; início → fim = "Tempo trabalhado"; abertura → fim = "Tempo até resolver"; KPI "Tempo médio de atendimento"; com 3 momentos, todas as contas que fazem sentido. "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?". Diz também **que relatórios e indicadores dá para tirar**, com nome |
+| **Guarda** | A resposta da pessoa vira aprendizado no relatório: na próxima carga o intervalo já vem confirmado |
+
+**Ainda por fazer (F-119b):** cabeçalho × valor em ficha ("Colaborador" é coluna, "Alessandro" é valor dela), corrigindo
+a 1ª volta quando o todo desmente; datas por colaborador = trabalho. **Escola (F-119c):** exercícios com gabarito dos
+papéis, intervalos e tipos de relatório na sala de aula da oficina.
+
 ## 3. Memória e aprendizado
 - **Para melhorar, enche-se a memória.** O cérebro é construído uma vez. Depois disso, ele melhora porque a memória cresce.
 - **Duas fontes de alimentação:**
