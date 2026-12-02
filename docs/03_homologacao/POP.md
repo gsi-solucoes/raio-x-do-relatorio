@@ -138,12 +138,14 @@ o papel de cada data e dá nome ao **tempo entre elas** ("Tempo de atendimento")
 | Vê **"Já identifiquei sozinho"** e toca em **"Por que esse nome"** | Mostra as pistas: o rótulo, a ordem ("vem antes de … em 98% dos registros") e o andamento. Aparece quando a certeza é de 75% ou mais ⚖️ D-107, D-202 |
 | Vê **"Preciso da sua ajuda"** e **"É isso?"** | A certeza é baixa (só a ordem decidiu, ou o rótulo foi desmentido pela ordem: o aviso diz qual). **Sim** confirma; **Não, renomear** abre o campo do nome. A resposta fica guardada no relatório e não é perguntada de novo ⚖️ D-204 |
 | Toca em **Renomear** no quadro do intervalo | Escreve o nome novo e Enter: vale no quadro principal e nos quadros por categoria e fica depois de recarregar e no backup |
+| Responde **Sim** ou renomeia e depois carrega **outro relatório** do mesmo cliente com as mesmas duas datas | O intervalo já vem confirmado, com o nome que você deu e a frase "Nome confirmado por você em outro relatório": a resposta foi também para a memória do cérebro do cliente (a de "O que o Raio X aprendeu", que vai no backup). Outro cliente não herda; o que foi dito no próprio relatório vale primeiro ⚖️ D-205 (F-125) |
 | Olha **"O que dá para tirar deste relatório"** | A lista, com nome, do que o registro inteiro permite: os intervalos, o tempo médio de atendimento, cada intervalo por categoria, "Em aberto há mais tempo", "Entrada por mês" e "Sem valor em …" |
 
 **Regras e limites:** o quadro geral "Tempo entre duas datas" (com os dois seletores) continua como era. Ainda não fazem parte
 desta etapa: a 2ª volta corrigindo cabeçalho × valor em ficha ("Colaborador" é coluna, "Alessandro" é valor) e as datas por
-colaborador (F-119b); a versão Excel (macro) com o par Data + Hora e os nomes dos intervalos (F-119b); os exercícios na sala
-de aula da oficina (F-119c). No Excel gerado pelo app a Data continua com dia e hora e a Hora vem numa coluna ao lado.
+colaborador (fica para depois da F-125). Feitos na F-125: o aprendizado também na memória do cérebro (D-205), a macro Excel
+com o par Data + Hora e os intervalos com nome (D-206, D-207, ver P-z) e os exercícios com gabarito na sala de aula da
+oficina (`gsi-oficina/sala-de-aula/momentos.py`). No Excel gerado pelo app a Data continua com dia e hora e a Hora vem numa coluna ao lado.
 
 ### P-f. Pedir um indicador por escrito ("É isso?")
 **Para que serve:** criar um bloco que não está no catálogo, escrevendo como se fala.
@@ -224,8 +226,10 @@ de aula da oficina (F-119c). No Excel gerado pelo app a Data continua com dia e 
 | Importa os arquivos e diz o que é cada coluna | Junta os registros pelo código |
 | No Painel escolhe período, campo de data, campo de categoria, categoria e **campo número** | Mostra o total, a contagem por categoria e a tabela **Indicadores** (soma, média, mediana, mínimo, máximo, sem valor, soma por categoria, registros por mês) |
 | Clica em **Gerar relatório** | Cria um arquivo novo com Capa, Resumo, Indicadores e Registros, só com valores ⚖️ D-24 |
+| Importa um relatório com data e hora na mesma célula (F-125) | A data guarda a hora. Na aba Dados a coluna mostra "dd/mm/aaaa hh:mm"; no relatório, a aba Registros mostra a Data só com o dia e, ao lado, a **Hora** ("hh:mm", mesmo nome da tela: "Data/Hora Abertura" → "Hora Abertura") ⚖️ D-206 |
+| Tem duas ou mais datas no relatório (F-125) | A tabela Indicadores ganha os **intervalos com nome** ("Tempo de atendimento", "Tempo trabalhado", "Tempo até resolver", "Tempo médio de atendimento"), pelo rótulo e pela ordem das datas: média, mediana e maior em horas (número com 2 casas) e quantos registros têm as duas datas ⚖️ D-207. Datas que nunca aparecem juntas no mesmo registro (relatórios diferentes juntados) são pensadas em grupos separados |
 
-**Regras e limites:** ficam de fora da versão Excel: pedido escrito, contas personalizadas, Editar layout, leitura de PDF e imagem, % por situação e tempo entre duas datas (Excel 2016 não comporta bem). O app tem tudo isso.
+**Regras e limites:** ficam de fora da versão Excel: pedido escrito, contas personalizadas, Editar layout, leitura de PDF e imagem, % por situação e o "Tempo entre duas datas" com seletores (Excel 2016 não comporta bem); na macro os papéis das datas saem só do rótulo e da ordem (sem andamento, sem "Já identifiquei sozinho" e sem aprendizado do nome). O app tem tudo isso.
 
 ### P-w. Editar o layout do painel
 **Para que serve:** organizar os blocos do painel do seu jeito (ordem, abas, tamanho, forma) sem mexer nos dados. Vale por relatório, entra no backup e no Excel.
@@ -510,4 +514,7 @@ de aula da oficina (F-119c). No Excel gerado pelo app a Data continua com dia e 
 | D-201 | P-r: andamento (F-119) | "Só existe quando concluído" = preenchida em metade ou mais dos concluídos e em no máximo 10% dos em aberto, com 3 ou mais em aberto | Pista forte de Fim | Outro limite: troca de número | Sim | |
 | D-202 | P-r: certeza (F-119) | Rótulo + ordem de acordo = 90%; ordem + andamento = 85%; rótulo sem a ordem desmentir = 80%; só a ordem = 65% (pergunta); rótulo desmentido pela ordem = 40% (pergunta com aviso); o intervalo fica com a menor certeza das duas datas | Só pergunta quando há dúvida de verdade | Outros pesos: troca de número | Sim | |
 | D-203 | P-r: nomes (F-119) | "Tempo até resolver" para abertura → fim (da fala "tempo em aberto / tempo até resolver"); outro par = "Tempo de A até B"; nome repetido ganha "(até B)"; o "Tempo entre duas datas" com seletores continua | Um nome curto no título | "Tempo em aberto": troca de texto | Sim | |
-| D-204 | P-r: aprendizado do intervalo (F-119) | "Sim" ou "Renomear" ficam no relatório (por cliente, entram no backup), pela dupla de datas; renomear uma coluna de data leva junto | A resposta não é perguntada de novo | Guardar também na memória do cérebro (vale para outros relatórios): F-119b | Sim | |
+| D-204 | P-r: aprendizado do intervalo (F-119) | "Sim" ou "Renomear" ficam no relatório (por cliente, entram no backup), pela dupla de datas; renomear uma coluna de data leva junto | A resposta não é perguntada de novo | Guardar também na memória do cérebro (vale para outros relatórios): feito na F-125 (D-205) | Sim | |
+| D-205 | P-r: aprendizado do intervalo no cérebro (F-125) | "Sim"/"Renomear" vão também para a memória do cérebro do cliente; vale em outro relatório com as mesmas duas colunas de data (nome igual sem acento e maiúscula, na mesma ordem); até 100 por cliente (o mais antigo sai); nome sem aspas nem invisíveis; o relatório ganha da memória | Não perguntar de novo o que a pessoa já respondeu | Generalizar pelo papel (Abertura → Início) em vez do nome das colunas: tarefa média | Sim | |
+| D-206 | P-z: macro, data + hora (F-125) | A Hora só aparece no relatório (aba Registros, ao lado da Data); na aba Dados a data fica num valor só com dia e hora; papéis das datas na macro só por rótulo e ordem (80%) | Excel 2016 sem a tela de colunas da web; a aba Dados continua uma coluna por campo | Pôr a Hora também na aba Dados: tarefa pequena | Sim | |
+| D-207 | P-z: macro, intervalos (F-125) | Tempos em horas com 2 casas, como número; datas que nunca aparecem juntas num registro formam grupos separados | A planilha soma e ordena; relatórios juntados na aba Dados não se misturam | Mostrar em "h min" (texto): trivial, mas não soma | Sim | |

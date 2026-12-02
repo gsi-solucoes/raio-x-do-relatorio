@@ -651,7 +651,8 @@ Private Function PapelDoCampo(ByVal nome As String) As String
         Exit Function
     End If
     Set ws = Folha(SH_MEM)
-    For r = 2 To ws.Cells(ws.Rows.Count, 1).End(xlUp).Row
+    ' F-125: o fim da lista pela area usada (no LibreOffice o End(xlUp) falhava com outra pasta ativa, ao gerar o relatorio)
+    For r = 2 To ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
         If StrComp(CStr(ws.Cells(r, 2).Value), nome, vbTextCompare) = 0 Then
             PapelDoCampo = CStr(ws.Cells(r, 3).Value)
             Exit Function
@@ -773,7 +774,8 @@ Private Sub FormatarColunas(ByVal ws As Worksheet, ByRef d As Variant, ByVal nc 
     Dim j As Long
     For j = 1 To nc
         Select Case PapelDoCampo(CStr(d(1, j)))
-            Case "Data": ws.Columns(j).NumberFormat = "dd/mm/yyyy"
+            Case "Data"
+                If ColunaComHora(d, UBound(d, 1), j) Then ws.Columns(j).NumberFormat = "dd/mm/yyyy hh:mm" Else ws.Columns(j).NumberFormat = "dd/mm/yyyy"
             Case "Valor": ws.Columns(j).NumberFormat = "#,##0.00"
             Case COD, "Categoria", "Outro": ws.Columns(j).NumberFormat = "@"
         End Select
@@ -797,14 +799,14 @@ Private Function ConverterValor(ByVal v As Variant, ByVal papel As String) As Va
     Select Case papel
         Case "Data"
             If VarType(v) = vbDate Then
-                ConverterValor = Int(CDate(v))
+                ConverterValor = CDate(v)   ' V2.18b (F-125): a hora fica no mesmo valor
             ElseIf VarType(v) = vbString Then
                 s = Trim$(CStr(v))
                 If Len(s) = 0 Then Exit Function
                 p = ParseData(s)
                 If IsEmpty(p) Then ConverterValor = s Else ConverterValor = p
             ElseIf IsNumeric(v) Then
-                ConverterValor = Int(CDate(CDbl(v)))
+                ConverterValor = CDate(CDbl(v))
             End If
         Case "Valor"
             If VarType(v) = vbString Then
@@ -826,11 +828,14 @@ Private Function ConverterValor(ByVal v As Variant, ByVal papel As String) As Va
 End Function
 
 Private Function ParseData(ByVal s As String) As Variant
-    Dim p As Long, a() As String, y As Long, m As Long, d As Long, i As Long
+    Dim p As Long, a() As String, y As Long, m As Long, d As Long, i As Long, hs As String, hm() As String, fr As Double
+    s = Trim$(s)
     p = InStr(s, " ")
-    If p > 0 Then s = Left$(s, p - 1)
-    p = InStr(s, "T")
-    If p > 0 Then s = Left$(s, p - 1)
+    If p = 0 Then p = InStr(s, "T")
+    If p > 0 Then
+        hs = Trim$(Mid$(s, p + 1))
+        s = Left$(s, p - 1)
+    End If
     s = Replace(Replace(s, "-", "/"), ".", "/")
     a = Split(s, "/")
     If UBound(a) <> 2 Then Exit Function
@@ -845,7 +850,15 @@ Private Function ParseData(ByVal s As String) As Variant
     If y < 100 Then y = y + 2000
     If m < 1 Or m > 12 Or d < 1 Or d > 31 Or y < 1900 Or y > 2200 Then Exit Function
     If Day(DateSerial(y, m, d)) <> d Then Exit Function
-    ParseData = CDate(DateSerial(y, m, d))
+    If Len(hs) > 0 Then   ' V2.18b (F-125): "dd/mm/aaaa hh:mm" guarda a hora
+        hm = Split(hs, ":")
+        If UBound(hm) >= 1 Then
+            If IsNumeric(hm(0)) And IsNumeric(Left$(hm(1), 2)) Then
+                If CLng(hm(0)) >= 0 And CLng(hm(0)) <= 23 And CLng(Left$(hm(1), 2)) >= 0 And CLng(Left$(hm(1), 2)) <= 59 Then fr = (CLng(hm(0)) * 60 + CLng(Left$(hm(1), 2))) / 1440
+            End If
+        End If
+    End If
+    ParseData = CDate(CDbl(DateSerial(y, m, d)) + fr)
 End Function
 
 Private Function ParseNumero(ByVal s As String) As Variant
@@ -913,7 +926,7 @@ Private Function DataCel(ByVal c As Range, ByRef saida As Date) As Boolean
     Else
         p = ParseData(CStr(c.Value))
         If Not IsEmpty(p) Then
-            saida = CDate(p)
+            saida = Int(CDate(p))
             DataCel = True
         End If
     End If
@@ -1186,6 +1199,7 @@ Private Function TabelaIndicadores(ByRef d As Variant, ByVal nc As Long, ByRef s
             Next i
         End If
     End If
+    If n > 0 Then IntervalosComNome d, nc, sel, n, t, nl
     TabelaIndicadores = t
 End Function
 
@@ -1211,6 +1225,364 @@ End Sub
 Private Sub EscreverIndicadores(ByVal ws As Worksheet, ByRef d As Variant, ByVal nc As Long, ByRef sel() As Long, ByVal n As Long, ByVal ic As Long, ByVal idt As Long)
     ws.Range("F7:H4100").Clear
     EscreverTabelaIndicadores ws, 7, 6, d, nc, sel, n, ic, idt
+End Sub
+
+'------------------------------------------------------------ V2.18b (F-125): par Data + Hora e intervalos com nome
+' Data com hora: metade ou mais dos valores com hora diferente de 00:00 (D-199). No relatório a Data sai só com o dia e a
+' Hora ao lado ("hh:mm"); na aba Dados fica um valor só, com dia e hora (D-206).
+Private Function EhMomento(ByVal v As Variant) As Boolean
+    If IsError(v) Or IsEmpty(v) Then Exit Function
+    EhMomento = (VarType(v) = vbDate Or VarType(v) = vbDouble)
+End Function
+
+Private Function ColunaComHora(ByRef d As Variant, ByVal nr As Long, ByVal j As Long) As Boolean
+    Dim r As Long, n As Long, h As Long, x As Double
+    For r = 2 To nr
+        If EhMomento(d(r, j)) Then
+            n = n + 1
+            x = CDbl(d(r, j))
+            If Abs(x - Int(x)) * 1440 >= 0.5 Then h = h + 1
+        End If
+    Next r
+    ColunaComHora = (n > 0 And h * 2 >= n)
+End Function
+
+' "hh:mm" pelos minutos do dia (o Format$ do LibreOffice nao entende "nn")
+Private Function HoraTexto(ByVal x As Double) As String
+    Dim m As Long
+    m = CLng(Round((x - Int(x)) * 1440, 0))
+    If m >= 1440 Then m = 1439
+    HoraTexto = Format$(m \ 60, "00") & ":" & Format$(m Mod 60, "00")
+End Function
+
+Private Function EhLetra(ByVal c As String) As Boolean
+    EhLetra = (Len(c) = 1 And LCase$(c) <> UCase$(c))
+End Function
+
+Private Function PosPalavra(ByVal l As String, ByVal w As String) As Long
+    Dim p As Long
+    p = InStr(1, l, w)
+    Do While p > 0
+        If (p = 1 Or Not EhLetra(Mid$(l, IIf(p > 1, p - 1, 1), 1))) And (p + Len(w) > Len(l) Or Not EhLetra(Mid$(l, p + Len(w), 1))) Then
+            PosPalavra = p
+            Exit Function
+        End If
+        p = InStr(p + 1, l, w)
+    Loop
+End Function
+
+' nome da Hora pela mesma regra da tela: "Data/Hora Abertura" -> "Hora Abertura"; "Data Pedido" -> "Hora Pedido"; senão "Hora de <nome>"
+Private Function NomeHora(ByVal n As String, ByRef d As Variant, ByVal nc As Long) As String
+    Dim l As String, h As String, p As Long, k As Variant, j As Long, rep As Boolean
+    l = LCase$(n)
+    For Each k In Array("data / hora", "data/hora", "data e hora", "data & hora", "data-hora", "data hora")
+        p = PosPalavra(l, CStr(k))
+        If p > 0 Then
+            h = Left$(n, p - 1) & "Hora" & Mid$(n, p + Len(CStr(k)))
+            Exit For
+        End If
+    Next k
+    If Len(h) = 0 Then
+        p = PosPalavra(l, "data")
+        If p > 0 Then h = Left$(n, p - 1) & "Hora" & Mid$(n, p + 4)
+    End If
+    Do While InStr(h, "  ") > 0
+        h = Replace(h, "  ", " ")
+    Loop
+    h = Trim$(h)
+    If Len(h) = 0 Or StrComp(h, n, vbTextCompare) = 0 Then h = "Hora de " & n
+    Do
+        rep = False
+        For j = 1 To nc
+            If StrComp(CStr(d(1, j)), h, vbTextCompare) = 0 Then rep = True
+        Next j
+        If rep Then h = h & " (hora)"
+    Loop While rep
+    NomeHora = h
+End Function
+
+Private Sub EscreverRegistros(ByVal ws As Worksheet, ByRef d As Variant, ByVal nr As Long, ByVal nc As Long, ByRef sel() As Long, ByVal n As Long)
+    Dim hh() As Boolean, fm() As String, nco As Long, jo As Long, i As Long, j As Long, v As Variant, sai() As Variant, pp As String
+    ReDim hh(1 To nc)
+    nco = nc
+    For j = 1 To nc
+        If PapelDoCampo(CStr(d(1, j))) = "Data" Then
+            If ColunaComHora(d, nr, j) Then
+                hh(j) = True
+                nco = nco + 1
+            End If
+        End If
+    Next j
+    ReDim sai(1 To n + 1, 1 To nco)
+    ReDim fm(1 To nco)
+    For j = 1 To nc
+        jo = jo + 1
+        sai(1, jo) = d(1, j)
+        pp = PapelDoCampo(CStr(d(1, j)))
+        Select Case pp
+            Case "Data": fm(jo) = "dd/mm/yyyy"
+            Case "Valor": fm(jo) = "#,##0.00"
+            Case COD, "Categoria", "Outro": fm(jo) = "@"
+        End Select
+        For i = 1 To n
+            v = d(sel(i), j)
+            If hh(j) And EhMomento(v) Then
+                sai(i + 1, jo) = Int(CDbl(v))
+            Else
+                sai(i + 1, jo) = v
+            End If
+        Next i
+        If hh(j) Then
+            jo = jo + 1
+            sai(1, jo) = NomeHora(CStr(d(1, j)), d, nc)
+            fm(jo) = "@"
+            For i = 1 To n
+                v = d(sel(i), j)
+                If EhMomento(v) Then sai(i + 1, jo) = HoraTexto(CDbl(v))
+            Next i
+        End If
+    Next j
+    For j = 1 To nco
+        If Len(fm(j)) > 0 Then ws.Columns(j).NumberFormat = fm(j)
+    Next j
+    ws.Range(ws.Cells(1, 1), ws.Cells(n + 1, nco)).Value = sai
+    ws.Range(ws.Cells(1, 1), ws.Cells(1, nco)).Font.Bold = True
+    ws.Range(ws.Cells(1, 1), ws.Cells(1, nco)).Interior.Color = RGB(221, 235, 247)
+    ws.Range(ws.Cells(1, 1), ws.Cells(n + 1, nco)).Columns.AutoFit
+End Sub
+
+Private Function SemAcento(ByVal s As String) As String
+    Dim a As String, b As String, i As Long
+    a = "áàâãäéèêëíìîïóòôõöúùûüçñ"
+    b = "aaaaaeeeeiiiiooooouuuucn"
+    For i = 1 To Len(a)
+        s = Replace(s, Mid$(a, i, 1), Mid$(b, i, 1))
+    Next i
+    SemAcento = s
+End Function
+
+' papel da data pelo rótulo (livro de conceitos: momentos_do_registro, as mesmas raízes da versão web)
+Private Function MomentoDoNome(ByVal nome As String) As String
+    Dim s As String, o As String, c As String, i As Long, ts() As String, papeis As Variant, raizes As Variant
+    Dim a As Long, b As Long, rs() As String, t As String, r As String
+    s = SemAcento(LCase$(nome))
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If InStr("abcdefghijklmnopqrstuvwxyz0123456789", c) > 0 Then o = o & c Else o = o & " "
+    Next i
+    ts = Split(o, " ")
+    papeis = Array("Abertura", "Início", "Fim", "Previsão", "Outra")
+    raizes = Array("abert|pedid|solicit|emiss|emitid|criad|criac|cadastr|registr|entrada|chamad|receb", "inici|comec|partida|chegad", _
+        "fim|final|conclu|termin|encerr|fech|baixa|exec|realiz|saida|entreg|resolv|resolu|solucion", "prev|program|agend|prazo|venc|estimad|limit", _
+        "nasc|compet|referen|period|valid")
+    For i = 0 To UBound(ts)
+        t = ts(i)
+        If Len(t) >= 3 Then
+            For a = 0 To 4
+                rs = Split(raizes(a), "|")
+                For b = 0 To UBound(rs)
+                    r = rs(b)
+                    If Left$(t, Len(r)) = r Or (Len(t) <= 4 And Left$(r, Len(t)) = t) Then
+                        MomentoDoNome = papeis(a)
+                        Exit Function
+                    End If
+                Next b
+            Next a
+        End If
+    Next i
+End Function
+
+Private Function RankMomento(ByVal p As String) As Long
+    Select Case p
+        Case "Abertura": RankMomento = 0
+        Case "Início": RankMomento = 1
+        Case "Fim": RankMomento = 2
+        Case Else: RankMomento = -1
+    End Select
+End Function
+
+Private Function NomeIntervalo(ByVal pa As String, ByVal pb As String, ByVal a As String, ByVal b As String) As String
+    If pa = "Abertura" And pb = "Início" Then
+        NomeIntervalo = "Tempo de atendimento"
+    ElseIf pa = "Início" And pb = "Fim" Then
+        NomeIntervalo = "Tempo trabalhado"
+    ElseIf pa = "Abertura" And pb = "Fim" Then
+        NomeIntervalo = "Tempo até resolver"
+    Else
+        NomeIntervalo = "Tempo de " & a & " até " & b
+    End If
+End Function
+
+' Intervalos com nome (V2.18 itens 2 e 3, D-200, D-203; na macro só rótulo e ordem, D-206). Datas que nunca aparecem juntas
+' no mesmo registro são relatórios diferentes juntados na aba Dados: cada grupo de datas é pensado à parte.
+Private Sub IntervalosComNome(ByRef d As Variant, ByVal nc As Long, ByRef sel() As Long, ByVal n As Long, ByRef t() As Variant, ByRef nl As Long)
+    Dim col(1 To 12) As Long, nm(1 To 12) As String, k As Long, j As Long, a As Long, b As Long, i As Long, q As Long
+    Dim antes(1 To 12, 1 To 12) As Long, comp(1 To 12) As Long, mudou As Boolean, g As Long, x As Long
+    Dim R(1 To 12) As Long, m As Long, sc(1 To 12) As Double, papel(1 To 12) As String, briga As Boolean, pr As Double
+    Dim pa(1 To 12) As Long, pb(1 To 12) As Long, np As Long, nomes(1 To 12) As String, iniUsado As Boolean
+    Dim temAb As Boolean, temFim As Boolean, durs() As Double, nok As Long, ninv As Long, soma As Double, va As Variant, vb As Variant, h As Double, med As Double
+    For j = 2 To nc
+        If k < 12 And PapelDoCampo(CStr(d(1, j))) = "Data" Then
+            x = 0
+            Select Case MomentoDoNome(CStr(d(1, j)))
+                Case "Previsão", "Outra": x = 1
+            End Select
+            If x = 0 Then
+                k = k + 1
+                col(k) = j
+                nm(k) = MomentoDoNome(CStr(d(1, j)))
+            End If
+        End If
+    Next j
+    If k < 2 Then Exit Sub
+    For i = 1 To n
+        For a = 1 To k
+            va = d(sel(i), col(a))
+            If EhMomento(va) Then
+                For b = 1 To k
+                    If a <> b Then
+                        vb = d(sel(i), col(b))
+                        If EhMomento(vb) Then
+                            If CDbl(va) < CDbl(vb) Then antes(a, b) = antes(a, b) + 1
+                        End If
+                    End If
+                Next b
+            End If
+        Next a
+    Next i
+    For a = 1 To k
+        comp(a) = a
+    Next a
+    Do
+        mudou = False
+        For a = 1 To k
+            For b = 1 To k
+                If a <> b And comp(a) <> comp(b) And antes(a, b) + antes(b, a) > 0 Then
+                    x = comp(a)
+                    If comp(b) < x Then x = comp(b)
+                    comp(a) = x
+                    comp(b) = x
+                    mudou = True
+                End If
+            Next b
+        Next a
+    Loop While mudou
+    For g = 1 To k
+        m = 0
+        For a = 1 To k
+            If comp(a) = g Then
+                m = m + 1
+                R(m) = a
+            End If
+        Next a
+        If m >= 2 Then
+            For a = 1 To m
+                sc(a) = 0
+                For b = 1 To m
+                    If a <> b Then
+                        If antes(R(a), R(b)) + antes(R(b), R(a)) > 0 Then sc(a) = sc(a) + antes(R(a), R(b)) / (antes(R(a), R(b)) + antes(R(b), R(a))) Else sc(a) = sc(a) + 0.5
+                    End If
+                Next b
+            Next a
+            For a = 2 To m   ' ordem do tempo: maior pontuação primeiro; empate fica a ordem do arquivo
+                x = R(a): pr = sc(a): b = a - 1
+                Do While b >= 1
+                    If sc(b) >= pr Then Exit Do
+                    R(b + 1) = R(b): sc(b + 1) = sc(b)
+                    b = b - 1
+                Loop
+                R(b + 1) = x: sc(b + 1) = pr
+            Next a
+            briga = False: temAb = False: temFim = False: iniUsado = False
+            For a = 1 To m
+                If nm(R(a)) = "Abertura" Then temAb = True
+                If nm(R(a)) = "Fim" Then temFim = True
+                If nm(R(a)) = "Início" Then iniUsado = True
+                For b = 1 To m
+                    If a <> b And Len(nm(R(a))) > 0 And Len(nm(R(b))) > 0 Then
+                        If RankMomento(nm(R(a))) > RankMomento(nm(R(b))) And antes(R(a), R(b)) + antes(R(b), R(a)) > 0 Then
+                            If antes(R(a), R(b)) / (antes(R(a), R(b)) + antes(R(b), R(a))) >= 0.8 Then briga = True
+                        End If
+                    End If
+                Next b
+            Next a
+            For a = 1 To m
+                If briga Then
+                    If a = 1 Then
+                        papel(a) = "Abertura"
+                    ElseIf a = m Then
+                        papel(a) = "Fim"
+                    ElseIf a = 2 Then
+                        papel(a) = "Início"
+                    Else
+                        papel(a) = "Outra"
+                    End If
+                ElseIf Len(nm(R(a))) > 0 Then
+                    papel(a) = nm(R(a))
+                ElseIf a = 1 And Not temAb Then
+                    papel(a) = "Abertura"
+                ElseIf a = m And Not temFim Then
+                    papel(a) = "Fim"
+                ElseIf Not iniUsado And a > 1 And a < m Then
+                    papel(a) = "Início"
+                    iniUsado = True
+                Else
+                    papel(a) = "Outra"
+                End If
+            Next a
+            np = 0
+            For a = 1 To m - 1
+                np = np + 1: pa(np) = a: pb(np) = a + 1
+            Next a
+            If m >= 3 Then
+                np = np + 1: pa(np) = 1: pb(np) = m
+            End If
+            For q = 1 To np
+                nomes(q) = NomeIntervalo(papel(pa(q)), papel(pb(q)), CStr(d(1, col(R(pa(q))))), CStr(d(1, col(R(pb(q))))))
+            Next q
+            For q = 1 To np   ' D-203: nome repetido ganha "(até B)"
+                x = 0
+                For b = 1 To np
+                    If nomes(b) = nomes(q) Then x = x + 1
+                Next b
+                If x > 1 Then nomes(q) = nomes(q) & " (até " & CStr(d(1, col(R(pb(q))))) & ")"
+            Next q
+            For q = 1 To np
+                ReDim durs(1 To n)
+                nok = 0: ninv = 0: soma = 0
+                For i = 1 To n
+                    va = d(sel(i), col(R(pa(q))))
+                    vb = d(sel(i), col(R(pb(q))))
+                    If EhMomento(va) And EhMomento(vb) Then
+                        h = (CDbl(vb) - CDbl(va)) * 24
+                        If h >= 0 Then
+                            nok = nok + 1
+                            durs(nok) = h
+                            soma = soma + h
+                        Else
+                            ninv = ninv + 1
+                        End If
+                    End If
+                Next i
+                If nok > 0 Then
+                    OrdenarNumeros durs, 1, nok
+                    If nok Mod 2 = 1 Then med = durs((nok + 1) \ 2) Else med = (durs(nok \ 2) + durs(nok \ 2 + 1)) / 2
+                    nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Média (horas) · de " & CStr(d(1, col(R(pa(q))))) & " até " & CStr(d(1, col(R(pb(q))))): t(nl, 3) = Round(soma / nok, 2)
+                    nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Mediana (horas)": t(nl, 3) = Round(med, 2)
+                    nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Maior (horas)": t(nl, 3) = Round(durs(nok), 2)
+                    nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Registros com as duas datas": t(nl, 3) = nok
+                    If ninv > 0 Then
+                        nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Datas invertidas (fora da média)": t(nl, 3) = ninv
+                    End If
+                    If papel(pa(q)) = "Abertura" And papel(pb(q)) = "Início" Then
+                        nl = nl + 1: t(nl, 1) = "Tempo médio de atendimento": t(nl, 2) = "Média (horas) · de " & CStr(d(1, col(R(pa(q))))) & " até " & CStr(d(1, col(R(pb(q))))): t(nl, 3) = Round(soma / nok, 2)
+                    End If
+                ElseIf ninv > 0 Then
+                    nl = nl + 1: t(nl, 1) = nomes(q): t(nl, 2) = "Datas invertidas (fora da média) · de " & CStr(d(1, col(R(pa(q))))) & " até " & CStr(d(1, col(R(pb(q))))): t(nl, 3) = ninv
+                End If
+            Next q
+        End If
+    Next g
 End Sub
 
 Private Function TextoCliente() As String
@@ -1316,20 +1688,7 @@ Public Sub GerarRelatorio()
     EscreverTabelaIndicadores ws, 5, 1, d, nc, sel, n, ic, idt
     Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
     ws.Name = "Registros"
-    ReDim sai(1 To n + 1, 1 To nc)
-    For j = 1 To nc
-        sai(1, j) = d(1, j)
-    Next j
-    For i = 1 To n
-        For j = 1 To nc
-            sai(i + 1, j) = d(sel(i), j)
-        Next j
-    Next i
-    FormatarColunas ws, d, nc
-    ws.Range(ws.Cells(1, 1), ws.Cells(n + 1, nc)).Value = sai
-    ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)).Font.Bold = True
-    ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)).Interior.Color = RGB(221, 235, 247)
-    ws.Range(ws.Cells(1, 1), ws.Cells(n + 1, nc)).Columns.AutoFit
+    EscreverRegistros ws, d, nr, nc, sel, n
     wb.Worksheets("Capa").Activate
     Application.ScreenUpdating = True
     If mOficina Then
