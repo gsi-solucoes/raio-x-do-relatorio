@@ -764,6 +764,8 @@ Private Sub EscreverDados(ByRef d As Variant, ByVal nr As Long, ByVal nc As Long
     Set ws = Folha(SH_DADOS)
     ws.Cells.Clear
     FormatarColunas ws, d, nc
+    ' F-127 (B-1 da revisao F-126): o cabecalho e texto livre do arquivo; com formato de data/numero, "=x" viraria formula no Excel
+    ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)).NumberFormat = "@"
     ws.Range(ws.Cells(1, 1), ws.Cells(nr, nc)).Value = d
     ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)).Font.Bold = True
     ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)).Interior.Color = RGB(221, 235, 247)
@@ -1359,6 +1361,7 @@ Private Sub EscreverRegistros(ByVal ws As Worksheet, ByRef d As Variant, ByVal n
     For j = 1 To nco
         If Len(fm(j)) > 0 Then ws.Columns(j).NumberFormat = fm(j)
     Next j
+    ws.Range(ws.Cells(1, 1), ws.Cells(1, nco)).NumberFormat = "@"   ' F-127 (B-1): cabecalho sempre texto
     ws.Range(ws.Cells(1, 1), ws.Cells(n + 1, nco)).Value = sai
     ws.Range(ws.Cells(1, 1), ws.Cells(1, nco)).Font.Bold = True
     ws.Range(ws.Cells(1, 1), ws.Cells(1, nco)).Interior.Color = RGB(221, 235, 247)
