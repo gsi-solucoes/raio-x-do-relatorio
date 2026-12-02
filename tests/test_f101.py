@@ -84,3 +84,13 @@ def test_A1_revisao_rotulo_aprendido_numero_e_valor_curto_nao_vao_no_arquivo():
         assert v not in txt, (v, txt[:400])
     assert [c["n"] for c in r["formatos"][0]["cols"]] == ["Cliente"], r["formatos"]
     assert set(r["memoria"]) <= {"versao", "tipo", "data", "regras", "candidatas", "respostas"}, list(r["memoria"])
+
+
+def test_M3_revisao_valor_grudado_longo_ou_com_codigo_tambem_sai():
+    """2ª revisão F-101 (M-3): a peneira por palavras inteiras deixava passar valor grudado ou de 7+ palavras. Dados fictícios."""
+    sete = "Alfa Beta Gama Delta Epsilon Zeta Eta"
+    r = node("""const o = Core.aprendizadoGSI({ uso: Core.cerebro.usoVazio(), regras: [{ frase: 'Regra %s fixa', estado: 'firme', acertos: 3, correcoes: 0 }],
+        fmts: { a: { conjunto: 'x', cols: [{ n: 'AuroraSul', t: 'texto' }, { n: 'AnaMaria', t: 'texto' }, { n: 'ID99887766X', t: 'texto' }, { n: 'Cliente', t: 'categoria' }] } },
+        valores: ['Aurora Sul', 'Ana Maria', '99887766', '%s'], versao: 'v', hoje: '2026-12-02' }); saida(o);""" % (sete, sete))
+    assert [c["n"] for c in r["formatos"][0]["cols"]] == ["Cliente"], r["formatos"]
+    assert r["regras"] == [], r["regras"]

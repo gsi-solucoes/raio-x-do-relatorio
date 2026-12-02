@@ -2843,7 +2843,12 @@ var Core = (function () {
     // revisão F-101 (A-1, M-2): valores viram um conjunto; o texto é conferido pelas suas sequências de 1 a 6 palavras (sem isenção de coluna)
     var vals = new Set();
     (o.valores || []).forEach(function (v) { var x = semAc(v); if (x.length >= 3 && (/[a-z]/.test(x) || x.replace(/\D/g, '').length >= 4)) vals.add(x); });
+    // revisão F-101 (M-3): também sem separadores ("AuroraSul", "ID99887766X", valor de 7+ palavras), por janelas do tamanho de cada valor
+    var compacto = new Set(), tams = new Set(); vals.forEach(function (v) { var c = v.replace(/ /g, ''); if (c.length >= 5) { compacto.add(c); tams.add(c.length); } });
+    var tamL = Array.from(tams).sort(function (a, b) { return a - b; }).slice(0, 200);
     var suja = function (x) {
+      var c = semAc(x).replace(/ /g, '');
+      for (var t = 0; t < tamL.length && tamL[t] <= c.length; t++) for (var i = 0; i + tamL[t] <= c.length; i++) if (compacto.has(c.substr(i, tamL[t]))) return true;
       var ws = semAc(x).split(' ').filter(Boolean); if (!ws.length) return false;
       for (var i = 0; i < ws.length; i++) for (var k = 1; k <= 6 && i + k <= ws.length; k++) if (vals.has(ws.slice(i, i + k).join(' '))) return true;
       return /\d{4,}/.test(String(x)) && ws.some(function (w) { return /\d{4,}/.test(w) && vals.has(w); });
