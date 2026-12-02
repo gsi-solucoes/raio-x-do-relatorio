@@ -2533,7 +2533,7 @@ var Core = (function () {
   function livroC() {
     if (LC) return LC; var lv = cerebro.livro() || {}, cs = ehObjM(lv.cenas) ? lv.cenas : {}, o = {};
     Object.keys(cs).forEach(function (k) { var c = cs[k]; if (ehObjM(c) && typeof c.nome === 'string' && typeof c.plural === 'string' && ehObjM(c.papeis)) o[k] = c; });
-    var lista = function (x) { return Array.isArray(x) ? x.filter(function (w) { return typeof w === 'string' && w.length >= 1 && w.length <= 40; }).slice(0, 80) : null; };   // F-132: capítulos do livro
+    var lista = function (x) { return Array.isArray(x) ? x.filter(function (w) { return typeof w === 'string' && w.length <= 40; }).map(sa).filter(function (w) { return w.length >= 2; }).slice(0, 80) : null; };   // revisão F-132 (M-1): já normalizada, sem item vazio ou de 1 letra   // F-132: capítulos do livro
     var js = ehObjM(lv.jeito_de_somar) ? lv.jeito_de_somar : {}, ci = ehObjM(lv.ciclo_de_situacao) ? lv.ciclo_de_situacao : {};
     LC = { cs: o, din: ehObjM(lv.medidas) && Array.isArray(lv.medidas.dinheiro) ? lv.medidas.dinheiro : [], nunca: lista(js.nunca), media: lista(js.media), cancel: lista(ci.cancelado) }; return LC;
   }
@@ -2716,13 +2716,13 @@ var Core = (function () {
   function sa(x) { return t(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
   function cancelado(v, marcados) {
     var n = sa(v); if (!n) return false;
-    var vc = livroC().cancel; if (vc && vc.length ? vc.some(function (w) { return n.indexOf(sa(w)) >= 0; }) : /(cancel|desfeit|estorn|anulad|devolv)/.test(n)) return true;   // F-132: vocabulário do livro (ciclo_de_situacao)
+    var vc = livroC().cancel; if (vc && vc.length ? vc.some(function (w) { return n.indexOf(w) >= 0; }) : /(cancel|desfeit|estorn|anulad|devolv)/.test(n)) return true;   // F-132: vocabulário do livro (ciclo_de_situacao)
     return !!marcados && marcados.some(function (m) { return sa(m) === n; });
   }
   // V2.19 E19a (⚖️ D-215): jeito de somar de uma coluna numérica: 'soma' | 'media' (saldo, estoque) | 'nunca' (preço, %, nota)
   function jeitoSomar(rotulo, valores) {
     var r = sa(rotulo);
-    var L = livroC(), tem_ = function (ws, rx) { return ws && ws.length ? ws.some(function (w) { return r.indexOf(sa(w)) >= 0; }) : rx.test(r); };   // F-132: vocabulário do livro (jeito_de_somar)
+    var L = livroC(), tem_ = function (ws, rx) { return ws && ws.length ? ws.some(function (w) { return r.indexOf(w) >= 0; }) : rx.test(r); };   // F-132: vocabulário do livro (jeito_de_somar)
     if (tem_(L.nunca, /(preco|unit|%|taxa|media|nota|temperatura|desconto|percent|indice)/)) return 'nunca';
     if (tem_(L.media, /(saldo|estoque)/)) return 'media';
     var tem = (valores || []).filter(function (x) { return /%/.test(t(x)); }), v = tem.map(function (x) { return numero(t(x).replace('%', '')); }).filter(function (x) { return x !== null; });

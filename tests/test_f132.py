@@ -64,3 +64,19 @@ def test_exercicios_do_livro_batem_com_o_gabarito():
             assert r["papeis"].get(c) == p, (e["nome"], c, r)
         for k, t in g.get("titulos", {}).items():
             assert r["titulos"][k] == t, (e["nome"], k, r)
+
+
+def test_M1_item_vazio_ou_de_uma_letra_no_livro_nao_casa_tudo():
+    """Revisão F-132 (M-1): "", " ", acento solto e 1 letra no livro não podem fazer tudo virar cancelado / nunca soma."""
+    tmp = tempfile.mkdtemp()
+    try:
+        for f in os.listdir(SRC):
+            shutil.copy(os.path.join(SRC, f), tmp)
+        lv = json.loads(json.dumps(LIVRO))
+        lv["jeito_de_somar"]["nunca"] += ["", " ", "\u0301", "a"]
+        lv["ciclo_de_situacao"]["cancelado"] += ["", " ", "\u0301", "e"]
+        json.dump(lv, open(os.path.join(tmp, "livro_de_conceitos.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        r = node("saida([Core.jeitoSomar('Valor', []), Core.jeitoSomar('Quantidade', []), Core.cancelado('Entregue'), Core.cancelado('Cancelado')]);", tmp)
+        assert r == ["soma", "soma", False, True], r
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
