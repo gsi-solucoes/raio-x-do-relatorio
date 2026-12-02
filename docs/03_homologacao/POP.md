@@ -96,6 +96,9 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 
 **Regras e limites:** a lista Registros mostra os 50 mais novos primeiro; **Mostrar mais** traz mais 100 de cada vez; o Excel leva todos.
 
+**Cancelados fora das contas (V2.19, F-128):** registro com situação de cancelado ou desfeito (Cancelado, Estornado, Desfeito, Anulado, Devolvido) fica **fora das somas e médias** de valor e quantidade, no painel, no relatório e no Excel, e aparece à parte: "Cancelados: N, X (fora das contas)"; o **Total de registros** diz quantos cancelados ficaram fora ⚖️ D-214. No bloco do número, **O que conta como cancelado?** abre a lista dos valores da situação: a pessoa marca ou desmarca e **Salvar** refaz as contas; **Automático** volta ao jeito do programa.
+**Número que não se soma (V2.19, F-128):** preço unitário, porcentagem (% no nome ou nos valores), taxa, nota, média e temperatura **nunca somam**; saldo e estoque não somam no tempo. Para eles o bloco mostra **média, mínimo e máximo**, e o gráfico por categoria mostra a média; na dúvida, o programa soma ⚖️ D-215.
+
 ### P-p. Rolar as tabelas e arrumar as colunas de "Registros" (V2.16 — F-115)
 **Para que serve:** ler tabelas grandes sem perder o título das colunas e deixar as colunas com o nome e na ordem que o cliente usa.
 
@@ -533,3 +536,5 @@ trabalho por colaborador ficam para a próxima tarefa (CA-409, CA-410).
 | D-210 | P-r: gravação das linhas (F-126, tela na próxima tarefa) | O registro continua com "a; b"; as linhas vão para o conjunto "<conjunto> · linhas", código "<registro> · n" (posição na ficha) | Nada muda para quem já usa | Guardar as linhas dentro do registro: tarefa grande | Sim | |
 | D-211 | P-r: cabeçalho × valor (F-126) | Texto sempre igual (90%), na linha logo acima e na mesma coluna de outra coluna (90%), é nome de coluna; "Corrigi sozinho" com 85% | Título em cima da ficha fazia os rótulos virarem valores | Outro limite: troca de número | Sim | |
 | D-212 | P-r: trabalho da linha (F-126) | Datas da linha: a que vem antes = Início do trabalho, a de depois = Fim; "Tempo trabalhado"; pessoa = 1ª coluna de texto da linha que repete | Datas por colaborador são o trabalho de cada um | Usar também o andamento: tarefa média | Sim | |
+| D-214 | P-e: cancelados (F-128) | Situação que começa com cancel, desfeit, estorn, anulad ou devolv (e não "não/sem ...") = cancelado; fica fora das somas e médias e aparece à parte; a pessoa pode trocar a lista no bloco | Venda cancelada somada inflava o faturamento (H-07) | Contar cancelado como valor normal ou só avisar | Sim | |
+| D-215 | P-e: jeito de somar (F-128) | Pelo nome: preço, unit, %, taxa, média, nota, temperatura, alíquota = nunca soma; saldo, estoque = não soma no tempo; valores todos com % entre 0 e 100 = nunca soma; na dúvida, soma | Somar preço unitário ou % dá número sem sentido | Perguntar à pessoa na primeira vez | Sim | |

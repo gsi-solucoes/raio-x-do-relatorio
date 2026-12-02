@@ -36,7 +36,7 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); if (Array.isArray(x.cancel) && x.cancel.length <= 60 && x.cancel.every(v => typeof v === 'string' && v.length <= 100)) cj[k].cancel = x.cancel.slice(); } }
     if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
@@ -109,7 +109,7 @@ let mapa = new Map();
 const F = { conjunto: '', per: 'tudo', mes: '', de: '', ate: '', cd: '', cat: '', val: '', q: '', tA: '', tB: '' };
 let mostrar = 50;
 const salvaCfg = () => store.set('gos_cfg', cfg);
-const salvaConjs = () => store.set('raiox_conj', conjs);
+const salvaConjs = () => { store.set('raiox_conj', conjs); zeraCanc(); };
 const salvaAcomp = () => store.set('raiox_acomp', acomp);
 const chave = (c, k) => c + '\u0001' + k;
 
@@ -1550,6 +1550,7 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
+  zeraCanc();   // V2.19 E19a: dados ou conjuntos podem ter mudado
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
@@ -1793,7 +1794,32 @@ const fmtM = k => k.slice(5) + '/' + k.slice(0, 4);
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const NAO_ABERTO = ['conclu', 'finaliz', 'encerr', 'fechad', 'entreg', 'cancel', 'resolvid', 'pag'];
 const emAberto = (r, sit) => { const s = Core.norm(r.v[sit] || '').toLowerCase(); return !NAO_ABERTO.some(p => s.startsWith(p)); };
-const numeros = (L, f) => L.map(r => Core.numero(r.v[f])).filter(n => n != null);
+// V2.19 E19a (H-07, ⚖️ D-214): cancelados fora das somas e médias; a lista marcada pela pessoa (conjs[c].cancel) vale sobre o vocabulário
+var cancCache = new Map(), jeitoCache = new Map();   // var: salvaConjs (lá em cima) pode zerar antes desta linha rodar
+function zeraCanc() { cancCache = new Map(); jeitoCache = new Map(); }
+function cancInfo(c) { let x = cancCache.get(c); if (!x) { const cj = conjs[c]; x = { sits: cj ? camposDe(c, 'situacao').map(k => k.n) : [], lista: cj && Array.isArray(cj.cancel) ? cj.cancel : null }; cancCache.set(c, x); } return x; }
+const ehCanc = r => { const x = cancInfo(r.conjunto); return x.sits.some(n => Core.cancelado(r.v[n], x.lista)); };
+const semCanc = L => L.filter(r => !ehCanc(r));
+const numeros = (L, f) => L.reduce((o, r) => { const n = Core.numero(r.v[f]); if (n != null && !ehCanc(r)) o.push(n); return o; }, []);
+const comNum = (L, f) => L.filter(r => Core.numero(r.v[f]) != null && !ehCanc(r));
+const cancTxt = L => { const n = L.filter(ehCanc).length; return n ? ' (' + fmtI(n) + (n === 1 ? ' cancelado' : ' cancelados') + ' fora das contas de valor)' : ''; };
+const cancVal = (L, f) => { const l = L.filter(ehCanc); if (!l.length) return null; return { n: l.length, s: l.reduce((a, r) => a + (Core.numero(r.v[f]) || 0), 0), l }; };
+// "O que conta como cancelado?": a pessoa marca os valores da situação; "Automático" volta ao vocabulário
+function escolheCanc(c) {
+  const x = cancInfo(c), vals = [...new Set(doConj(c).flatMap(r => x.sits.map(n => Core.t(r.v[n] || '')).filter(Boolean)))].sort((a, b) => a.localeCompare(b, 'pt')).slice(0, 60);
+  const d = el('dialog', { class: 'dlg', 'aria-label': 'O que conta como cancelado?' }), fecha = () => { d.close(); d.remove(); }, cbs = vals.map(v => el('input', { type: 'checkbox', value: v }));
+  cbs.forEach(cb => { cb.checked = Core.cancelado(cb.value, x.lista); });
+  const salva = lista => { if (lista) conjs[c].cancel = lista; else delete conjs[c].cancel; salvaConjs(); fecha(); render(); };
+  d.append(el('h3', { text: 'O que conta como cancelado?' }), el('p', { text: 'Os registros marcados ficam fora das somas e médias de valor e quantidade e aparecem à parte.' }),
+    el('div', null, cbs.map(cb => el('label', { class: 'f' }, cb, ' ' + cb.value))),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'prim', text: 'Salvar', onclick: () => salva(cbs.filter(cb => cb.checked).map(cb => cb.value)) }),
+      el('button', { type: 'button', text: 'Automático', onclick: () => salva(null) }), el('button', { type: 'button', text: 'Cancelar', onclick: fecha })));
+  d.oncancel = () => d.remove(); document.body.append(d); d.showModal();
+}
+// ⚖️ D-215: jeito de somar da coluna ('soma' | 'media' | 'nunca'), pelo rótulo e por até 200 valores do conjunto
+function jeitoDe(c, f) { const k = c + '\u0001' + f; let j = jeitoCache.get(k); if (!j) { j = Core.jeitoDeSomar(f, doConj(c).slice(0, 200).map(r => r.v[f])); jeitoCache.set(k, j); } return j; }
+const agrega = (j, v) => !v.length ? null : j === 'soma' ? v.reduce((a, b) => a + b, 0) : v.reduce((a, b) => a + b, 0) / v.length;
+const minV = v => v.reduce((a, b) => Math.min(a, b)), maxV = v => v.reduce((a, b) => Math.max(a, b));
 const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'pt'));
 // top 10 + "Outros" (itens: [nome, lista])
 function top10(gr, valor) {
@@ -1844,21 +1870,25 @@ function catalogo(c, soIds) {
   const campos = camposVis(c).filter(comDado), cs = camposDe(c, 'categoria').filter(comDado), ns = camposDe(c, 'numero').filter(comDado), ds = camposDe(c, 'data').filter(comDado), ss = camposDe(c, 'situacao').filter(comDado);
   const abrir = (t, l) => abrirJanela(t, l, c), SEP = '\u0001', out = [];
   out.push({ id: 'total', grupo: 'num', nome: 'Total de registros', oque: 'quantos registros há', conta: 'contagem de todos os registros', campos: 'nenhum campo específico, conta os registros',
-    ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') : null,
-    desenha: L => cartao({ regs: L, nome: 'Total de registros' }, kpiBtn('', fmtI(L.length), L.length === 1 ? ' registro' : ' registros', () => abrir('Todos os registros', L))) });
+    ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') + cancTxt(L) : null,
+    desenha: L => cartao({ regs: L, nome: 'Total de registros' }, kpiBtn('', fmtI(L.length), (L.length === 1 ? ' registro' : ' registros') + cancTxt(L), () => abrir('Todos os registros', L))) });
   cs.forEach(k => out.push({ id: 'cat' + SEP + k.n, grupo: 'graf', nome: 'Por ' + k.n, oque: 'quantos registros há em cada ' + k.n + ' (os 10 maiores; o resto em Outros)', conta: 'contagem de registros por ' + k.n, campos: k.n,
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])); return g.length ? k.n + ': ' + g[0][0] + ' lidera com ' + fmtI(g[0][1].length) : null; },
     graf: L => ({ itens: top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), abrir: (n, l) => abrir(k.n + ': ' + n, l) }),
     desenha: L => cartao({ regs: L, nome: 'Por ' + k.n }, barras(top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), (n, l) => abrir(k.n + ': ' + n, l))) }));
-  ns.forEach(k => out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: k.n + ' (soma, média e mediana)', oque: 'a soma, a média e a mediana de ' + k.n, conta: 'soma, média e mediana do campo ' + k.n, campos: k.n,
-    ex: L => { const v = numeros(L, k.n); return v.length ? 'Soma: ' + fmtN(v.reduce((a, b) => a + b, 0)) + ' · Média: ' + fmtN(v.reduce((a, b) => a + b, 0) / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : null; },
-    desenha: L => { const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com);
-      return cartao({ regs: L, nome: k.n + ' (soma, média e mediana)' }, kpiBtn('Soma: ', v.length ? fmtN(soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)); } }));
-  ns.forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
-    ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
-    graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
-    desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
-      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
+  ns.forEach(k => { const jt = jeitoDe(c, k.n), nm = k.n + (jt === 'soma' ? ' (soma, média e mediana)' : ' (média, mínimo e máximo)');
+    out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: nm, oque: jt === 'soma' ? 'a soma, a média e a mediana de ' + k.n : 'a média, o menor e o maior valor de ' + k.n + ' (este número não se soma)', conta: (jt === 'soma' ? 'soma, média e mediana do campo ' : 'média, mínimo e máximo do campo ') + k.n + ' (sem os cancelados)', campos: k.n,
+    ex: L => { const v = numeros(L, k.n); if (!v.length) return null; const s = v.reduce((a, b) => a + b, 0), cx = cancVal(L, k.n); return (jt === 'soma' ? 'Soma: ' + fmtN(s) + ' · Média: ' + fmtN(s / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : 'Média: ' + fmtN(s / v.length) + ' · Mínimo: ' + fmtN(minV(v)) + ' · Máximo: ' + fmtN(maxV(v))) + (cx && jt === 'soma' ? ' · Cancelados: ' + fmtI(cx.n) + ', ' + fmtN(cx.s) : ''); },
+    desenha: L => { const v = numeros(L, k.n), com = comNum(L, k.n), s = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com), cx = cancVal(L, k.n), cb = cx ? [kpiBtn('Cancelados: ', fmtI(cx.n) + ', ' + fmtN(cx.s), ' (fora das contas)', () => abrir(k.n + ': cancelados', cx.l)), el('button', { type: 'button', class: 'link', text: 'O que conta como cancelado?', onclick: () => escolheCanc(c) })] : [];
+      return jt === 'soma' ? cartao({ regs: L, nome: nm }, kpiBtn('Soma: ', v.length ? fmtN(s) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(s / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab), ...cb)
+        : cartao({ regs: L, nome: nm }, kpiBtn('Média: ', v.length ? fmtN(s / v.length) : '—', '', ab), kpiBtn('Mínimo: ', v.length ? fmtN(minV(v)) : '—', '', ab), kpiBtn('Máximo: ', v.length ? fmtN(maxV(v)) : '—', '', ab), ...cb); } }); });
+  ns.forEach(k => cs.forEach(g => { const jt = jeitoDe(c, k.n), ag = l => agrega(jt, numeros(l, k.n)) || 0, pal = jt === 'soma' ? 'soma' : 'média';
+    const grupos = L => ordenaGrupos(agrupa(comNum(L, k.n), r => r.v[g.n])).map(([n, l]) => [n, l, ag(l)]).sort((a, b) => b[2] - a[2]);
+    out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: (jt === 'soma' ? 'quanto ' + k.n + ' soma em cada ' : 'a média de ' + k.n + ' em cada ') + g.n + ' (os 10 maiores; o resto em Outros)', conta: pal + ' do campo ' + k.n + ', separada por ' + g.n + ' (sem os cancelados)', campos: k.n + ', ' + g.n,
+    ex: L => { const m = grupos(L); return m.length ? 'Maior ' + pal + ': ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
+    graf: L => { const m = grupos(L); return { itens: top10(m.map(x => [x[0], x[1]]), ag).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
+    desenha: L => { const m = grupos(L);
+      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, barras(top10(m.map(x => [x[0], x[1]]), ag).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } }); }));
   ds.forEach(k => out.push({ id: 'mes' + SEP + k.n, grupo: 'graf', nome: 'Evolução por mês (' + k.n + ')', oque: 'quantos registros há em cada mês', conta: 'registros por mês do campo ' + k.n, campos: k.n, dataCampo: k.n,
     ex: L => { const g = [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)); return g.length ? 'Mês com mais registros: ' + fmtM(g[0][0]) + ' (' + fmtI(g[0][1].length) + ')' : null; },
     graf: L => ({ itens: [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, l]) => [fmtM(m), l.length, l]), abrir: (m, l) => abrir('Mês ' + m, l) }),
@@ -2712,10 +2742,12 @@ function xlBloco(b, c, L) {
   if (t === 'total') return cart(['Registros'], [XI(L.length)]);
   if (t === 'conta') { const v = valorConta(c, k, L); return cart(['Valor'], [v == null ? 'sem dados' : XD(v)]); }
   if (t === 'cat') return graf(top10(ordenaGrupos(agrupa(L, r => r.v[k]))).map(([n, v]) => [n, XI(v), v]));
-  if (t === 'num') { const v = numeros(L, k), s = v.reduce((a, x) => a + x, 0); return cart(['Soma', 'Média', 'Mediana'], v.length ? [XD(s), XD(s / v.length), XD(Core.mediana(v))] : ['—', '—', '—']); }
+  if (t === 'num') { const v = numeros(L, k), s = v.reduce((a, x) => a + x, 0), cx = cancVal(L, k), cr = cx ? [['Cancelados (fora das contas)', fmtI(cx.n) + ', ' + fmtN(cx.s)]] : [];   // V2.19 E19a
+    const r = jeitoDe(c, k) === 'soma' ? [['Soma', 'Média', 'Mediana'], v.length ? [XD(s), XD(s / v.length), XD(Core.mediana(v))] : ['—', '—', '—']] : [['Média', 'Mínimo', 'Máximo'], v.length ? [XD(s / v.length), XD(minV(v)), XD(maxV(v))] : ['—', '—', '—']];
+    return cart(r[0].concat(cr.map(x => x[0])), r[1].concat(cr.map(x => x[1]))); }
   if (t === 'numcat') {
-    const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k]) != null), r => r.v[p[2]])).map(([n, l]) => [n, l]);
-    const soma = l => numeros(l, k).reduce((a, x) => a + x, 0); m.sort((a, b2) => soma(b2[1]) - soma(a[1]));
+    const m = ordenaGrupos(agrupa(comNum(L, k), r => r.v[p[2]])).map(([n, l]) => [n, l]);
+    const jt = jeitoDe(c, k), soma = l => agrega(jt, numeros(l, k)) || 0; m.sort((a, b2) => soma(b2[1]) - soma(a[1]));
     return graf(top10(m, soma).map(x => [x[0], XD(x[1]), x[1]]));
   }
   if (t === 'mes') return graf([...agrupa(L, r => (r.v[k] || '').slice(0, 7))].sort((a, b2) => a[0] < b2[0] ? -1 : 1).map(([m, l]) => [fmtM(m), XI(l.length), l.length]));
@@ -2915,7 +2947,7 @@ function relDefs(c, L) {
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
   const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && agora - m > cfg.prazoH * 3600000; }).map(x => x.r);
-  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns[0];
+  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(c, k.n) === 'soma');
   const achados = relAchados(c, L);
   let _base; const base = () => _base === undefined ? (_base = relBase(c)) : _base;
   const concDe = g => {
@@ -2969,8 +3001,8 @@ function relDefs(c, L) {
     if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'] }));
     if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt] })); } }
     nOk.forEach(k => {
-      const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
-      cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [comp(soma)] }));
+      const v = numeros(L, k.n), com = comNum(L, k.n), jt = jeitoDe(c, k.n), soma = fx => agrega(jt, numeros(fx, k.n)), med = fx => Core.mediana(numeros(fx, k.n)), cx = cancVal(L, k.n);
+      cards.push(kpi((jt === 'soma' ? 'Soma de ' : 'Média de ') + k.n, fmtN(agrega(jt, v)), { lista: com, titulo: k.n, sub: [comp(soma), cx && jt === 'soma' ? 'Cancelados: ' + fmtI(cx.n) + ', ' + fmtN(cx.s) + ' (fora das contas)' : ''] }));
       cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
     });
     return el('div', { class: 'relNums' }, cards);
@@ -3013,7 +3045,7 @@ function relDefs(c, L) {
       } });
   }
   nOk.forEach(k => defs.push({ id: 'dist:' + k.n, tit: k.n + ': como os valores se distribuem', frase: 'Média, mediana, menores e maiores de ' + k.n + '.', desenha: () => {
-    const { e } = distDe(k), com = L.filter(r => Core.numero(r.v[k.n]) != null), g1 = gs[0], it = com.map(r => ({ codigo: r.codigo, valor: Core.numero(r.v[k.n]), grupo: g1 ? r.v[g1.n] || '' : '' }));
+    const { e } = distDe(k), com = comNum(L, k.n), g1 = gs[0], it = com.map(r => ({ codigo: r.codigo, valor: Core.numero(r.v[k.n]), grupo: g1 ? r.v[g1.n] || '' : '' }));
     const quad = (rot, v) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n, com) }, el('span', { text: rot }), el('b', { text: fmtN(v) }));
     const tab = (tit, maiores) => [el('h4', { text: tit }), tabelaTxt(['Código'].concat(g1 ? [g1.n] : [], [k.n]), Core.extremos(it, 5, maiores).map(x => [x.codigo].concat(g1 ? [x.grupo] : [], [fmtN(x.valor)])))];
     return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];

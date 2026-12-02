@@ -2504,9 +2504,31 @@ var Core = (function () {
     };
   })();
 
+  /* V2.19 E19a (H-07, ⚖️ D-214): registro cancelado/desfeito fica fora das somas e médias de valor e quantidade.
+     lista (opcional) = valores que a pessoa marcou como cancelados naquele conjunto; sem lista, vale o vocabulário. */
+  var CANCEL_PISTAS = ['CANCEL', 'DESFEIT', 'ESTORN', 'ANULAD', 'DEVOLV'];
+  function cancelado(v, lista) {
+    var s = norm(t(v)); if (!s) return false;
+    if (lista) { for (var i = 0; i < lista.length; i++) if (norm(t(lista[i])) === s) return true; return false; }
+    if (/^(NAO|SEM) /.test(s)) return false;
+    return s.split(' ').some(function (w) { return CANCEL_PISTAS.some(function (p) { return w.indexOf(p) === 0; }); });
+  }
+  /* V2.19 E19a (⚖️ D-215): jeito de somar de uma coluna numérica: 'soma' (valor, quantidade), 'media' (saldo, estoque:
+     não soma no tempo; média, mínimo e máximo) ou 'nunca' (preço unitário, %, taxa, nota, média, temperatura).
+     Pelo rótulo e pelos valores (todos entre 0 e 100 escritos com "%"); na dúvida, soma. */
+  var NUNCA_SOMA = ['PRECO', 'UNIT', 'PERCENT', 'PORCENT', 'TAXA', 'MEDIA', 'NOTA', 'TEMPERAT', 'ALIQUOTA'], MEDIA_SOMA = ['SALDO', 'ESTOQUE'];
+  function jeitoDeSomar(rotulo, vals) {
+    var r = t(rotulo); if (r.indexOf('%') >= 0) return 'nunca';
+    var ws = norm(r).split(' '), com = function (l) { return ws.some(function (w) { return l.some(function (p) { return w.indexOf(p) === 0; }); }); };
+    if (com(MEDIA_SOMA)) return 'media';
+    if (com(NUNCA_SOMA)) return 'nunca';
+    var v = (vals || []).map(t).filter(Boolean);
+    if (v.length && v.every(function (x) { var m = /^(-?[\d.,]+)\s*%$/.exec(x), n = m && numero(m[1]); return n != null && n >= 0 && n <= 100; })) return 'nunca';
+    return 'soma';
+  }
   return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
-    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
+    formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, cancelado: cancelado, jeitoDeSomar: jeitoDeSomar };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
