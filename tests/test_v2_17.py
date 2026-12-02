@@ -182,6 +182,11 @@ def leitura_barra(page):
 
 
 def test_CA390_barra_cresce_ate_100_e_some_sem_congelar(page, csv_grande):
+    # F-125: numa máquina rápida as 200 mil linhas eram lidas antes de 0,5 s (D-191: a barra só aparece depois disso) e o
+    # teste falhava sem defeito. A CPU da página fica 8x mais lenta (como num computador simples): o arquivo continua o
+    # mesmo da especificação e a página ainda tem de responder ao clique durante a leitura.
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 8})
     page.locator("input[type=file]").first.set_input_files(str(csv_grande))
     vistos, textos, clicou, config_ok = [], [], False, False
     fim = time.time() + 120
