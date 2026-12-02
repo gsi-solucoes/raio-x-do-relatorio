@@ -1539,7 +1539,7 @@ const PONTOS = 120, ult = a => a.length > PONTOS ? a.slice(-PONTOS) : a;   // �
 let barrasVetor = false;   // ⚖️ D-87: dentro do Relatório as barras saem em SVG (vetor) para o PDF; fora dele continuam como botões
 function barrasSvg(itens, abrir) {
   // V2.19 E19c (H-05): a coluna do número tem a largura do maior número (fonte 11, negrito, ~6,6 por caractere); a barra nunca passa dela
-  const rots = itens.map(i => Number.isFinite(i[1]) ? String(i[3] != null ? i[3] : i[1]) : '—'), VX = Math.max(40, Math.ceil(Math.max(0, ...rots.map(t => t.length)) * 6.6) + 8);
+  const rots = itens.map(i => Number.isFinite(i[1]) ? String(i[3] != null ? i[3] : i[1]) : '—'), VX = Math.max(40, Math.ceil(rots.reduce((m, t) => Math.max(m, t.length), 0) * 6.6) + 8);
   const LH = 22, LX = 112, W = Math.max(360, LX + 40 + VX), BW = W - LX - VX, max = maxPor(itens, i => Math.abs(i[1]), 1);
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Math.max(1, itens.length) * LH, width: '100%', role: 'group', 'aria-label': 'Gráfico de barras', class: 'barrasSvg' });   // BW mínimo 40: se o número for enorme a barra encurta, nunca cobre
   itens.forEach(([nome, n, lista, rot], i) => {
