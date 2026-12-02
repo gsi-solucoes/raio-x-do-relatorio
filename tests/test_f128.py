@@ -3,7 +3,7 @@ Oráculo: soma das linhas não canceladas de tests/dados/vendas.csv (±0,01)."""
 import csv, re
 from conftest import DADOS
 from test_f104 import node
-from test_relatorio_e1 import abrir_relatorio, secao, depois_do_rotulo, VENDAS, val, br
+from test_relatorio_e1 import abrir_relatorio, secao, depois_do_rotulo, VENDAS, val, br, pg  # noqa: F401
 
 
 def test_nucleo_ehCancelado_e_jeitoDeSomar():

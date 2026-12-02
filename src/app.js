@@ -2651,7 +2651,7 @@ function xNos(S, nos, d) {
     if (cl.contains('tw')) return n.querySelectorAll('table').forEach(tab);
     if (cl.contains('achados')) return [...n.children].forEach(li => { const b = li.querySelector('b'), ps = [...li.querySelectorAll('p')]; if (b) xTexto(S, tx(b), { b: true }); ps.forEach(p => xTexto(S, tx(p), p.classList.contains('muted') ? { i: true, cor: XC.apag, sz: 10 } : {})); S.r++; });
     if (t === 'OL' || t === 'UL') return [...n.children].forEach(li => xTexto(S, tx(li)));
-    if (cl.contains('relNums')) return xCartoes(S, [...n.children].map(k => { const v = xValor(tx(k.querySelector('b'))); return { rot: tx(k.querySelector('span')), val: v.pct ? { v: v.txt, pct: true } : v, subs: [...k.querySelectorAll('small')].map(tx).filter(Boolean) }; }));
+    if (cl.contains('relNums')) return xCartoes(S, [...n.children].filter(k => k.querySelector('b')).map(k => { const v = xValor(tx(k.querySelector('b'))); return { rot: tx(k.querySelector('span')), val: v.pct ? { v: v.txt, pct: true } : v, subs: [...k.querySelectorAll('small')].map(tx).filter(Boolean) }; }));
     if (cl.contains('bars')) { if (temTab) return; return xTabela(S, ['Categoria', 'Valor'], [...n.querySelectorAll('.bar')].map(b => [tx(b.querySelector('span')), tx(b.querySelector('b'))]), { barra: 1 }); }
     if (t === 'P') { const txt = tx(n); return txt && xTexto(S, txt, cl.contains('muted') ? { i: true, cor: XC.apag, sz: 10 } : {}); }
     if (t === 'H4') return xTexto(S, tx(n), { b: true, sz: 12, cor: XC.esc });
@@ -2993,7 +2993,7 @@ function relDefs(c, L) {
     if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'] }));
     if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt] })); } }
     nOk.forEach(k => {
-      const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
+      const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null && !(ecanc && jeitoDe(c, k.n) !== 'nunca' && ecanc(r))), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
       const jt = jeitoDe(c, k.n), mx = fx => { const w = numeros(fx, k.n); return w.length ? w.reduce((a, x) => a + x, 0) / w.length : null; };
       if (jt === 'soma') {
         cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [canc.length ? 'sem os ' + fmtI(canc.length) + ' cancelados' : '', comp(soma)] }));
@@ -3049,7 +3049,7 @@ function relDefs(c, L) {
       } });
   }
   nOk.forEach(k => defs.push({ id: 'dist:' + k.n, tit: k.n + ': como os valores se distribuem', frase: 'Média, mediana, menores e maiores de ' + k.n + '.', desenha: () => {
-    const { e } = distDe(k), com = L.filter(r => Core.numero(r.v[k.n]) != null), g1 = gs[0], it = com.map(r => ({ codigo: r.codigo, valor: Core.numero(r.v[k.n]), grupo: g1 ? r.v[g1.n] || '' : '' }));
+    const { e } = distDe(k), com = L.filter(r => Core.numero(r.v[k.n]) != null && !(ecanc && jeitoDe(c, k.n) !== 'nunca' && ecanc(r))), g1 = gs[0], it = com.map(r => ({ codigo: r.codigo, valor: Core.numero(r.v[k.n]), grupo: g1 ? r.v[g1.n] || '' : '' }));
     const quad = (rot, v) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n, com) }, el('span', { text: rot }), el('b', { text: fmtN(v) }));
     const tab = (tit, maiores) => [el('h4', { text: tit }), tabelaTxt(['Código'].concat(g1 ? [g1.n] : [], [k.n]), Core.extremos(it, 5, maiores).map(x => [x.codigo].concat(g1 ? [x.grupo] : [], [fmtN(x.valor)])))];
     return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
