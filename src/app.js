@@ -1588,6 +1588,7 @@ function render() {
   if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else escolhidos.forEach(b => $('#blocosEsc').append(b.desenha(L, c))); }
   const bl = $('#blocos'); bl.textContent = '';
   const bc = boca(c), qp = quadroPapeis(c, todos); if (qp) bl.append(qp);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias
+  if (!escolhidos.length) { const qh = quadroHierarquia(c, todos); if (qh) bl.append(qh); }   // V2.19 E19d: uma categoria dentro da outra
   if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {
     const g = [...agrupa(L, r => r.v[cat.n])].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, l]) => [k, l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted bocaFrase', text: titCat(bc, cat.n) + ': ' + g[0][0] + ' (' + qtdUn(bc, g[0][1]) + ')' }), el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
@@ -1684,6 +1685,22 @@ function quadroPapeis(c, todos) {
     const atual = () => { const o = p.opcoes[+sel.value]; prev.textContent = 'Hoje o título fica “' + Core.cerebro.frase(p, med) + '”; com essa resposta fica “' + Core.cerebro.frase({ n: p.n, cena: o.c, papel: o.p === 'nenhum' ? null : o.p, certeza: 1, confirmado: true }, med) + '”.'; };
     sel.onchange = atual; atual();
     card.append(el('div', { class: 'pergPapel' }, el('p', { text: p.pergunta }), sel, ' ', el('button', { type: 'button', text: 'Responder', onclick: () => { const o = p.opcoes[+sel.value]; respondePapel(c, p.n, o.c, o.p); } }), prev));
+  });
+  return card;
+}
+// V2.19 E19d (F-131): hierarquia (Core.cerebro.hierarquia, ⚖️ D-216/D-227): "Cidade fica dentro de Região", o botão "Abrir Região por
+// Cidade" (tabela Região | Cidade | registros) e o achado das linhas que fogem da maioria, com "Ver" (janela com as linhas). Sobre todos os registros.
+const hierDe = (c, regs) => { const cats = camposDe(c, 'categoria').map(k => k.n); return cats.length < 2 ? [] : Core.cerebro.hierarquia(regs.map(r => r.v), cats); };
+function quadroHierarquia(c, todos) {
+  const hs = hierDe(c, todos); if (!hs.length) return null;
+  const card = el('div', { class: 'card bloco hierarquia', role: 'group', 'aria-label': 'Uma categoria dentro da outra' }, el('h3', { text: 'Uma categoria dentro da outra' }));
+  hs.forEach(h => {
+    const caixa = el('div', { class: 'hierAbrir' });
+    const tab = () => el('table', { class: 'abrirHier' }, el('tr', null, el('th', { text: h.b }), el('th', { text: h.a }), el('th', { text: 'Registros' })),
+      h.tabela.map(([b, a, n]) => el('tr', null, el('td', { text: b }), el('td', { text: a }), el('td', { text: fmtI(n) }))));
+    card.append(el('p', null, el('b', { text: h.a + ' fica dentro de ' + h.b }), ': cada ' + h.a + ' cai na mesma ' + h.b + ' em ' + fmtP(100 * h.fiel) + ' das ' + fmtI(h.n) + ' linhas com as duas preenchidas.'),
+      el('div', { class: 'row' }, el('button', { type: 'button', text: h.abrir, onclick: () => { if (caixa.firstChild) caixa.textContent = ''; else caixa.append(tab()); } })), caixa);
+    if (h.achado) card.append(el('p', { class: 'achadoHier' }, h.frase + '. ', el('button', { type: 'button', text: h.fogem === 1 ? 'Ver o registro' : 'Ver os ' + fmtI(h.fogem) + ' registros', onclick: () => abrirJanela(h.frase, h.linhas.map(i => todos[i]), c) })));
   });
   return card;
 }
@@ -3154,6 +3171,7 @@ function relAchados(c, L) {
   const parIx = []; { const vistos = new Set(); pares.forEach(p => [p[0], p[1]].forEach(i => { if (!vistos.has(i)) { vistos.add(i); parIx.push(i); } })); }
   const par = ds.length >= 2 ? parTempo(ds) : null;
   const res = Core.achadosDe({ regs: L, campos: camposVis(c), cd, sit, aberto: r => emAberto(r, sit), hoje: hojeISO(), hojeMs, par, pares: pares.length, parIx, fmtN, fmtP });
+  hierDe(c, L).filter(h => h.achado).forEach(h => res.push({ regra: 'A10', titulo: 'Fora da hierarquia', frase: h.frase + '.', porque: 'Cada ' + h.a + ' cai na mesma ' + h.b + ' em ' + fmtP(100 * h.fiel) + ' das linhas; estas fogem da maioria (⚖️ D-216).', ix: h.linhas }));   // V2.19 E19d
   return res.map(a => { const ix = a.ix, base2 = a.regra === 'A9' ? base : L; return { regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, get codigos() { return ix.map(i => base2[i].codigo); }, get lista() { return ix.map(i => base2[i]); } }; });
 }
 window.__achados = nome => { const c = achaConj(nome); if (!c || !conjs[c]) return []; return JSON.parse(JSON.stringify(relAchados(c, filtrar(c)).map(a => ({ regra: a.regra, titulo: a.titulo, frase: a.frase, porque: a.porque, codigos: a.codigos })))); };
@@ -3577,6 +3595,7 @@ $('#btnEntender').onclick = () => abrirPainel(F.conjunto);
 $('#btnHist').onclick = $('#btnHist0').onclick = abrirHistorico;   // ⚖️ D-167: o botão também aparece no cliente sem dados (mostra que não há alterações)
 $('#painelFechar').onclick = () => $('#dlgPainel').close();
 $('#versao').textContent = 'Versão ' + VERSAO;
+$('#sobreN').textContent = fmtI(Core.cerebro.familias().palavras);   // F-131: atribuição do OpenWordNet-PT (CC BY 4.0)
 
 (async function iniciar() {
   iniciaConfig(); topo();

@@ -247,3 +247,11 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Relatório: cada quadro com gráfico e tabela (por mês, por categoria) mostra **um ou outro**; botão "Ver como tabela / Ver como gráfico"; % do total e % acumulado vão junto do gráfico; Excel segue com a tabela (D-222). Distribuição com o seletor "De quem" (cada <linha> / por <categoria>, D-223). Barras em SVG com a coluna do número do tamanho do maior número (D-224). "Atrasados" com "prazo da Config", aviso quando todos os em aberto estão atrasados e sugestão pela mediana do tempo até resolver, com "Usar N h" (D-225).
 - Testes: `tests/test_f130.py` (CA-417 a CA-420; vermelho no código antigo, verde no novo). E1 a E5 e F-129 do relatório sem regressão (D-226).
 - Pendente: nomes antigos do painel ("Por Cliente", "Valor (soma, média e mediana)", D-218); E19d (tema, hierarquia, família de palavras) e E19e (aulas).
+
+## F-131 (V2.19 E19d) — 02/12/2026
+- Núcleo: `Core.cerebro.hierarquia` (TANE: A dentro de B ≥ 95%, linhas que fogem viram achado até 5% do total; D-216, D-227), tema da tabela inteira em `Core.cerebro.cena` (`tema`, coluna em dúvida decidida pelo resto da tabela; D-228), família de palavras `Core.cerebro.familia`/`familias` com lembrança provisória de 60% e pergunta em `papeis` (D-217).
+- Dicionário: `src/familias_de_palavras.json` (65 famílias, 161 palavras do OpenWordNet-PT), gerado por `scripts/recorte_wordnet.py` e embutido pelo `build.py` (marcador FAMILIAS); atribuição CC BY 4.0 no "Sobre" do rodapé (D-230). Livro: "compr" saiu de "quem compra" da venda.
+- Tela: quadro "Uma categoria dentro da outra" no painel ("Abrir Região por Cidade", achado com "Ver os N registros"); achado A10 "Fora da hierarquia" no relatório (D-229).
+- Testes: `tests/test_f131.py` 15/15 (CA-421, CA-422). A macro Excel não muda (V2.19 é sem macro).
+- Pendente: trocar a fonte do recorte pela do repositório OWN-PT (CC BY 4.0) quando houver acesso (D-230); E19e (aulas na oficina).
+

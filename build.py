@@ -35,11 +35,15 @@ pista_ok = lambda f: not f.startswith(('rot:', 'viz:')) or f.split(':', 1)[1] in
 carga = json_embutido('memoria_carga.json', lambda c: eh(c) and inteiro(c, 'versao') and inteiro(c, 'aulas') and all(
     eh(c.get(p)) and c[p] and all(pista_ok(f) and eh(cs) and all(forca(w) for w in cs.values()) for f, cs in c[p].items())
     for p in ('tipo', 'data')))
+# F-131 (V2.19 E19d, ⚖️ D-217): recorte do OpenWordNet-PT (família de palavras), até 300 palavras, com fonte e licença
+familias = json_embutido('familias_de_palavras.json', lambda d: eh(d) and 'OpenWordNet-PT' in str(d.get('fonte')) and d.get('licenca') == 'CC BY 4.0'
+                         and isinstance(d.get('familias'), list) and all(isinstance(f, list) and len(f) >= 2 and all(type(w) is str for w in f) for f in d['familias'])
+                         and len({w for f in d['familias'] for w in f}) <= 300)
 app = (raiz / 'src/app.html').read_text(encoding='utf-8')
 core = '\n'.join(l for l in (raiz / 'src/core.js').read_text(encoding='utf-8').splitlines() if 'module.exports' not in l)
-assert core.count('/*CARGA*/null') == 1 and core.count('/*LIVRO*/null') == 1, 'marcadores /*CARGA*/ e /*LIVRO*/ precisam aparecer uma vez'
-core = re.sub(r'/\*(CARGA|LIVRO)\*/null', lambda m: {'CARGA': carga, 'LIVRO': livro}[m.group(1)], core)   # uma passada só (B-2)
-assert '/*CARGA*/' not in core and '/*LIVRO*/' not in core
+assert all(core.count('/*%s*/null' % k) == 1 for k in ('CARGA', 'LIVRO', 'FAMILIAS')), 'marcadores /*CARGA*/, /*LIVRO*/ e /*FAMILIAS*/ precisam aparecer uma vez'
+core = re.sub(r'/\*(CARGA|LIVRO|FAMILIAS)\*/null', lambda m: {'CARGA': carga, 'LIVRO': livro, 'FAMILIAS': familias}[m.group(1)], core)   # uma passada só (B-2)
+assert '/*CARGA*/' not in core and '/*LIVRO*/' not in core and '/*FAMILIAS*/' not in core
 js = (raiz / 'src/app.js').read_text(encoding='utf-8')
 assert app.count('/*CORE*/') == 1 and app.count('/*CSPHASH*/') == 1, 'marcadores /*CORE*/ e /*CSPHASH*/ precisam aparecer uma vez'
 versao = hashlib.sha256((core + js + app).encode()).hexdigest()[:10]

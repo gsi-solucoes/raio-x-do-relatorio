@@ -702,7 +702,7 @@ var Core = (function () {
   /* ===== V2 (F-95): FÓRMULA R1–R23 (os olhos) e o CÉREBRO, passados do protótipo da F-93 (formula.py, cerebro.py).
      Puro e determinístico: só funções, sem rede, sem eval; entra e sai JSON puro. A carga de fora (pesos aprendidos na
      sala de aula) e o livro de conceitos entram embutidos no index.html pelo build.py (marcadores abaixo). ===== */
-  var CARGA_TXT = /*CARGA*/null, LIVRO_TXT = /*LIVRO*/null;
+  var CARGA_TXT = /*CARGA*/null, LIVRO_TXT = /*LIVRO*/null, FAMILIAS_TXT = /*FAMILIAS*/null;   // F-131: recorte do OpenWordNet-PT
 
   // Contador com a ordem de chegada (como o Counter do Python: empate fica na ordem em que apareceu)
   function Cont() { this.m = new Map(); }
@@ -2547,14 +2547,23 @@ var Core = (function () {
     var m = opcoes && opcoes.uso ? cerebro.papelAprendido(opcoes.uso, rot) : null; if (m) m.daMemoria = true; return m;
   }
   function colsC(colunas) { return (colunas || []).slice(0, 200).map(function (k) { return { n: String(k && typeof k === 'object' ? k.n : k), t: k && typeof k === 'object' ? k.t : null }; }); }
-  function cena(colunas, opcoes) {
-    opcoes = opcoes || {}; var C = livroC().cs, nomes = Object.keys(C).filter(function (k) { return k !== 'registro'; }), sc = {}, pis = {};
+  // F-131 (V2.19 E19d): a coluna "duvidosa" tem a raiz de uma cena no rótulo e, ao mesmo tempo, papel em OUTRA cena (pelo rótulo ou
+  // pela família de palavras): "Comprador" numa venda, "Vendedor" numa compra. Quem decide é o TEMA (a tabela inteira sem as
+  // duvidosas, base: Sato): se o tema tem papel para ela, ela soma +0,5 ao tema em vez de +2 à cena do rótulo. ⚖️ D-228
+  function papeisQueCabem(c, ts) { var C = livroC().cs; return C[c] ? Object.keys(C[c].papeis).filter(function (p) { return bateC(ts, (C[c].papeis[p] || {}).rotulos); }) : []; }
+  function cabeEm(c, col) { return papeisQueCabem(c, tokC(col.n)).length > 0 || papeisQueCabem(c, tokC(familia(col.n).join(' '))).length > 0; }
+  function placarC(cols, opcoes, nomes, duv, fase, tema) {
+    var C = livroC().cs, sc = {}, pis = {};
     nomes.forEach(function (k) { sc[k] = 0; pis[k] = []; });
     var tn = tokC(opcoes.nome);
     nomes.forEach(function (k) { if (bateC(tn, C[k].pistas)) { sc[k] += 2; pis[k].push('nome do relatório: "' + opcoes.nome + '"'); } });
-    colsC(colunas).forEach(function (col) {
+    cols.forEach(function (col, i) {
       var ts = tokC(col.n), r = respostaDe(col.n, opcoes);
       if (r && sc[r.c] != null && r.p !== 'nenhum') { sc[r.c] += 3; pis[r.c].push('"' + col.n + '": ' + perguntaDe(r.c, r.p) + ' (resposta sua)'); return; }
+      if (duv[i]) {
+        if (fase === 1) return;
+        if (tema && duv[i].indexOf(tema) < 0 && cabeEm(tema, col)) { sc[tema] += 0.5; pis[tema].push('tema da tabela: "' + col.n + '" tem papel n' + C[tema].artigo + ' ' + C[tema].nome); return; }
+      }
       nomes.forEach(function (k) { if (bateC(ts, C[k].pistas)) { sc[k] += 2; pis[k].push('rótulo: "' + col.n + '"'); } });
       var ms = [];
       if (col.t === 'categoria' || col.t === 'texto' || col.t == null) ms = nomes.filter(function (k) { return Object.keys(C[k].papeis).some(function (p) { return bateC(ts, (C[k].papeis[p] || {}).rotulos); }); });
@@ -2562,9 +2571,21 @@ var Core = (function () {
       ms.forEach(function (k) { sc[k] += 0.5 / ms.length; pis[k].push('"' + col.n + '" ' + (col.t === 'numero' ? 'é dinheiro' : 'tem papel n' + C[k].artigo + ' ' + C[k].nome)); });
     });
     var pl = nomes.map(function (k, i) { return [k, Math.round(100 * sc[k]) / 100, i]; }).sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
+    return { pl: pl, pis: pis };
+  }
+  function cena(colunas, opcoes) {
+    opcoes = opcoes || {}; var C = livroC().cs, nomes = Object.keys(C).filter(function (k) { return k !== 'registro'; }), cols = colsC(colunas);
+    var duv = cols.map(function (col) {
+      if (col.t === 'numero' || col.t === 'data' || respostaDe(col.n, opcoes)) return null;
+      var ts = tokC(col.n), ks = nomes.filter(function (k) { return bateC(ts, C[k].pistas); });
+      return ks.length && nomes.some(function (j) { return ks.indexOf(j) < 0 && cabeEm(j, col); }) ? ks : null;
+    });
+    var tema = null;
+    if (duv.some(Boolean)) { var p1 = placarC(cols, opcoes, nomes, duv, 1).pl; if (p1.length && p1[0][1] > 0 && (p1.length < 2 || p1[0][1] > p1[1][1])) tema = p1[0][0]; }
+    var pc = placarC(cols, opcoes, nomes, duv, 2, tema), pl = pc.pl, pis = pc.pis;
     var s1 = pl.length ? pl[0][1] : 0, s2 = pl.length > 1 ? pl[1][1] : 0, cert = s1 > 0 ? Math.round(100 * (s1 / (s1 + s2)) * Math.min(1, s1 / 2.5)) / 100 : 0;
     var k = cert > 0.5 ? pl[0][0] : 'registro', cn = C[k] || { nome: 'registro', plural: 'registros', artigo: 'o' };
-    return { cena: k, nome: cn.nome, plural: cn.plural, artigo: cn.artigo || 'o', certeza: cert, firme: k !== 'registro' && cert >= LIM_CENA,
+    return { cena: k, nome: cn.nome, plural: cn.plural, artigo: cn.artigo || 'o', certeza: cert, firme: k !== 'registro' && cert >= LIM_CENA, tema: tema,
       pistas: k !== 'registro' ? pis[k].slice(0, 12) : [], placar: pl.filter(function (x) { return x[1] > 0; }).map(function (x) { return [x[0], x[1]]; }) };
   }
   // papel de cada categoria na cena: [{ n, cena, papel|null, certeza, pistas, confirmado, daMemoria?, pergunta?, opcoes?: [{ c, p, rot }] }]
@@ -2579,11 +2600,21 @@ var Core = (function () {
       if (firme) {
         var ts = tokC(col.n), ps = Object.keys(C[cn].papeis).filter(function (p) { return bateC(ts, (C[cn].papeis[p] || {}).rotulos); });
         if (ps.length) { o.papel = ps[0]; o.certeza = ps.length === 1 ? 0.8 : 0.5; o.pistas.push('rótulo: "' + col.n + '" é ' + ps.map(function (p) { return perguntaDe(cn, p); }).join(' ou ') + ' n' + C[cn].artigo + ' ' + C[cn].nome); }
+        else {   // F-131 (⚖️ D-217): sem rótulo conhecido, a família de palavras (OpenWordNet-PT) dá uma lembrança provisória
+          var fw = familia(col.n), pf = papeisQueCabem(cn, tokC(fw.join(' ')));
+          if (pf.length) {
+            var viz = fw.filter(function (w) { return bateC(tokC(w), (C[cn].papeis[pf[0]] || {}).rotulos); })[0] || fw[0];
+            o.papel = pf[0]; o.certeza = pf.length === 1 ? LEMBRANCA : LEMBRANCA / 2; o.dicionario = true; o.parente = viz.charAt(0).toUpperCase() + viz.slice(1);
+            o.pistas.push('dicionário OpenWordNet-PT: "' + col.n + '" ≈ ' + o.parente + ', que é ' + perguntaDe(cn, pf[0]) + ' n' + C[cn].artigo + ' ' + C[cn].nome + ' (lembrança provisória)');
+            ps = pf.concat(Object.keys(C[cn].papeis).filter(function (p) { return pf.indexOf(p) < 0; }));
+          }
+        }
         ops = (ps.length > 1 ? ps : Object.keys(C[cn].papeis)).map(function (p) { return { c: cn, p: p, rot: perguntaDe(cn, p) }; });
       } else ops = todas.slice();
       if (o.certeza < LIM_CENA) {
         o.opcoes = ops.concat([{ c: cn, p: 'nenhum', rot: 'nenhum destes' }]);
-        o.pergunta = firme ? '“' + col.n + '” é ' + ops.map(function (x) { return x.rot; }).join(', ').replace(/, ([^,]*)$/, ' ou $1') + '?' : 'Nestes registros, “' + col.n + '” é quem, onde ou o quê?';
+        o.pergunta = o.dicionario ? '“' + col.n + '” é ' + perguntaDe(cn, o.papel) + '? Lembrei pelo dicionário: ' + col.n + ' ≈ ' + o.parente + ' (certeza ' + Math.round(100 * o.certeza) + '%).'
+          : firme ? '“' + col.n + '” é ' + ops.map(function (x) { return x.rot; }).join(', ').replace(/, ([^,]*)$/, ' ou $1') + '?' : 'Nestes registros, “' + col.n + '” é quem, onde ou o quê?';
       }
       return o;
     });
@@ -2614,6 +2645,69 @@ var Core = (function () {
     if (saida && !cn) return 'Entrou e saiu por mês';
     return pl.charAt(0).toUpperCase() + pl.slice(1) + ' por mês (' + (saida ? 'entrada ' + pela(data) + ', saída ' + pela(saida) : pela(data)) + ')';
   }
+  /* ===== V2.19 E19d (F-131): FAMÍLIA DE PALAVRAS. Recorte do OpenWordNet-PT (CC BY 4.0, atribuição no "Sobre"), embutido pelo
+     build.py (marcador FAMILIAS): cada família é um synset com palavras de planilha. O que vem daqui é lembrança provisória: certeza 60%
+     (⚖️ D-217) e pergunta, até a pessoa confirmar. ===== */
+  var LEMBRANCA = 0.6, FAM = null;
+  function familias() {
+    if (FAM) return FAM;
+    var bruto = FAMILIAS_TXT, d = null, fs = [], idx = new Map(), todas = new Set();
+    if (bruto == null) { try { if (typeof require === 'function' && typeof __dirname === 'string') bruto = require('fs').readFileSync(require('path').join(__dirname, 'familias_de_palavras.json'), 'utf8'); } catch (e) { bruto = null; } }
+    try { d = typeof bruto === 'string' ? JSON.parse(bruto) : null; } catch (e) { d = null; }
+    if (ehObjM(d) && Array.isArray(d.familias)) d.familias.slice(0, 300).forEach(function (f) {
+      var ws = Array.isArray(f) ? f.filter(function (w) { return typeof w === 'string' && w.length >= 3 && w.length <= 40; }).slice(0, 20) : [];
+      if (ws.length < 2) return; var i = fs.length; fs.push(ws);
+      ws.forEach(function (w) { var k = sa(w); todas.add(k); if (!idx.has(k)) idx.set(k, []); idx.get(k).push(i); });
+    });
+    var txt = function (k) { return ehObjM(d) && typeof d[k] === 'string' ? d[k] : ''; };
+    FAM = { fs: fs, idx: idx, total: todas.size, fonte: txt('fonte'), licenca: txt('licenca'), url: txt('url'), licencaUrl: txt('licenca_url') };
+    return FAM;
+  }
+  // palavras da família de um rótulo, sem as do próprio rótulo, na ordem do recorte: familia('Comprador') -> ['cliente', 'consumidor', …]
+  function familia(rotulo) {
+    if (rotulo == null) return [];
+    var Fm = familias(), ts = tokC(rotulo), out = [], vistos = new Set(ts);
+    ts.forEach(function (w) {
+      var ks = Fm.idx.get(w) || (w.length > 4 && /s$/.test(w) ? Fm.idx.get(w.slice(0, -1)) : null);
+      (ks || []).forEach(function (i) { Fm.fs[i].forEach(function (x) { var k = sa(x); if (!vistos.has(k)) { vistos.add(k); out.push(x); } }); });
+    });
+    return out;
+  }
+  function sobreFamilias() { var Fm = familias(); return { palavras: Fm.total, familias: Fm.fs.length, fonte: Fm.fonte, licenca: Fm.licenca, url: Fm.url, licencaUrl: Fm.licencaUrl }; }
+
+  /* ===== V2.19 E19d (F-131): HIERARQUIA (base: TANE, dependência funcional aproximada). A está DENTRO de B quando cada valor de A
+     cai quase sempre no mesmo valor de B: fiel = Σ (linhas na B da maioria de cada A) ÷ linhas com A e B preenchidos ≥ 95% e A tem
+     mais valores distintos que B (⚖️ D-216). Para não achar hierarquia à toa: B com 2 valores ou mais, 10 linhas ou mais com os
+     dois e cada valor de A repetido em média (A com no máximo metade das linhas em valores distintos) (⚖️ D-227). As linhas fora
+     da maioria viram achado se forem até 5% do total. Devolve até 3, as mais fiéis primeiro. ===== */
+  var HIER_FIEL = 0.95, HIER_FOGE = 0.05;
+  function hierarquia(regs, colunas) {
+    if (!Array.isArray(regs) || !Array.isArray(colunas)) return [];
+    var R = regs.slice(0, 20000), cs = colunas.slice(0, 30).map(String), tot = R.length, out = [];
+    var val = function (r, k) { var v = r && typeof r === 'object' && Object.prototype.hasOwnProperty.call(r, k) ? r[k] : null; return v == null ? '' : t(v).trim(); };
+    var dist = cs.map(function (k) { var st = new Set(); R.forEach(function (r) { var v = val(r, k); if (v) st.add(v); }); return st.size; });
+    cs.forEach(function (a, i) { cs.forEach(function (b, j) {
+      if (i === j || dist[j] < 2 || dist[i] <= dist[j]) return;
+      var por = new Map(), n = 0;
+      R.forEach(function (r, ix) { var x = val(r, a), y = val(r, b); if (!x || !y) return; n++; var m = por.get(x); if (!m) por.set(x, m = new Map()); var l = m.get(y); if (!l) m.set(y, l = []); l.push(ix); });
+      if (n < 10 || por.size * 2 > n) return;
+      var fiel = 0, fogem = [], tab = [];
+      por.forEach(function (m, x) {
+        var best = null; m.forEach(function (l, y) { if (!best || l.length > best[1].length) best = [y, l]; });
+        fiel += best[1].length;
+        m.forEach(function (l, y) { tab.push([y, x, l.length]); if (y !== best[0]) l.forEach(function (ix) { fogem.push(ix); }); });
+      });
+      var f = fiel / n; if (f < HIER_FIEL) return;
+      fogem.sort(function (p, q) { return p - q; });
+      var achado = fogem.length > 0 && fogem.length <= HIER_FOGE * tot;
+      tab.sort(function (p, q) { return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : q[2] - p[2] || (p[1] < q[1] ? -1 : 1); });
+      out.push({ a: a, b: b, fiel: f, n: n, nA: por.size, nB: dist[j], fogem: fogem.length, achado: achado, linhas: achado ? fogem : [],
+        abrir: 'Abrir ' + b + ' por ' + a, tabela: tab.slice(0, 500),
+        frase: (fogem.length === 1 ? '1 registro' : fogem.length + ' registros') + ' com ' + a + ' na ' + b + ' diferente da maioria' });
+    }); });
+    return out.sort(function (p, q) { return q.fiel - p.fiel || p.nB - q.nB; }).slice(0, 3);
+  }
+  cerebro.familia = familia; cerebro.familias = sobreFamilias; cerebro.hierarquia = hierarquia; cerebro.LEMBRANCA = LEMBRANCA;
   cerebro.cena = cena; cerebro.papeis = papeis; cerebro.frase = frase; cerebro.fraseTop = fraseTop; cerebro.porMes = porMes; cerebro.ehDinheiro = ehDinheiro; cerebro.LIMIAR_CENA = LIM_CENA;
 
   // V2.19 E19a (⚖️ D-214): valor do ciclo "cancelado/desfeito" pelo vocabulário; `marcados` = outros valores que a pessoa marcou
