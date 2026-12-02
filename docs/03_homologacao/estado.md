@@ -283,3 +283,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Núcleo: `Core.aprendizadoGSI` monta o arquivo (memória limpa, regras, formatos com nomes e tipos, versão) e peneira todo texto que contém valor de célula (CA-360).
 - App: Config → "Compartilhar aprendizado com a GSI" → "É isso que vai?" com o texto do arquivo → baixa `aprendizado_RaioX_AAAA-MM-DD.json` e abre `mailto:solucaogsi@gmail.com` com assunto e corpo (CA-361) ⚖️ D-105.
 - Testes: `tests/test_f101.py` 3/3. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra).
+
+## F-134 Pendências da F-101 (02/12/2026)
+- Lista branca no arquivo de aprendizado: nome de coluna só vai se todas as palavras são do livro; senão só o tipo ⚖️ D-242 (resolve B-4 e B-5 da 2ª revisão). Teste em `tests/test_f101.py`.

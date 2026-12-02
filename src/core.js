@@ -2853,9 +2853,16 @@ var Core = (function () {
       for (var i = 0; i < ws.length; i++) for (var k = 1; k <= 6 && i + k <= ws.length; k++) if (vals.has(ws.slice(i, i + k).join(' '))) return true;
       return /\d{4,}/.test(String(x)) && ws.some(function (w) { return /\d{4,}/.test(w) && vals.has(w); });
     };
+    // F-134 (pendências da F-101, B-4/B-5): lista branca. O nome da coluna só vai se TODAS as palavras são do livro (rótulos genéricos,
+    // palavras vazias, raízes das cenas e das datas); senão vai só o tipo. Assim "Li", "Silva, Maria" ou nome em outro alfabeto não saem.
+    var lv = cerebro.livro() || {}, okP = new Set([].concat(lv.rotulos_genericos || [], lv.palavras_vazias || [], ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'por', 'para', 'a', 'o']).filter(function (w) { return typeof w === 'string'; }).map(semAc)), raizes = [];
+    Object.keys(lv.cenas || {}).forEach(function (k) { var c = lv.cenas[k] || {}; raizes = raizes.concat(c.pistas || []); Object.keys(c.papeis || {}).forEach(function (pp) { raizes = raizes.concat((c.papeis[pp] || {}).rotulos || []); }); });
+    Object.keys(lv.tipos_de_data || {}).forEach(function (k) { raizes = raizes.concat(lv.tipos_de_data[k] || []); });
+    raizes = raizes.filter(function (r) { return typeof r === 'string' && r.length >= 3; }).map(semAc);
+    var conhecido = function (n) { var ws = semAc(n).split(' ').filter(Boolean); return ws.length > 0 && ws.every(function (w) { return okP.has(w) || /^\d{1,2}$/.test(w) || raizes.some(function (r) { return w.indexOf(r) === 0; }); }); };
     var fm = [];
     Object.keys(o.fmts || {}).slice(0, 500).forEach(function (k) { var f = o.fmts[k]; if (!f || !Array.isArray(f.cols)) return;
-      var cs = f.cols.filter(function (c) { return c && typeof c.n === 'string' && c.n.length <= 60 && !suja(c.n); }).slice(0, 200).map(function (c) { return { n: c.n, t: typeof c.t === 'string' ? c.t : '' }; });   // M-1: até 60 letras
+      var cs = f.cols.filter(function (c) { return c && typeof c.n === 'string'; }).slice(0, 200).map(function (c) { var t = typeof c.t === 'string' ? c.t : ''; return c.n.length <= 60 && !suja(c.n) && conhecido(c.n) ? { n: c.n, t: t } : { t: t }; });   // M-1: até 60 letras
       if (cs.length) fm.push({ cols: cs, modo: f.modo === 'formula' ? 'formula' : 'tabela' }); });
     var limpa = function (x, nivel) {
       if (nivel > 12) return null;

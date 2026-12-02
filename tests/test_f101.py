@@ -34,7 +34,7 @@ def test_CA360_arquivo_sem_nenhum_valor_de_celula_e_com_o_que_aprendeu(page, tmp
     assert obj["tipo"] == "aprendizado_RaioX" and {"memoria", "regras", "formatos", "app"} <= set(obj), list(obj)
     m = obj["memoria"]
     assert m.get("tipo") or m.get("data") or m.get("respostas"), m   # tem pistas e conclusões do que aprendeu
-    assert obj["formatos"] and {c["n"] for c in obj["formatos"][0]["cols"]} & COLS, obj["formatos"]
+    assert obj["formatos"] and {c.get("n") for c in obj["formatos"][0]["cols"]} & COLS, obj["formatos"]
     vals = valores_dos_dados()
     assert vals, "o arquivo de teste precisa ter valores de texto"
     achados = [v for v in vals if v.lower() in txt.lower()]
@@ -82,7 +82,7 @@ def test_A1_revisao_rotulo_aprendido_numero_e_valor_curto_nao_vao_no_arquivo():
     txt = json.dumps(r, ensure_ascii=False)
     for v in ["FULANO", "Fulano", "12345678", '"JO"', "rotulos", "XXXXXXXXXX"]:
         assert v not in txt, (v, txt[:400])
-    assert [c["n"] for c in r["formatos"][0]["cols"]] == ["Cliente"], r["formatos"]
+    assert [c["n"] for c in r["formatos"][0]["cols"] if c.get("n")] == ["Cliente"], r["formatos"]   # F-134: as outras vão só com o tipo
     assert set(r["memoria"]) <= {"versao", "tipo", "data", "regras", "candidatas", "respostas"}, list(r["memoria"])
 
 
@@ -92,5 +92,13 @@ def test_M3_revisao_valor_grudado_longo_ou_com_codigo_tambem_sai():
     r = node("""const o = Core.aprendizadoGSI({ uso: Core.cerebro.usoVazio(), regras: [{ frase: 'Regra %s fixa', estado: 'firme', acertos: 3, correcoes: 0 }],
         fmts: { a: { conjunto: 'x', cols: [{ n: 'AuroraSul', t: 'texto' }, { n: 'AnaMaria', t: 'texto' }, { n: 'ID99887766X', t: 'texto' }, { n: 'Cliente', t: 'categoria' }] } },
         valores: ['Aurora Sul', 'Ana Maria', '99887766', '%s'], versao: 'v', hoje: '2026-12-02' }); saida(o);""" % (sete, sete))
-    assert [c["n"] for c in r["formatos"][0]["cols"]] == ["Cliente"], r["formatos"]
+    assert [c["n"] for c in r["formatos"][0]["cols"] if c.get("n")] == ["Cliente"], r["formatos"]   # F-134: as outras vão só com o tipo
     assert r["regras"] == [], r["regras"]
+
+
+def test_F134_lista_branca_nome_desconhecido_vai_so_com_o_tipo():
+    """F-134 (2ª revisão F-101, B-4/B-5): nome de coluna só vai se todas as palavras são do livro; senão vai só o tipo."""
+    r = node("""const o = Core.aprendizadoGSI({ uso: Core.cerebro.usoVazio(), regras: [], valores: [],
+        fmts: { a: { cols: ['Cliente', 'Data de Abertura', 'Li', 'Silva, Maria', 'Πόλη', 'Responsável', 'Número 1'].map(n => ({ n, t: 'texto' })) } } }); saida(o.formatos[0].cols);""")
+    assert [c.get("n") for c in r] == ["Cliente", "Data de Abertura", None, None, None, "Responsável", "Número 1"], r
+    assert all(c["t"] == "texto" for c in r)
