@@ -441,7 +441,7 @@ def test_CA263_resumo_cartoes_numeros_principais(arq):
     rotulos = [r.value for r, _ in cs]
     for esperado in ["Total de registros", "Soma de Valor", "Mediana de Valor"]:
         assert esperado in rotulos, (esperado, rotulos)
-    v = [val(r["Valor"]) for r in VENDAS]
+    v = [val(r["Valor"]) for r in VENDAS if r["Situação"] != "Cancelado"]
     por_rotulo = {r.value: c.value for r, c in cs}
     assert por_rotulo["Total de registros"] == 500
     assert abs(por_rotulo["Soma de Valor"] - sum(v)) <= 0.01, por_rotulo["Soma de Valor"]

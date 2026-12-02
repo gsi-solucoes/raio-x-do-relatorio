@@ -1807,8 +1807,8 @@ function jeitoDe(c, nome) {
   if (j === undefined) { if (jeitoMemo.size > 400) jeitoMemo.clear(); const v = []; for (const r of doConj(c)) { const n = Core.numero(r.v[nome]); if (n != null) { v.push(n); if (v.length >= 2000) break; } } j = Core.jeitoDeSomar(nome, v); jeitoMemo.set(ch, j); }
   return j;
 }
-const numeros = (L, f) => {
-  const c = F.conjunto, ec = c && jeitoDe(c, f) !== 'nunca' ? cancelDe(c) : null;
+const numeros = (L, f, incluiCanc) => {
+  const c = F.conjunto, ec = c && !incluiCanc && jeitoDe(c, f) !== 'nunca' ? cancelDe(c) : null;
   return (ec ? L.filter(r => !ec(r)) : L).map(r => Core.numero(r.v[f])).filter(n => n != null);
 };
 const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'pt'));
@@ -1869,10 +1869,10 @@ function catalogo(c, soIds) {
     desenha: L => cartao({ regs: L, nome: 'Por ' + k.n }, barras(top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), (n, l) => abrir(k.n + ': ' + n, l))) }));
   ns.forEach(k => { const jt = () => jeitoDe(conjAtual(), k.n), soma0 = () => jt() === 'soma', nm = k.n + (soma0() ? ' (soma, média e mediana)' : ' (média, mínimo e máximo)');
    out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: nm, oque: soma0() ? 'a soma, a média e a mediana de ' + k.n : 'a média, o mínimo e o máximo de ' + k.n + ' (este número não se soma)', conta: soma0() ? 'soma, média e mediana do campo ' + k.n : 'média, mínimo e máximo do campo ' + k.n + ' (nunca soma)', campos: k.n,
-    ex: L => { const v = numeros(L, k.n); if (!v.length) return null; const sm = v.reduce((a, b) => a + b, 0); return soma0() ? 'Soma: ' + fmtN(sm) + ' · Média: ' + fmtN(sm / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : 'Média: ' + fmtN(sm / v.length) + ' · Mínimo: ' + fmtN(Math.min(...v)) + ' · Máximo: ' + fmtN(Math.max(...v)); },
+    ex: L => { const v = numeros(L, k.n); if (!v.length) return null; const sm = v.reduce((a, b) => a + b, 0); return soma0() ? 'Soma: ' + fmtN(sm) + ' · Média: ' + fmtN(sm / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : 'Média: ' + fmtN(sm / v.length) + ' · Mínimo: ' + fmtN(v.reduce((a, b) => Math.min(a, b))) + ' · Máximo: ' + fmtN(v.reduce((a, b) => Math.max(a, b))); },
     desenha: L => { const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com), vz = '—';
       return cartao({ regs: L, nome: nm }, ...(soma0() ? [kpiBtn('Soma: ', v.length ? fmtN(soma) : vz, '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : vz, '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : vz, '', ab)]
-        : [kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : vz, '', ab), kpiBtn('Mínimo: ', v.length ? fmtN(Math.min(...v)) : vz, '', ab), kpiBtn('Máximo: ', v.length ? fmtN(Math.max(...v)) : vz, '', ab)])); } }); });
+        : [kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : vz, '', ab), kpiBtn('Mínimo: ', v.length ? fmtN(v.reduce((a, b) => Math.min(a, b))) : vz, '', ab), kpiBtn('Máximo: ', v.length ? fmtN(v.reduce((a, b) => Math.max(a, b))) : vz, '', ab)])); } }); });
   ns.filter(k => jeitoDe(conjAtual(), k.n) === 'soma').forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
     ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
     graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
@@ -2355,12 +2355,12 @@ function listaPed(ped, L, c) {
 }
 const fmtVal = (ped, v) => ped.medida === 'conta' ? fmtConta(v) : v == null ? '—' : ped.medida === 'quantidade' ? fmtI(v) : ped.medida === 'percentual' ? fmtP(v) : fmtN(v);
 function calcPed(ped, L, c) {
-  const { base, nset } = listaPed(ped, L, c), cd = campoData(c);
+  const { base, nset } = listaPed(ped, L, c), cd = campoData(c), sitP = sitDe(c), incCanc = !!sitP && partesFiltro(ped, c).grupos.some(g => g.campo === sitP);   // filtro de situação explícito: a pessoa quer ver o que escolheu
   const val = l => {
     if (ped.medida === 'quantidade') return l.length;
     if (ped.medida === 'conta') return valorConta(c, ped.campo, l);
     if (ped.medida === 'percentual') return l.length ? 100 * l.filter(r => nset.has(r)).length / l.length : null;
-    const v = numeros(l, ped.campo); if (!v.length) return null; const s = v.reduce((a, b) => a + b, 0);
+    const v = numeros(l, ped.campo, incCanc); if (!v.length) return null; const s = v.reduce((a, b) => a + b, 0);
     return ped.medida === 'soma' ? s : ped.medida === 'media' ? s / v.length : ped.medida === 'mediana' ? Core.mediana(v) : ped.medida === 'minimo' ? v.reduce((a, b) => Math.min(a, b)) : v.reduce((a, b) => Math.max(a, b));
   };
   if (!ped.agrupar) return { base, valor: val(base) };
@@ -3000,7 +3000,7 @@ function relDefs(c, L) {
         cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
       } else {   // não soma no tempo / nunca soma: média, mínimo e máximo
         cards.push(kpi('Média de ' + k.n, v.length ? fmtN(v.reduce((a, x) => a + x, 0) / v.length) : '—', { lista: com, titulo: k.n, sub: [jt === 'nunca' ? 'este número não se soma' : 'saldo: não se soma no tempo', comp(mx)] }));
-        cards.push(kpi('Mínimo e máximo de ' + k.n, v.length ? fmtN(Math.min(...v)) + ' a ' + fmtN(Math.max(...v)) : '—', { lista: com, titulo: k.n }));
+        cards.push(kpi('Mínimo e máximo de ' + k.n, v.length ? fmtN(v.reduce((a, b) => Math.min(a, b))) + ' a ' + fmtN(v.reduce((a, b) => Math.max(a, b))) : '—', { lista: com, titulo: k.n }));
       }
     });
     if (sit && N) {   // D-214: a pessoa marca outro valor da situação como cancelado (guardado no conjunto, entra no backup)

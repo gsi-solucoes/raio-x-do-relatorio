@@ -122,7 +122,7 @@ def confere_exemplos(page):
     t = exemplo(page, "Valor (soma, média e mediana)")
     m = re.search(r"Soma:\s*([\d.]+,\d{2})", t)
     assert m, t
-    assert abs(num(m.group(1)) - sum(valor(r) for r in VENDAS)) <= 0.011
+    assert abs(num(m.group(1)) - sum(valor(r) for r in VENDAS if r["Situação"] != "Cancelado")) <= 0.011
 
 
 def mapear_tudo(page, maximo=6):

@@ -81,6 +81,10 @@ def valor(r):
     return float(r["Valor"].replace(".", "").replace(",", "."))
 
 
+# V2.19 E19a (D-214): cancelados ficam fora das contas de valor
+SEM_CANC = [r for r in VENDAS if r["Situação"] != "Cancelado"]
+
+
 def filtra(situacao=None, regiao=None, mes=None, de=None, ate=None, cliente=None):
     out = []
     for r in VENDAS:
@@ -271,16 +275,16 @@ def test_sinonimos_entram_no_backup_chave_sin(page, tmp_path):
 
 # ---------- valor da previa contra Python ----------
 CASOS_PREVIA = [
-    ("soma do valor", lambda: sum(valor(r) for r in VENDAS)),
-    ("média do valor", lambda: statistics.mean(valor(r) for r in VENDAS)),
-    ("mediana do valor", lambda: statistics.median(valor(r) for r in VENDAS)),
+    ("soma do valor", lambda: sum(valor(r) for r in SEM_CANC)),
+    ("média do valor", lambda: statistics.mean(valor(r) for r in SEM_CANC)),
+    ("mediana do valor", lambda: statistics.median(valor(r) for r in SEM_CANC)),
     ("valor máximo", lambda: max(valor(r) for r in VENDAS)),
     ("valor mínimo", lambda: min(valor(r) for r in VENDAS)),
     ("quantidade de registros", lambda: len(VENDAS)),
     ("soma do valor só entregues", lambda: sum(valor(r) for r in filtra(situacao="Entregue"))),
     ("quantidade de registros da região Sul", lambda: len(filtra(regiao="Sul"))),
     ("quantidade de registros em outubro", lambda: len(filtra(mes=10))),
-    ("média do valor em setembro", lambda: statistics.mean(valor(r) for r in filtra(mes=9))),
+    ("média do valor em setembro", lambda: statistics.mean(valor(r) for r in filtra(mes=9) if r["Situação"] != "Cancelado")),
     ("quantos registros de 01/09 a 15/09",
      lambda: len(filtra(de=datetime.date(2026, 9, 1), ate=datetime.date(2026, 9, 15)))),
     ("soma do valor da região Norte, só cancelados",

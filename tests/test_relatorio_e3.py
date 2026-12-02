@@ -108,7 +108,7 @@ def somas(regs, campo):
     s = collections.defaultdict(float)
     n = collections.Counter()
     for r in regs:
-        s[r[campo]] += val(r["Valor"])
+        s[r[campo]] += 0 if r["Situação"] == "Cancelado" else val(r["Valor"])   # V2.19 E19a (D-214)
         n[r[campo]] += 1
     return s, n
 

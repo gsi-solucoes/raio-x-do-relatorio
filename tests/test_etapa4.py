@@ -200,7 +200,8 @@ def conta_por(regs, campo):
 def soma_por(regs, campo):
     d = collections.defaultdict(float)
     for r in regs:
-        d[r[campo]] += valor(r)
+        if r['Situação'] != 'Cancelado':   # V2.19 E19a (D-214)
+            d[r[campo]] += valor(r)
     return dict(d)
 
 
@@ -242,7 +243,7 @@ def test_CA41_painel_igual_a_tela(page, tmp_path):
     assert [c.value for c in b["linhas"][0] if not vazio(c.value)] == ["Registros"]
     confere_contagem(cartao(b)["Registros"], n)
     # Valor (soma, media, mediana)
-    vals = [valor(r) for r in VENDAS]
+    vals = [valor(r) for r in VENDAS if r['Situação'] != 'Cancelado']   # V2.19 E19a (D-214)
     b = bloco_de(p, "Valor (soma, média e mediana)")
     c = cartao(b)
     assert list(c) == ["Soma", "Média", "Mediana"], list(c)
