@@ -3360,6 +3360,28 @@ async function editarFormato(k) {
   renderConfig(); render(); toast('Formato atualizado.');
 }
 // Config → "O que o Raio X aprendeu": contagem, "Regras que aprendi" (frase, provisória/firme, acertos, Apagar). Frase e rótulos entram sempre como texto.
+// V2 E7 (F-101, V2.7, ⚖️ D-105): Config → "Compartilhar aprendizado com a GSI". Mostra o arquivo em texto ("É isso que vai?"); ao
+// confirmar, baixa aprendizado_RaioX_AAAA-MM-DD.json e abre o e-mail da pessoa com assunto e texto prontos. Sem servidor: quem envia é a pessoa.
+const EMAIL_GSI = 'solucaogsi@gmail.com';
+function linkEmailGSI(nomeArq) {
+  const assunto = 'Aprendizado do Raio X do Relatório', corpo = 'Olá, GSI!\n\nSegue em anexo o arquivo ' + nomeArq + ' com o que o Raio X aprendeu neste aparelho (sem os dados dos relatórios).\nAnexe o arquivo que acabou de ser baixado antes de enviar.\n\nObrigado!';
+  return 'mailto:' + EMAIL_GSI + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(corpo);
+}
+function aprendizadoParaGSI() {
+  const valores = new Set(); regs.forEach(r => Object.values(r.v || {}).forEach(v => { if (v != null && v !== '') valores.add(String(v)); }));
+  const uso = Core.memoria.uso();
+  return Core.aprendizadoGSI({ uso, regras: Core.cerebro.regrasCriadas(uso), fmts, valores: [...valores].concat(regs.map(r => r.codigo), [CLI.nome, cfg.cliente, cfg.area].filter(Boolean)), versao: VERSAO, hoje: hojeISO() });
+}
+function compartilharAprendizado() {
+  const obj = aprendizadoParaGSI(), txt = JSON.stringify(obj, null, 1), nome = 'aprendizado_RaioX_' + hojeISO().slice(0, 10) + '.json';
+  const d = el('dialog', { class: 'dlg', 'aria-label': 'Compartilhar aprendizado com a GSI' }), fecha = () => { d.close(); d.remove(); };
+  const pre = el('pre', { class: 'tw', style: 'max-height:40vh;overflow:auto;white-space:pre-wrap', text: txt });
+  const link = el('a', { href: linkEmailGSI(nome), id: 'linkEmailGSI', hidden: '' }, 'Abrir o e-mail para ' + EMAIL_GSI);
+  d.append(el('h3', { text: 'É isso que vai?' }), el('p', { text: 'Este é o arquivo que vai para a GSI: só o que o Raio X aprendeu (palavras dos nomes de colunas, conclusões e regras) e os formatos lembrados. Nenhum registro, valor, nome do cliente ou logo vai junto.' }), pre,
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'prim', text: 'Baixar e abrir o e-mail', onclick: () => { baixar(new Blob([txt], { type: 'application/json' }), nome); link.hidden = false; link.click(); toast('Arquivo baixado. Anexe ' + nome + ' no e-mail.'); } }),
+      el('button', { type: 'button', text: 'Cancelar', onclick: fecha })), link);
+  d.oncancel = () => d.remove(); document.body.append(d); d.showModal();
+}
 function renderAprendeu() {
   const uso = Core.memoria.uso(), r = Core.cerebro.resumo(uso), regras = Core.cerebro.regrasCriadas(uso), l = $('#listaRegras');
   const n = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
@@ -3392,7 +3414,8 @@ function iniciaConfig() {
   const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) || 24)) : i.value; salvaCfg(); topo(); render(); }; };
   lig('#cfgCliente', 'cliente'); lig('#cfgArea', 'area'); lig('#cfgMeta', 'meta', true); lig('#cfgPrazo', 'prazoH', true); lig('#cfgSin', 'sinonimos'); lig('#cfgCanc', 'cancelados');
   $('#cfgLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > LIM.logo) { toast('Logo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.logo) + ').'); e.target.value = ''; return; } const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cfg.logo = cv.toDataURL('image/png'); salvaCfg(); topo(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast('Não consegui ler essa imagem.'); img.src = URL.createObjectURL(f); e.target.value = ''; };
-  $('#cfgLogoX').onclick = () => { cfg.logo = ''; salvaCfg(); topo(); };
+  $('#compAprendeu').onclick = compartilharAprendizado;   // F-101
+$('#cfgLogoX').onclick = () => { cfg.logo = ''; salvaCfg(); topo(); };
   document.querySelectorAll('.passosBas').forEach(p => { const d = el('details', null, el('summary', { text: 'Como instalar a versão Excel (4 passos)' }), el('ol', { class: 'passos' }, PASSOS.map(x => el('li', { text: x })))); p.append(d); });
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;

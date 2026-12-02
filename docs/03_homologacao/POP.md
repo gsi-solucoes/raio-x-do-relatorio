@@ -324,6 +324,15 @@ Configurações ⚖️ D-237. Renomear uma coluna no relatório principal não r
 
 ⚖️ **Decisões desta etapa (F-96, provisórias):** D-113 a D-117 no quadro do fim.
 
+**Compartilhar aprendizado com a GSI (V2 E7, F-101):**
+
+| Você faz | O programa faz |
+|---|---|
+| Abre **Config → O que o Raio X aprendeu** e toca em **Compartilhar aprendizado com a GSI** | Mostra o arquivo em texto e pergunta **É isso que vai?**: só as palavras dos nomes de colunas, as conclusões, as regras criadas e os formatos lembrados (nomes e tipos de colunas) |
+| Toca em **Baixar e abrir o e-mail** | Baixa `aprendizado_RaioX_AAAA-MM-DD.json` e abre o e-mail para solucaogsi@gmail.com com assunto e texto prontos; você anexa o arquivo e envia ⚖️ D-105 |
+
+**Regras e limites:** nunca vão registros, valores de célula, nome do cliente, área ou logo; qualquer texto do aprendizado que contenha um valor dos dados é tirado antes (peneira). O programa não manda nada sozinho: só quando você toca no botão (P-22, provisório).
+
 ### P-n. Clientes ou contratos separados (V2, E5 — F-99)
 **Para que serve:** quem atende vários clientes (ou contratos) no mesmo aparelho guarda os dados de cada um separados: cada um com os seus relatórios, Config (nome, área, logo, metas), formatos lembrados, escolhas do painel, Meus indicadores, sinônimos, contas, layout, relatório editado, memória do que o Raio X aprendeu e backup. Nada vaza de um cliente para outro.
 

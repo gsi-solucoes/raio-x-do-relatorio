@@ -278,3 +278,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - B-3: o conjunto "<conjunto> · linhas" não grava por cima de um relatório da pessoa com o mesmo nome (sufixo " (2)").
 - CA236 chamados: a coluna de hora separada da data não vira "Campo vazio" ⚖️ D-240. `test_macro_oficina` pula com motivo sem o `uno` (roda com /usr/bin/python3: 11/11).
 - Testes: `tests/test_f133.py` 5/5. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra).
+
+## F-101 V2 E7 — Compartilhar aprendizado com a GSI (02/12/2026)
+- Núcleo: `Core.aprendizadoGSI` monta o arquivo (memória limpa, regras, formatos com nomes e tipos, versão) e peneira todo texto que contém valor de célula (CA-360).
+- App: Config → "Compartilhar aprendizado com a GSI" → "É isso que vai?" com o texto do arquivo → baixa `aprendizado_RaioX_AAAA-MM-DD.json` e abre `mailto:solucaogsi@gmail.com` com assunto e corpo (CA-361) ⚖️ D-105.
+- Testes: `tests/test_f101.py` 3/3. Feito pelo coordenador em Opus (conversa do Galindo; modelo normal pela regra).

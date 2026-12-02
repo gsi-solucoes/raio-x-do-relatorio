@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0N3HqJ2vbVwxK2nPQB/p5vvn6D7gOoZXvn5D5iSVpVI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AOAsbPKhxRK36BCVehiOS5bFEf2ZEMf30YqkZ6gWZ24='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -239,7 +239,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
   <div class="card" id="cardAprendeu"><h3>O que o Raio X aprendeu</h3>
     <p class="muted" id="infoAprendeu"></p>
     <p class="muted">Fica só neste navegador.</p>
-    <div class="row"><button type="button" id="apagarAprendeu">Apagar o que aprendeu</button></div>
+    <div class="row"><button type="button" id="apagarAprendeu">Apagar o que aprendeu</button><button type="button" id="compAprendeu">Compartilhar aprendizado com a GSI</button></div>
     <h4>Regras que aprendi</h4>
     <div id="listaRegras"></div>
   </div>
@@ -3123,12 +3123,37 @@ var Core = (function () {
     if (v.length >= 3 && v.length === tem.length && v.every(function (x) { return x >= 0 && x <= 100; })) return 'nunca';
     return 'soma';
   }
-  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, jeitoSomar: jeitoSomar, palpites: palpites,
+  /* V2 E7 (F-101, V2.7, ⚖️ D-105): "Compartilhar aprendizado com a GSI". Monta o arquivo SÓ com o que o cérebro aprendeu (pistas,
+     conclusões, forças, regras) e os formatos lembrados (nomes e tipos de colunas), sem registros, valores, cliente ou logo.
+     Peneira final (CA-360): todo texto que contém um valor de célula dos dados (3+ letras, que não seja nome de coluna) sai. */
+  function aprendizadoGSI(o) {
+    o = o || {};
+    var semAc = function (x) { return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
+    var colunas = new Set(), fm = [];
+    Object.keys(o.fmts || {}).slice(0, 500).forEach(function (k) { var f = o.fmts[k]; if (!f || !Array.isArray(f.cols)) return;
+      var cs = f.cols.filter(function (c) { return c && typeof c.n === 'string'; }).slice(0, 200).map(function (c) { colunas.add(semAc(c.n)); return { n: c.n, t: typeof c.t === 'string' ? c.t : '' }; });
+      if (cs.length) fm.push({ cols: cs, modo: f.modo === 'formula' ? 'formula' : 'tabela' }); });
+    var vals = new Set();
+    (o.valores || []).forEach(function (v) { var x = semAc(v); if (x.length >= 3 && /[a-z]/.test(x) && !colunas.has(x)) vals.add(x); });
+    var lista = Array.from(vals), suja = function (x) { var n = semAc(x); return n && lista.some(function (v) { return n.indexOf(v) >= 0; }); };
+    var limpa = function (x, nivel) {
+      if (nivel > 12) return null;
+      if (typeof x === 'string') return suja(x) ? null : x;
+      if (typeof x === 'number' || typeof x === 'boolean' || x === null) return x;
+      if (Array.isArray(x)) return x.map(function (y) { return limpa(y, nivel + 1); }).filter(function (y) { return y !== null && y !== undefined; });
+      if (typeof x === 'object') { var r = {}; Object.keys(x).forEach(function (k) { if (k === '__proto__' || k === 'constructor' || suja(k)) return; var y = limpa(x[k], nivel + 1); if (y !== null && y !== undefined) r[k] = y; }); return r; }
+      return null;
+    };
+    var uso = o.uso ? cerebro.usoLimpo(JSON.parse(JSON.stringify(o.uso))) : cerebro.usoVazio();
+    return limpa({ tipo: 'aprendizado_RaioX', versao: 1, app: String(o.versao || ''), data: String(o.hoje || '').slice(0, 10),
+      memoria: uso, regras: (o.regras || []).filter(function (r) { return r && typeof r.frase === 'string' && !suja(r.frase); }).map(function (r) { return { frase: r.frase, estado: r.estado, acertos: r.acertos, correcoes: r.correcoes }; }), formatos: fm }, 0);
+  }
+  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, aprendizadoGSI: aprendizadoGSI, jeitoSomar: jeitoSomar, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "c5ddb48655";
+const VERSAO = "8c4f1b3894";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -6491,6 +6516,28 @@ async function editarFormato(k) {
   renderConfig(); render(); toast('Formato atualizado.');
 }
 // Config → "O que o Raio X aprendeu": contagem, "Regras que aprendi" (frase, provisória/firme, acertos, Apagar). Frase e rótulos entram sempre como texto.
+// V2 E7 (F-101, V2.7, ⚖️ D-105): Config → "Compartilhar aprendizado com a GSI". Mostra o arquivo em texto ("É isso que vai?"); ao
+// confirmar, baixa aprendizado_RaioX_AAAA-MM-DD.json e abre o e-mail da pessoa com assunto e texto prontos. Sem servidor: quem envia é a pessoa.
+const EMAIL_GSI = 'solucaogsi@gmail.com';
+function linkEmailGSI(nomeArq) {
+  const assunto = 'Aprendizado do Raio X do Relatório', corpo = 'Olá, GSI!\n\nSegue em anexo o arquivo ' + nomeArq + ' com o que o Raio X aprendeu neste aparelho (sem os dados dos relatórios).\nAnexe o arquivo que acabou de ser baixado antes de enviar.\n\nObrigado!';
+  return 'mailto:' + EMAIL_GSI + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(corpo);
+}
+function aprendizadoParaGSI() {
+  const valores = new Set(); regs.forEach(r => Object.values(r.v || {}).forEach(v => { if (v != null && v !== '') valores.add(String(v)); }));
+  const uso = Core.memoria.uso();
+  return Core.aprendizadoGSI({ uso, regras: Core.cerebro.regrasCriadas(uso), fmts, valores: [...valores].concat(regs.map(r => r.codigo), [CLI.nome, cfg.cliente, cfg.area].filter(Boolean)), versao: VERSAO, hoje: hojeISO() });
+}
+function compartilharAprendizado() {
+  const obj = aprendizadoParaGSI(), txt = JSON.stringify(obj, null, 1), nome = 'aprendizado_RaioX_' + hojeISO().slice(0, 10) + '.json';
+  const d = el('dialog', { class: 'dlg', 'aria-label': 'Compartilhar aprendizado com a GSI' }), fecha = () => { d.close(); d.remove(); };
+  const pre = el('pre', { class: 'tw', style: 'max-height:40vh;overflow:auto;white-space:pre-wrap', text: txt });
+  const link = el('a', { href: linkEmailGSI(nome), id: 'linkEmailGSI', hidden: '' }, 'Abrir o e-mail para ' + EMAIL_GSI);
+  d.append(el('h3', { text: 'É isso que vai?' }), el('p', { text: 'Este é o arquivo que vai para a GSI: só o que o Raio X aprendeu (palavras dos nomes de colunas, conclusões e regras) e os formatos lembrados. Nenhum registro, valor, nome do cliente ou logo vai junto.' }), pre,
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'prim', text: 'Baixar e abrir o e-mail', onclick: () => { baixar(new Blob([txt], { type: 'application/json' }), nome); link.hidden = false; link.click(); toast('Arquivo baixado. Anexe ' + nome + ' no e-mail.'); } }),
+      el('button', { type: 'button', text: 'Cancelar', onclick: fecha })), link);
+  d.oncancel = () => d.remove(); document.body.append(d); d.showModal();
+}
 function renderAprendeu() {
   const uso = Core.memoria.uso(), r = Core.cerebro.resumo(uso), regras = Core.cerebro.regrasCriadas(uso), l = $('#listaRegras');
   const n = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
@@ -6523,7 +6570,8 @@ function iniciaConfig() {
   const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) || 24)) : i.value; salvaCfg(); topo(); render(); }; };
   lig('#cfgCliente', 'cliente'); lig('#cfgArea', 'area'); lig('#cfgMeta', 'meta', true); lig('#cfgPrazo', 'prazoH', true); lig('#cfgSin', 'sinonimos'); lig('#cfgCanc', 'cancelados');
   $('#cfgLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > LIM.logo) { toast('Logo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.logo) + ').'); e.target.value = ''; return; } const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cfg.logo = cv.toDataURL('image/png'); salvaCfg(); topo(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast('Não consegui ler essa imagem.'); img.src = URL.createObjectURL(f); e.target.value = ''; };
-  $('#cfgLogoX').onclick = () => { cfg.logo = ''; salvaCfg(); topo(); };
+  $('#compAprendeu').onclick = compartilharAprendizado;   // F-101
+$('#cfgLogoX').onclick = () => { cfg.logo = ''; salvaCfg(); topo(); };
   document.querySelectorAll('.passosBas').forEach(p => { const d = el('details', null, el('summary', { text: 'Como instalar a versão Excel (4 passos)' }), el('ol', { class: 'passos' }, PASSOS.map(x => el('li', { text: x })))); p.append(d); });
   document.querySelectorAll('[data-baixar-bas]').forEach(a => a.addEventListener('click', () => document.querySelectorAll('.passosBas details').forEach(d => { d.open = true; })));
   $('#contaFormula').oninput = conferirConta; $('#contaFormula').onchange = conferirConta; $('#contaSalvar').onclick = salvarConta;

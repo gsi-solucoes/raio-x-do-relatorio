@@ -2834,7 +2834,32 @@ var Core = (function () {
     if (v.length >= 3 && v.length === tem.length && v.every(function (x) { return x >= 0 && x <= 100; })) return 'nunca';
     return 'soma';
   }
-  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, jeitoSomar: jeitoSomar, palpites: palpites,
+  /* V2 E7 (F-101, V2.7, ⚖️ D-105): "Compartilhar aprendizado com a GSI". Monta o arquivo SÓ com o que o cérebro aprendeu (pistas,
+     conclusões, forças, regras) e os formatos lembrados (nomes e tipos de colunas), sem registros, valores, cliente ou logo.
+     Peneira final (CA-360): todo texto que contém um valor de célula dos dados (3+ letras, que não seja nome de coluna) sai. */
+  function aprendizadoGSI(o) {
+    o = o || {};
+    var semAc = function (x) { return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
+    var colunas = new Set(), fm = [];
+    Object.keys(o.fmts || {}).slice(0, 500).forEach(function (k) { var f = o.fmts[k]; if (!f || !Array.isArray(f.cols)) return;
+      var cs = f.cols.filter(function (c) { return c && typeof c.n === 'string'; }).slice(0, 200).map(function (c) { colunas.add(semAc(c.n)); return { n: c.n, t: typeof c.t === 'string' ? c.t : '' }; });
+      if (cs.length) fm.push({ cols: cs, modo: f.modo === 'formula' ? 'formula' : 'tabela' }); });
+    var vals = new Set();
+    (o.valores || []).forEach(function (v) { var x = semAc(v); if (x.length >= 3 && /[a-z]/.test(x) && !colunas.has(x)) vals.add(x); });
+    var lista = Array.from(vals), suja = function (x) { var n = semAc(x); return n && lista.some(function (v) { return n.indexOf(v) >= 0; }); };
+    var limpa = function (x, nivel) {
+      if (nivel > 12) return null;
+      if (typeof x === 'string') return suja(x) ? null : x;
+      if (typeof x === 'number' || typeof x === 'boolean' || x === null) return x;
+      if (Array.isArray(x)) return x.map(function (y) { return limpa(y, nivel + 1); }).filter(function (y) { return y !== null && y !== undefined; });
+      if (typeof x === 'object') { var r = {}; Object.keys(x).forEach(function (k) { if (k === '__proto__' || k === 'constructor' || suja(k)) return; var y = limpa(x[k], nivel + 1); if (y !== null && y !== undefined) r[k] = y; }); return r; }
+      return null;
+    };
+    var uso = o.uso ? cerebro.usoLimpo(JSON.parse(JSON.stringify(o.uso))) : cerebro.usoVazio();
+    return limpa({ tipo: 'aprendizado_RaioX', versao: 1, app: String(o.versao || ''), data: String(o.hoje || '').slice(0, 10),
+      memoria: uso, regras: (o.regras || []).filter(function (r) { return r && typeof r.frase === 'string' && !suja(r.frase); }).map(function (r) { return { frase: r.frase, estado: r.estado, acertos: r.acertos, correcoes: r.correcoes }; }), formatos: fm }, 0);
+  }
+  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, aprendizadoGSI: aprendizadoGSI, jeitoSomar: jeitoSomar, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
