@@ -36,7 +36,7 @@ function validarBackup(b) {
   try {
     if (!b || typeof b !== 'object' || b.app !== 'raiox' || !Array.isArray(b.registros)) return null;
     const cj = nulo(), fm = nulo(), rg = [];
-    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
+    if (b.conjs != null) { if (typeof b.conjs !== 'object' || Array.isArray(b.conjs)) return null; for (const k of Object.keys(b.conjs)) { const x = b.conjs[k]; if (!k.trim() || !x || !camposOk(x.campos)) return null; if (x.campos.some(y => y.t === 'hora' && (typeof y.par !== 'string' || !x.campos.some(z => z.t === 'data' && z.n === y.par)))) return null; cj[k] = { campos: x.campos.map(y => Object.assign(y.x === 1 && y.t !== 'codigo' ? { n: y.n, t: y.t, x: 1 } : { n: y.n, t: y.t }, y.t === 'hora' ? { par: y.par } : {})) }; const tp = temposLimpo(x.tempos); if (tp) cj[k].tempos = tp; const pa = papeisLimpo(x.papeis); if (pa) cj[k].papeis = pa; if (x.manual === true) cj[k].manual = true; if (typeof x.unid === 'string' && x.unid.trim() && x.unid.length <= 40 && !NOME_RUIM.test(x.unid)) cj[k].unid = x.unid.trim(); } }
     if (b.fmts != null) { if (typeof b.fmts !== 'object' || Array.isArray(b.fmts)) return null; for (const k of Object.keys(b.fmts)) { const x = b.fmts[k]; if (!x || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !camposOk(x.cols)) return null; const fo = x.modo === 'formula'; if (fo && !x.cols.every(y => typeof y.g === 'string' && y.g.length <= 300)) return null; fm[k] = { conjunto: x.conjunto, cols: x.cols.map(y => Object.assign(fo ? { n: y.n, t: y.t, g: y.g } : { n: y.n, t: y.t }, y.x === 1 ? { x: 1 } : {})) }; if (Array.isArray(x.ordem) && x.ordem.length <= 1000 && x.ordem.every(n => typeof n === 'string' && n.length <= 300)) fm[k].ordem = x.ordem.slice(); if (fo) fm[k].modo = 'formula'; else if (Number.isInteger(x.hi) && x.hi >= -1 && x.hi < 200) fm[k].hi = x.hi; } }
     for (const x of b.registros) {
       if (!x || typeof x !== 'object' || typeof x.conjunto !== 'string' || !x.conjunto.trim() || !cj[x.conjunto]) return null;
@@ -1180,6 +1180,12 @@ function temposLimpo(o) {
   for (const k of Object.keys(o)) { const x = o[k]; if (n >= 100 || typeof k !== 'string' || k.length > 700 || k.indexOf('\u2192') < 0 || !x || typeof x !== 'object') continue; const y = { ok: 1 }; if (typeof x.nome === 'string' && x.nome.trim() && x.nome.length <= 200 && !NOME_RUIM.test(x.nome) && !/["“”]/.test(x.nome)) y.nome = x.nome.trim(); r[k] = y; n++; }
   return n ? r : null;
 }
+// V2.19 E19b (F-129): papel de cada categoria respondido pela pessoa { 'ROTULO NORMALIZADO': { c: cena, p: papel } }, até 100
+function papeisLimpo(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null; const r = nulo(); let n = 0;
+  for (const k of Object.keys(o)) { const x = o[k]; if (n >= 100) break; if (!/^[A-Z0-9 ]{1,200}$/.test(k) || !x || typeof x !== 'object' || typeof x.c !== 'string' || typeof x.p !== 'string' || !/^[a-z_]{1,40}$/.test(x.c) || !/^[a-z_]{1,40}$/.test(x.p)) continue; r[k] = { c: x.c, p: x.p }; n++; }
+  return n ? r : null;
+}
 async function importar(fm, corpo, mf, ext) {
   if (alvoLeitura && CLI !== alvoLeitura) return null;   // F-114 (B-31): o cliente mudou no meio da leitura: nada é gravado (quem chamou avisa o descarte)
   // F-97: formato "formula" -> as linhas são os registros da fórmula, cada coluna pelo seu grupo (g); o resto é o caminho de sempre
@@ -1453,6 +1459,7 @@ async function renomearCampo(c, de, para0) {
   if ((contas[c] || []).some(x => trocaNaFormula(x.formula, de, para).length > 300)) { toast('Com esse nome, uma conta personalizada passaria de 300 caracteres. O nome não mudou; encurte a conta ou o nome.'); render(); return; }   // F-121 (M-13)
   const troca = s => s === de ? para : s, mudou = [];
   k.n = para; cj.campos.forEach(x => { if (x.t === 'hora' && x.par === de) x.par = para; });   // V2.18: a Hora acompanha a Data
+  if (cj.papeis && cj.papeis[Core.norm(de)] && Core.norm(de) !== Core.norm(para)) { cj.papeis[Core.norm(para)] = cj.papeis[Core.norm(de)]; delete cj.papeis[Core.norm(de)]; }   // V2.19 E19b: a resposta do papel acompanha o nome
   if (cj.tempos) { const tp = nulo(); Object.keys(cj.tempos).forEach(q => { tp[q.split('\u2192').map(troca).join('\u2192')] = cj.tempos[q]; }); cj.tempos = tp; }
   Object.keys(fmts).forEach(f => { const fm = fmts[f]; if (!fm || fm.conjunto !== c) return; (fm.cols || []).forEach(x => { if (x.n === de) x.n = para; }); if (Array.isArray(fm.ordem)) fm.ordem = fm.ordem.map(troca); });
   regs.forEach(r => { if (r.conjunto !== c || !(de in r.v)) return; const v = nulo(); Object.keys(r.v).forEach(q => { v[q === de ? para : q] = r.v[q]; }); r.v = v; mudou.push(r); });
@@ -1578,9 +1585,10 @@ function render() {
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
   if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else escolhidos.forEach(b => $('#blocosEsc').append(b.desenha(L, c))); }
   const bl = $('#blocos'); bl.textContent = '';
+  const bc = boca(c), qp = quadroPapeis(c, todos); if (qp) bl.append(qp);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias
   if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {
     const g = [...agrupa(L, r => r.v[cat.n])].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, l]) => [k, l.length, l]);
-    if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
+    if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted bocaFrase', text: titCat(bc, cat.n) + ': ' + g[0][0] + ' (' + qtdUn(bc, g[0][1]) + ')' }), el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
   });
   if (cd && !escolhidos.length) {
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
@@ -1597,8 +1605,8 @@ function render() {
     const dt = quadroDaParaTirar(c, sv, rels, semV); if (dt) bl.append(dt);
   }
   if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
-    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
-  }
+    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length && !qp;
+  } else if (escolhidos.length && qp) $('#blocos').hidden = false;
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -1637,6 +1645,45 @@ function unidadeAuto(c) {
 function unidN(c, n) {   // "O.S." não muda; palavra simples vai ao plural quando n != 1
   const u = unidade(c); if (n === 1 || /[.\d]$/.test(u) || /\s/.test(u)) return u;
   return /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
+}
+/* ---------- V2.19 E19b (F-129): a boca do painel fala pelo cérebro. Cena do relatório e papel de cada categoria (Core.cerebro.cena /
+   papeis); as respostas da pessoa ficam no relatório (conjs[c].papeis) e na memória do cérebro do cliente (entra no backup) ---------- */
+const PAPEL_MAX = 100;
+function boca(c) {
+  const cj = conjs[c]; if (!cj) return null;
+  const cols = camposVis(c).map(k => ({ n: k.n, t: k.t })), op = { nome: c, respostas: cj.papeis || {}, uso: Core.memoria.uso() };
+  const cr = Core.cerebro.cena(cols, op), ps = new Map(Core.cerebro.papeis(cols, cr, op).map(p => [p.n, p]));
+  return { cr, ps, plural: cr.firme ? cr.plural : unidN(c, 2), um: cr.firme ? cr.nome : unidade(c) };
+}
+const papelDaCat = (b, n) => (b && b.ps.get(n)) || { n, cena: b ? b.cr.cena : 'registro', papel: null, certeza: 0 };
+const medidaDe = (b, k) => k ? { tipo: Core.cerebro.ehDinheiro(k) ? 'dinheiro' : 'soma', nome: k } : { tipo: 'contagem', plural: b ? b.plural : 'registros' };
+const titCat = (b, cat, num) => Core.cerebro.frase(papelDaCat(b, cat), medidaDe(b, num));
+const fmtDin = (k, x) => (Core.cerebro.ehDinheiro(k) ? 'R$ ' : '') + fmtN(x);
+const qtdUn = (b, n) => fmtI(n) + ' ' + (n === 1 ? (b ? b.um : 'registro') : (b ? b.plural : 'registros'));
+// sobre o quê: "todas as 500 vendas" ou "as 120 vendas com o filtro: só região Sul"
+function sobreOque(b, n) { const fl = filtrosResumo(), pl = b ? b.plural : 'registros', art = /as$/.test(pl) || pl === 'O.S.' ? 'as' : 'os'; return fl === 'sem filtros' ? 'tod' + art + ' ' + art + ' ' + fmtI(n) + ' ' + pl : art + ' ' + fmtI(n) + ' ' + pl + ' com o filtro: ' + fl; }
+function respondePapel(c, n, cena, papel) {
+  const cj = conjs[c]; if (!cj) return;
+  const pp = cj.papeis || (cj.papeis = nulo()), k = Core.norm(n);
+  if (Object.keys(pp).length >= PAPEL_MAX && !pp[k]) { toast('Muitas respostas guardadas neste relatório.'); return; }
+  pp[k] = { c: cena, p: papel }; salvaConjs(); render();
+  Core.memoria.salvar(Core.cerebro.aprendePapel(Core.memoria.uso(), n, cena, papel)).catch(() => toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'));
+}
+// "Preciso da sua ajuda": uma pergunta por categoria sem papel firme (as 3 primeiras das relações), com a conclusão pronta
+function quadroPapeis(c, todos) {
+  const b = boca(c); if (!b) return null;
+  const qs = relacoes(c, todos).map(k => b.ps.get(k.n)).filter(p => p && p.pergunta && !p.confirmado).slice(0, 3); if (!qs.length) return null;
+  const num = camposDe(c, 'numero').find(k => Core.jeitoSomar(k.n, todos.slice(0, 200).map(r => r.v[k.n])) !== 'nunca');
+  const card = el('div', { class: 'card bloco bocaPapel', role: 'group', 'aria-label': 'Papel das categorias' }, el('h3', { text: 'O que é cada categoria' }),
+    el('p', null, el('b', { text: AJU }), ' (certeza ' + Math.round(100 * Math.max(b.cr.certeza, 0)) + '% de que ' + (b.cr.firme ? 'são ' + b.cr.plural : 'cada linha é um tipo de registro conhecido') + ')'));
+  qs.forEach(p => {
+    const sel = el('select', { 'aria-label': 'Papel de ' + p.n }, p.opcoes.map((o, i) => el('option', { value: String(i), text: o.rot })));
+    const prev = el('p', { class: 'muted conclusaoPapel' }), med = medidaDe(b, num ? num.n : null);
+    const atual = () => { const o = p.opcoes[+sel.value]; prev.textContent = 'Hoje o título fica “' + Core.cerebro.frase(p, med) + '”; com essa resposta fica “' + Core.cerebro.frase({ n: p.n, cena: o.c, papel: o.p === 'nenhum' ? null : o.p, certeza: 1, confirmado: true }, med) + '”.'; };
+    sel.onchange = atual; atual();
+    card.append(el('div', { class: 'pergPapel' }, el('p', { text: p.pergunta }), sel, ' ', el('button', { type: 'button', text: 'Responder', onclick: () => { const o = p.opcoes[+sel.value]; respondePapel(c, p.n, o.c, o.p); } }), prev));
+  });
+  return card;
 }
 // relações do registro (⚖️ D-197): colunas de categoria com valores que se repetem; fora código único, texto longo e coluna com mais da metade vazia; até 6, as mais preenchidas primeiro
 function relacoes(c, todos) {
@@ -1850,13 +1897,14 @@ function catalogo(c, soIds) {
   const todos = doConj(c), comDado = k => todos.some(r => r.v[k.n]);   // F-115: coluna sem valor em nenhum registro não vira quadro
   const campos = camposVis(c).filter(comDado), cs = camposDe(c, 'categoria').filter(comDado), ns = camposDe(c, 'numero').filter(comDado), ds = camposDe(c, 'data').filter(comDado), ss = camposDe(c, 'situacao').filter(comDado);
   const abrir = (t, l) => abrirJanela(t, l, c), SEP = '\u0001', out = [];
+  const bc = boca(c), bocaP = t => el('p', { class: 'muted bocaFrase', text: t });   // V2.19 E19b: a frase-modelo do quadro
   out.push({ id: 'total', grupo: 'num', nome: 'Total de registros', oque: 'quantos registros há', conta: 'contagem de todos os registros', campos: 'nenhum campo específico, conta os registros',
     ex: L => L.length ? fmtI(L.length) + (L.length === 1 ? ' registro' : ' registros') : null,
     desenha: L => cartao({ regs: L, nome: 'Total de registros' }, kpiBtn('', fmtI(L.length), L.length === 1 ? ' registro' : ' registros', () => abrir('Todos os registros', L))) });
   cs.forEach(k => out.push({ id: 'cat' + SEP + k.n, grupo: 'graf', nome: 'Por ' + k.n, oque: 'quantos registros há em cada ' + k.n + ' (os 10 maiores; o resto em Outros)', conta: 'contagem de registros por ' + k.n, campos: k.n,
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])); return g.length ? k.n + ': ' + g[0][0] + ' lidera com ' + fmtI(g[0][1].length) : null; },
     graf: L => ({ itens: top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), abrir: (n, l) => abrir(k.n + ': ' + n, l) }),
-    desenha: L => cartao({ regs: L, nome: 'Por ' + k.n }, barras(top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), (n, l) => abrir(k.n + ': ' + n, l))) }));
+    desenha: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])); return cartao({ regs: L, nome: 'Por ' + k.n }, ...(g.length ? [bocaP(titCat(bc, k.n) + ': ' + g[0][0] + ' (' + qtdUn(bc, g[0][1].length) + ')')] : []), barras(top10(g), (n, l) => abrir(k.n + ': ' + n, l))); } }));
   ns.forEach(k => { const nunca = Core.jeitoSomar(k.n, todos.slice(0, 200).map(r => r.v[k.n])) === 'nunca', nm = k.n + (nunca ? ' (média, mínimo e máximo)' : ' (soma, média e mediana)');
     const dv = v => ({ soma: v.reduce((a, b) => a + b, 0), min: v.reduce((a, b) => Math.min(a, b), Infinity), max: v.reduce((a, b) => Math.max(a, b), -Infinity) });
     out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: nm, oque: nunca ? 'a média, o menor e o maior valor de ' + k.n + ' (não se soma)' : 'a soma, a média e a mediana de ' + k.n, conta: nunca ? 'média, mínimo e máximo do campo ' + k.n + ' (este número não se soma)' : 'soma, média e mediana do campo ' + k.n + ' (registros cancelados ficam de fora)', campos: k.n,
@@ -1869,7 +1917,7 @@ function catalogo(c, soIds) {
     ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
     graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; y.nv = numeros(x[2], k.n).length; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
     desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
-      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
+      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, ...(m.length ? [bocaP(titCat(bc, g.n, k.n) + ': ' + m[0][0] + ' (' + fmtDin(k.n, m[0][2]) + ')')] : []), barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
   ds.forEach(k => out.push({ id: 'mes' + SEP + k.n, grupo: 'graf', nome: 'Evolução por mês (' + k.n + ')', oque: 'quantos registros há em cada mês', conta: 'registros por mês do campo ' + k.n, campos: k.n, dataCampo: k.n,
     ex: L => { const g = [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)); return g.length ? 'Mês com mais registros: ' + fmtM(g[0][0]) + ' (' + fmtI(g[0][1].length) + ')' : null; },
     graf: L => ({ itens: [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, l]) => [fmtM(m), l.length, l]), abrir: (m, l) => abrir('Mês ' + m, l) }),
@@ -2569,7 +2617,7 @@ const xFio = { style: 'thin', color: { argb: XC.bor } }, xBordas = { top: xFio, 
 const xAlt = (txt, larg, sz) => Math.min(409, Math.max(16, String(txt == null ? '' : txt).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * 1.08 / Math.max(8, larg))), 0) * Math.ceil((sz || 11) * 1.45)));   // F-89 (E4 B-3): o Excel aceita no máximo 409 pontos
 // texto pt-BR da tela -> { v, f, pct } (número com formato; percentual vira número com sinal %) ou { v: texto }; "0123" e rótulos com zero na frente seguem texto
 function xValor(t) {
-  const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace('−', '-'), m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(%?)$/.exec(s);
+  const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().replace('−', '-').replace(/^R\$ (?=-?\d)/, ''), m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(%?)$/.exec(s);
   if (!m || /^0\d/.test(m[2])) return { v: cortaCelula(s) };
   const d = m[3] ? m[3].length : 0, n = parseFloat(m[1] + m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
   if (m[2].replace(/\./g, '').length > 15 || d > 10 || !Number.isFinite(n)) return { v: cortaCelula(s) };   // F-89 (E4 B-1): mais de 15 dígitos perde dígitos; Infinity estraga o arquivo; formato passa de 255
@@ -2927,31 +2975,32 @@ function relDefs(c, L) {
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
   const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && agora - m > cfg.prazoH * 3600000; }).map(x => x.r);
   const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(L, k.n) !== 'nunca');
-  const achados = relAchados(c, L);
+  const achados = relAchados(c, L), bc = boca(c), pl = bc ? bc.plural : 'registros', sob = n => sobreOque(bc, n);   // V2.19 E19b: a boca fala pelo cérebro
+  const deOnde = t => el('p', { class: 'muted deOnde', text: t });
   let _base; const base = () => _base === undefined ? (_base = relBase(c)) : _base;
   const concDe = g => {
-    const m = agrupa(L, r => r.v[g.n]), medida = n1 ? 'Soma de ' + n1.n : 'Registros';
+    const m = agrupa(L, r => r.v[g.n]), medida = n1 ? 'Soma de ' + n1.n : cap(pl);
     const val = l => n1 ? numeros(l, n1.n).reduce((a, x) => a + x, 0) : l.length;
     const cc = Core.concentracao([...m].map(([k, l]) => [k, val(l)])); if (!cc) return null;
     const top = new Set(cc.linhas.filter(x => !x.outros).map(x => x.nome)), listas = new Map([...m].filter(([k]) => top.has(k)));
     const resto = [...m].filter(([k]) => !top.has(k)).flatMap(x => x[1]);
-    const fv = n1 ? fmtN : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.outros ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.outros) y.outros = true; return y; });
-    return { cc, medida, itens, fv, abrir: (n, l) => abre(g.n + ': ' + n, l), frases: ['Os ' + cc.nTop + ' primeiros de ' + g.n + ' fazem ' + fmtP(cc.pctTop) + ' do total.'].concat(cc.n >= 4 ? ['Para chegar a 80% do total são ' + cc.k80 + ' de ' + cc.n + '.'] : []) };
+    const fv = n1 ? x => fmtDin(n1.n, x) : fmtI, itens = cc.linhas.map(x => { const y = [x.nome, x.valor, x.outros ? resto : listas.get(x.nome) || [], fv(x.valor)]; if (x.outros) y.outros = true; return y; });
+    return { cc, medida, itens, fv, abrir: (n, l) => abre(g.n + ': ' + n, l), titulo: titCat(bc, g.n, n1 && n1.n), frases: [Core.cerebro.fraseTop(papelDaCat(bc, g.n), medidaDe(bc, n1 && n1.n), cc.nTop, fmtP(cc.pctTop))].concat(cc.n >= 4 ? ['Para chegar a 80% do total são ' + cc.k80 + ' de ' + cc.n + '.'] : []) };
   };
   const distDe = k => { const v = numeros(L, k.n), e = Core.estat(v); return e && { e, v }; };
   const defs = [];
   const frasesResumo = () => {
     const f = [], N = L.length, pts = cd ? periodoPts(L.map(r => r.v[cd]).filter(Boolean)) : null;
-    f.push('O relatório tem ' + fmtI(N) + ' registros' + (pts ? ' de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : '') + '.');
+    f.push('O relatório tem ' + qtdUn(bc, N) + (pts ? ' de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : '') + '.');
     if (cd && sit && N) {
       if (!abertos.length) f.push('Nenhum registro está em aberto.');
       else f.push(fmtI(abertos.length) + ' estão em aberto (' + fmtP(100 * abertos.length / N) + ' do total)' + (abData.length ? '; ' + fmtI(atras.length) + ' estão atrasados e o mais antigo espera há ' + abData.reduce((m, x) => x.d > m ? x.d : m, -Infinity) + ' dias' : '') + '.');
     }
     const B = base();
-    if (B) { const cp = Core.compara(B.A.length, B.P.length); if (cp.tipo !== 'sem') f.push('Em ' + B.rotA + ' entraram ' + fmtI(B.A.length) + ' registros, ' + (cp.tipo === 'eq' ? 'o mesmo número que' : pTxt(cp.p) + '% a ' + (cp.tipo === 'up' ? 'mais' : 'menos') + ' que') + ' em ' + B.rotP + '.'); }
+    if (B) { const cp = Core.compara(B.A.length, B.P.length); if (cp.tipo !== 'sem') f.push('Em ' + B.rotA + ' entraram ' + qtdUn(bc, B.A.length) + ', ' + (cp.tipo === 'eq' ? 'o mesmo número que' : pTxt(cp.p) + '% a ' + (cp.tipo === 'up' ? 'mais' : 'menos') + ' que') + ' em ' + B.rotP + '.'); }
     if (achados.length) f.push('Atenção: ' + achados[0].frase);
     if (gOrd.length) { const x = concDe(gOrd[0]); if (x) f.push(x.frases[0]); }
-    if (nOk.length) { const x = distDe(nOk[0]); if (x) f.push('Metade dos registros ficou abaixo de ' + fmtN(x.e.mediana) + ' em ' + nOk[0].n + '; a média é ' + fmtN(x.e.media) + '.'); }
+    if (nOk.length) { const x = distDe(nOk[0]); if (x) f.push('Metade d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl + ' ficou abaixo de ' + fmtDin(nOk[0].n, x.e.mediana) + ' em ' + nOk[0].n + ' (o valor típico de ' + (bc && bc.cr.firme ? (bc.cr.artigo === 'a' ? 'uma ' : 'um ') + bc.um : 'um registro') + ', a mediana); a média é ' + fmtDin(nOk[0].n, x.e.media) + '.'); }
     return f.slice(0, 5);
   };
   const avisoEd = (txt, n) => txt && n !== doConj(c).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
@@ -2968,26 +3017,29 @@ function relDefs(c, L) {
   defs.push({ id: 'numeros', tit: 'Números principais', frase: 'Os números do período e a comparação com o período anterior.', desenha: () => {
     const B = base(), cards = [], N = L.length;
     const kpi = (rot, val, o) => { o = o || {}; const b = el('b', { text: val }); if (o.fora) { b.setAttribute('data-fora-meta', 'true'); b.className = 'ruim'; } else if (o.bom) b.className = 'good';
-      return el('button', { class: 'kpi', type: 'button', onclick: () => abre(o.titulo || rot, o.lista || L) }, el('span', { text: rot }), b, ...(o.sub || []).filter(Boolean).map(t => el('small', { text: t }))); };
+      return el('button', { class: 'kpi', type: 'button', onclick: () => abre(o.titulo || rot, o.lista || L) }, el('span', { text: rot }), b, ...(o.sub || []).filter(Boolean).map(t => el('small', { text: t })), o.de ? el('small', { class: 'deOnde', text: o.de }) : null); };
+    const de = (un, n, conta) => un + ' · sobre: ' + sob(n) + ' · conta: ' + conta;   // V2.19 E19b (CA-416): unidade, sobre o quê e a conta
     const comp = fn => !B ? 'sem base para comparar' : textoComp(Core.compara(fn(B.A), fn(B.P)), B.rotA === B.rotP ? B.rotP : B.rotP);
     const metaOpts = pct => { const m = Core.meta(pct, cfg.meta); return { fora: !!m.txt && !m.ok, bom: m.ok, txt: m.txt }; };
-    cards.push(kpi('Total de registros', fmtI(N), { titulo: 'Todos os registros', sub: [comp(x => x.length)] }));
+    cards.push(kpi('Total de registros', fmtI(N), { titulo: 'Todos os registros', sub: [comp(x => x.length)], de: de(qtdUn(bc, N), N, 'contagem de ' + pl) }));
     if (sit && N) {
-      cards.push(kpi('Em aberto', fmtI(abertos.length), { lista: abertos, sub: [fmtP(100 * abertos.length / N) + ' do total', comp(x => x.filter(r => emAberto(r, sit)).length)] }));
+      cards.push(kpi('Em aberto', fmtI(abertos.length), { lista: abertos, sub: [fmtP(100 * abertos.length / N) + ' do total', comp(x => x.filter(r => emAberto(r, sit)).length)], de: de(qtdUn(bc, abertos.length), N, 'contagem pela coluna ' + sit) }));
       const conc = L.filter(r => !emAberto(r, sit)), pc = 100 * conc.length / N, mo = metaOpts(pc);
-      cards.push(kpi('Concluídos', fmtP(pc), { lista: conc, fora: mo.fora, bom: mo.bom, sub: [mo.txt] }));
+      cards.push(kpi('Concluídos', fmtP(pc), { lista: conc, fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl, N, fmtI(conc.length) + ' concluídos ÷ ' + fmtI(N) + ' (coluna ' + sit + ')') }));
     }
-    if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'] }));
-    if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt] })); } }
+    if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'], de: de(qtdUn(bc, atras.length), N, 'em aberto há mais de ' + Core.fmtPrazo(cfg.prazoH) + ' pela coluna ' + cd) }));
+    if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl + ' com as duas datas', N, 'tempo entre ' + F.tA + ' e ' + F.tB + ' até ' + Core.fmtPrazo(cfg.prazoH)) })); } }
     nOk.forEach(k => {
       const v = numeros(L, k.n), com = semCanc(L, k.n).filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
+      const un = Core.cerebro.ehDinheiro(k.n) ? 'R$' : k.n, dv = fx => fmtDin(k.n, fx), cn = canceladosDe(L, k.n), semC = cn.n ? ', sem os ' + fmtI(cn.n) + ' cancelados' : '';
+      const umTxt = bc && bc.cr.firme ? (bc.cr.artigo === 'a' ? 'uma ' : 'um ') + bc.um : 'um registro';
       if (jeitoDe(L, k.n) === 'nunca') { const mm = fx => { const w = numeros(fx, k.n); return w.length ? w.reduce((a, x) => a + x, 0) / w.length : null; };
-        cards.push(kpi('Média de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0) / v.length), { lista: com, titulo: k.n, sub: [comp(mm)] }));
-        cards.push(kpi('Mínimo de ' + k.n, fmtN(v.reduce((a, x) => Math.min(a, x), Infinity)), { lista: com, titulo: k.n }));
-        cards.push(kpi('Máximo de ' + k.n, fmtN(v.reduce((a, x) => Math.max(a, x), -Infinity)), { lista: com, titulo: k.n })); return; }
-      cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [comp(soma)] }));
-      cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
-      const cn = canceladosDe(L, k.n); if (cn.n) cards.push(kpi('Cancelados', fmtI(cn.n), { lista: L.filter(r => Core.cancelado(r.v[sit], cancMarc())), titulo: 'Cancelados', sub: [rotCanc(L, k.n)] }));
+        cards.push(kpi('Média de ' + k.n, dv(v.reduce((a, x) => a + x, 0) / v.length), { lista: com, titulo: k.n, sub: [comp(mm)], de: de(un, N, 'média de ' + k.n + ' (este número não se soma)') }));
+        cards.push(kpi('Mínimo de ' + k.n, dv(v.reduce((a, x) => Math.min(a, x), Infinity)), { lista: com, titulo: k.n, de: de(un, N, 'o menor valor de ' + k.n) }));
+        cards.push(kpi('Máximo de ' + k.n, dv(v.reduce((a, x) => Math.max(a, x), -Infinity)), { lista: com, titulo: k.n, de: de(un, N, 'o maior valor de ' + k.n) })); return; }
+      cards.push(kpi('Soma de ' + k.n, dv(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [comp(soma)], de: de(un, N, 'soma de ' + k.n + semC) }));
+      cards.push(kpi('Mediana de ' + k.n, dv(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)], de: de(un, N, 'valor típico de ' + umTxt + ' (mediana: metade fica abaixo)' + semC) }));
+      if (cn.n) cards.push(kpi('Cancelados', fmtI(cn.n), { lista: L.filter(r => Core.cancelado(r.v[sit], cancMarc())), titulo: 'Cancelados', sub: [rotCanc(L, k.n)], de: de(qtdUn(bc, cn.n), N, 'contagem dos cancelados pela coluna ' + sit) }));
     });
     return el('div', { class: 'relNums' }, cards);
   } });
@@ -3007,25 +3059,25 @@ function relDefs(c, L) {
   }
   if (cd) {
     const p = ds.length >= 2 ? parTempo(ds) : null, saida = p ? (p[1] !== cd ? p[1] : p[0]) : null, duas = !!saida && saida !== cd;
-    defs.push({ id: 'entrou', tit: duas ? 'Entrou e saiu por mês' : 'Entrou por mês (' + cd + ')', frase: 'Quantos entraram (e saíram) em cada mês.', forma: true,
+    defs.push({ id: 'entrou', tit: Core.cerebro.porMes(bc && bc.cr, cd, pl, duas ? saida : null), frase: 'Quantos entraram (e saíram) em cada mês.', forma: true,
       formas: duas ? ['barras', 'linha', 'area', 'tabela'] : FORMAS_TIPO.mes, desenha: ctx => {
         const mE = agrupa(L, r => (r.v[cd] || '').slice(0, 7)), mS = duas ? agrupa(L, r => (r.v[saida] || '').slice(0, 7)) : new Map(), meses = [...new Set([...mE.keys(), ...mS.keys()])].sort();
         const lin = meses.map(m => ({ m, e: mE.has(m) ? mE.get(m) : [], s: mS.has(m) ? mS.get(m) : [] }));
-        const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', 'Entrou'], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
-        const forma = ctx.forma;
+        const tab = tabelaTxt(duas ? ['Mês', 'Entrou', 'Saiu', 'Saldo'] : ['Mês', cap(pl)], lin.map(x => duas ? [fmtM(x.m), fmtI(x.e.length), fmtI(x.s.length), fmtI(x.e.length - x.s.length)] : [fmtM(x.m), fmtI(x.e.length)]));
+        const forma = ctx.forma, de0 = 'Unidade: ' + pl + ' · sobre: ' + sob(L.length) + ' · conta: contagem por mês da coluna ' + cd + (duas ? ' (entrada) e ' + saida + ' (saída)' : '');
         if (!duas) { const b = { id: 'mes\u0001' + cd, nome: '', graf: () => ({ itens: ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), abrir: (m, l) => abre('Mês ' + m, l) }), desenha: () => cartao({ regs: L, nome: '' }, barras(ult(lin).map(x => [fmtM(x.m), x.e.length, x.e]), (m, l) => abre('Mês ' + m, l))) };
-          return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab]; }
-        if (forma === 'tabela') return tab;
-        if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab];
+          return [forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma, titulo: ctx.titulo }, L, c)), tab, deOnde(de0)]; }
+        if (forma === 'tabela') return [tab, deOnde(de0)];
+        if (forma === 'area') return [area2Svg(lin, abre, ctx.titulo), tab, deOnde(de0)];
         const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
         if (forma === 'linha') {
           const W = 300, H = 100, P = 8, n = linG.length, X = i => n === 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1), Y = v => H - P - (H - 2 * P) * v / mx, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Linha: Entrou e saiu por mês' });
           [['e', '#2563eb'], ['s', '#f59e0b']].forEach(([k, cor]) => { svg.append(sv('polyline', { points: linG.map((x, i) => X(i) + ',' + Y(x[k].length)).join(' '), fill: 'none', stroke: cor, 'stroke-width': 2 })); linG.forEach((x, i) => { const pt = sv('circle', { cx: X(i), cy: Y(x[k].length), r: 4, fill: cor }, sv('title', {}, document.createTextNode(fmtM(x.m) + ' ' + (k === 'e' ? 'Entrou' : 'Saiu') + ': ' + x[k].length))); pt.style.cursor = 'pointer'; pt.onclick = () => abre('Mês ' + fmtM(x.m) + (k === 'e' ? ' (Entrou)' : ' (Saiu)'), x[k]); svg.append(pt); }); });
-          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') })), tab];
+          return [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') })), tab, deOnde(de0)];
         }
         return [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
           el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
-          el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length })))))), tab];
+          el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length })))))), tab, deOnde(de0)];
       } });
   }
   nOk.forEach(k => defs.push({ id: 'dist:' + k.n, tit: k.n + ': como os valores se distribuem', frase: 'Média, mediana, menores e maiores de ' + k.n + '.', desenha: () => {
@@ -3035,9 +3087,10 @@ function relDefs(c, L) {
     return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
   } }));
   gOrd.forEach(g => { const x0 = concDe(g); if (!x0) return;
-    defs.push({ id: 'conc:' + g.n, tit: g.n + ': quem concentra', frase: 'Quem responde pela maior parte do total.', forma: true, formas: FORMAS_TIPO.cat, desenha: ctx => {
+    defs.push({ id: 'conc:' + g.n, tit: x0.titulo, frase: 'Quem responde pela maior parte do total.', forma: true, formas: FORMAS_TIPO.cat, desenha: ctx => {
       const x = concDe(g), b = { id: 'cat\u0001' + g.n, nome: '', graf: () => ({ itens: x.itens, abrir: x.abrir, fmt: x.fv }), desenha: () => cartao({ regs: L, nome: '' }, barras(x.itens, x.abrir)) };
-      return [ctx.forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma: ctx.forma, titulo: ctx.titulo }, L, c)), tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)])), el('p', { text: x.frases.join(' ') })];
+      return [ctx.forma === 'tabela' ? null : tiraH3(desenhaItem(b, { forma: ctx.forma, titulo: ctx.titulo }, L, c)), tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)])), el('p', { text: x.frases.join(' ') }),
+        deOnde('Unidade: ' + (n1 ? (Core.cerebro.ehDinheiro(n1.n) ? 'R$' : n1.n) : pl) + ' · sobre: ' + sob(L.length) + ' · conta: ' + (n1 ? 'soma de ' + n1.n + ' de cada ' + g.n + ' (cancelados fora)' : 'contagem de ' + pl + ' de cada ' + g.n))];
     } }); });
   if (ds.length >= 2) defs.push({ id: 'tempo', tit: 'Tempo entre duas datas', frase: 'Quanto tempo passa entre ' + parTempo(ds)[0] + ' e ' + parTempo(ds)[1] + '.', forma: true, formas: FORMAS_TIPO.tempo,
     desenha: ctx => tiraH3(ctx.forma === 'velocimetro' ? desenhaItem({ id: 'tempo', nome: '', gauge: LL => gaugeTempo(LL, c, ds) }, { forma: 'velocimetro', titulo: ctx.titulo }, L, c) : cartaoTempo(L, c, ds, 'Tempo entre duas datas')) });   // ⚖️ D-86

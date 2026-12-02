@@ -293,42 +293,42 @@ def test_CA258_relatorio_regiao_quem_concentra_rosca(pg):
     n = CONT_REG                                            # a janela do pedaço lista todos os registros da região
     abrir_relatorio(pg)
     editar(pg)
-    f = controles(pg, "Região: quem concentra").get_by_label("Forma", exact=True)
+    f = controles(pg, "Região que mais vendeu").get_by_label("Forma", exact=True)
     assert opcoes(f) == ["Barras", "Pizza", "Rosca", "Radar", "Tabela"]
     f.select_option(label="Rosca")
     pg.wait_for_timeout(300)
     concluir(pg)
-    g = grafico(pg, "Rosca", "Região: quem concentra")
-    assert sorted(pedacos(g)) == sorted(f"{r}: {br(s[r])}" for r in REGIOES)
-    assert br(sum(s.values())) in textos_svg(g)
+    g = grafico(pg, "Rosca", "Região que mais vendeu")
+    assert sorted(pedacos(g)) == sorted(f"{r}: R$ {br(s[r])}" for r in REGIOES)   # V2.19 E19b (H-01): dinheiro com R$
+    assert "R$ " + br(sum(s.values())) in textos_svg(g)
     r0 = REGIOES[0]
-    abre_pedaco(g, f"{r0}: {br(s[r0])}")
+    abre_pedaco(g, f"{r0}: R$ {br(s[r0])}")
     janela_n(pg, n[r0])
 
 
 def test_relatorio_entrou_por_mes_formas_e_area(pg):
     abrir_relatorio(pg)
     editar(pg)
-    f = controles(pg, "Entrou por mês (Data)").get_by_label("Forma", exact=True)
+    f = controles(pg, "Vendas por mês (pela data da venda)").get_by_label("Forma", exact=True)
     assert opcoes(f) == ["Barras", "Linha", "Área", "Pizza", "Rosca", "Tabela"]
     f.select_option(label="Área")
     pg.wait_for_timeout(300)
     concluir(pg)
     meses = collections.Counter((d_(r["Data"]).year, d_(r["Data"]).month) for r in VENDAS)
-    g = grafico(pg, "Área", "Entrou por mês (Data)")
+    g = grafico(pg, "Área", "Vendas por mês (pela data da venda)")
     assert pedacos(g) == [f"{m:02d}/{a}: {meses[(a, m)]}" for a, m in sorted(meses)]
 
 
 def test_relatorio_entrou_e_saiu_area_duas_series(pg):
     abrir_relatorio(pg, "chamados.csv")
     editar(pg)
-    f = controles(pg, "Entrou e saiu por mês").get_by_label("Forma", exact=True)
+    f = controles(pg, "Chamados por mês (entrada pela data de abertura, saída pela data de conclusão)").get_by_label("Forma", exact=True)
     assert opcoes(f) == ["Barras", "Linha", "Área", "Tabela"]
     f.select_option(label="Área")
     pg.wait_for_timeout(300)
     concluir(pg)
     ent = collections.Counter((dh_(r["Abertura"]).year, dh_(r["Abertura"]).month) for r in CHAMADOS if r["Abertura"])
-    g = grafico(pg, "Área", "Entrou e saiu por mês")
+    g = grafico(pg, "Área", "Chamados por mês (entrada pela data de abertura, saída pela data de conclusão)")
     p = pedacos(g)
     for (a, m), k in ent.items():
         assert f"{m:02d}/{a} Entrou: {k}" in p, (a, m, k)
@@ -382,12 +382,12 @@ def test_CA259_390px_sem_rolagem_lateral(browser):
         assert sem_rolagem(page), "rolagem horizontal no Painel em 390 px"
         gerar(page)
         editar(page)
-        controles(page, "Região: quem concentra").get_by_label("Forma", exact=True).select_option(label="Radar")
+        controles(page, "Região que mais vendeu").get_by_label("Forma", exact=True).select_option(label="Radar")
         page.wait_for_timeout(200)
-        controles(page, "Cliente: quem concentra").get_by_label("Forma", exact=True).select_option(label="Radar")
+        controles(page, "Cliente que mais comprou").get_by_label("Forma", exact=True).select_option(label="Radar")
         page.wait_for_timeout(200)
         concluir(page)
-        grafico(page, "Radar", "Região: quem concentra")
+        grafico(page, "Radar", "Região que mais vendeu")
         assert sem_rolagem(page), "rolagem horizontal no Relatório em 390 px"
     finally:
         c.close()

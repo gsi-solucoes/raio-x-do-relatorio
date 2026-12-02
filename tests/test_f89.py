@@ -155,11 +155,11 @@ def test_outros_sintetico_abre_o_resto_e_nao_a_categoria_real(pg, tmp_path):
 def test_radar_com_categoria_chamada_outros_nao_conta_o_resto_como_grupo(pg, tmp_path):
     abrir_relatorio(pg, csv_com_outros_real(tmp_path))
     editar(pg)
-    controles(pg, "Região: quem concentra").get_by_label("Forma", exact=True).select_option(label="Radar")
+    controles(pg, "Total de registros por Região").get_by_label("Forma", exact=True).select_option(label="Radar")
     pg.wait_for_timeout(300)
     concluir(pg)
     assert "Radar precisa de 3 a 10 grupos" not in rel(pg).inner_text()
-    g = grafico(pg, "Radar", "Região: quem concentra")
+    g = grafico(pg, "Radar", "Total de registros por Região")
     assert len([p for p in pedacos(g) if p.startswith("Outros:")]) == 1
 
 

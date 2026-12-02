@@ -51,8 +51,8 @@ A1_REL = "vendas · Área Teste · Cliente Teste 01"
 ESCURO, DESTAQUE, CARTAO, ZEBRA, BORDA, APAGADO = "0F2A4A", "1F6FEB", "EEF3FB", "F4F6FB", "DFE4EF", "5B6683"
 PAINEL_V = ["Total de registros", "% por Situação", "Por Cliente", "Valor por Região"]
 T_VAL = "Valor: como os valores se distribuem"
-ANALISES = ["Pendências por idade", "Os 10 mais antigos em aberto", "Entrou por mês (Data)", T_VAL,
-            "Cliente: quem concentra", "Região: quem concentra", "Vendedor: quem concentra"]
+ANALISES = ["Pendências por idade", "Os 10 mais antigos em aberto", "Vendas por mês (pela data da venda)", T_VAL,
+            "Cliente que mais comprou", "Região que mais vendeu", "Vendedor que mais vendeu"]
 COMO = "Como ler este relatório"
 
 
@@ -204,7 +204,7 @@ class Arq:
         return out
 
     def _tela(self, p):
-        s = secao(p, "Cliente: quem concentra") if "Cliente: quem concentra" in titulos(p) else None
+        s = secao(p, "Cliente que mais comprou") if "Cliente que mais comprou" in titulos(p) else None
         return {
             "titulos": titulos(p),
             "resumo": secao(p, "Resumo executivo")["itens"],
@@ -506,7 +506,7 @@ def test_CA263_analises_cliente_quem_concentra_linha_a_linha(arq):
     conc = arq.get("v")["tela"]["conc"]
     assert conc and len(conc) >= 3, conc
     cab = [c for c in conc[0] if c and c != "Barra"]
-    r0 = achar_linha(ws, "Cliente: quem concentra")
+    r0 = achar_linha(ws, "Cliente que mais comprou")
     assert r0 is not None
     rc = next((r for r in range(r0 + 1, r0 + 8) if ws.cell(r, 1).value == cab[0]), None)
     assert rc is not None, f"cabeçalho {cab} não achado depois do título"
@@ -708,7 +708,7 @@ def test_CA268_parte_escondida_some_do_excel(arq):
 
 def test_CA268_so_a_parte_escondida_sai_resto_continua(arq):
     ws = arq.wb("edit")["Análises"]
-    assert achar_linha(ws, "Cliente: quem concentra") is not None
+    assert achar_linha(ws, "Cliente que mais comprou") is not None
     como_tela = arq.get("edit")["tela"]["como"]
     assert "Pendências por idade" not in como_tela
 

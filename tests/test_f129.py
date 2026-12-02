@@ -112,3 +112,114 @@ def test_livro_tem_cenas_sem_dado_de_ramo_fixo():
     proibidos = [x.strip().lower() for x in open(os.path.join(RAIZ, 'tests', 'termos_proibidos.txt'), encoding='utf-8') if x.strip() and not x.startswith('#')]
     txt = json.dumps(cs, ensure_ascii=False).lower()
     assert not [p for p in proibidos if p in txt]
+
+
+# ---------------- na tela ----------------
+from test_relatorio_e1 import (pg, abrir_relatorio, secao, titulos, tabela, concentra, br, val, VENDAS_OK, CHAMADOS,  # noqa: F401
+                               config, gerar, rel)
+from test_etapa1 import carregar, abrir_painel
+
+
+def plano_rel(pg):
+    return re.sub(r'\s+', ' ', rel(pg).inner_text())
+
+
+def test_CA411_titulos_de_venda(pg):
+    abrir_relatorio(pg)
+    ts = titulos(pg)
+    for t in ('Vendedor que mais vendeu', 'Cliente que mais comprou', 'Região que mais vendeu', 'Vendas por mês (pela data da venda)'):
+        assert t in ts, (t, ts)
+    assert not any('quem concentra' in t or t.startswith('Entrou por mês') for t in ts), ts
+    # dinheiro com R$ e contagem com a unidade
+    s = secao(pg, 'Vendedor que mais vendeu')
+    g = concentra(VENDAS_OK, 'Vendedor', 'Valor')
+    linhas = tabela(s, cabecalho=['Vendedor', 'Soma de Valor', '% do total', '% acumulado'])[1:]
+    assert linhas[0][0] == g[0][0] and linhas[0][1] == 'R$ ' + br(g[0][1]), (linhas[0], g[0])
+    assert 'que mais venderam (Vendedor) fazem' in s['plano']
+    p = plano_rel(pg)
+    assert 'O relatório tem 500 vendas' in p
+    m = secao(pg, 'Vendas por mês (pela data da venda)')
+    assert tabela(m, cabecalho=['Mês', 'Vendas'])
+    # painel: a frase-modelo com a unidade ("62 vendas")
+    pg.get_by_role('button', name='Voltar ao painel', exact=True).click()
+    pg.wait_for_timeout(300)
+    fr = pg.locator('.bocaFrase').all_inner_texts()
+    cli = {}
+    for r in __import__('test_relatorio_e1').VENDAS:
+        cli[r['Cliente']] = cli.get(r['Cliente'], 0) + 1
+    top = sorted(cli.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+    assert f"Cliente com mais compras: {top[0]} ({top[1]} vendas)" in fr, fr
+
+
+def test_CA412_chamados_com_o_verbo_do_atendimento(pg):
+    abrir_relatorio(pg, arquivo='chamados.csv')
+    ts = titulos(pg)
+    assert 'Categoria com mais chamados' in ts and 'Responsável que mais atendeu chamados' in ts, ts
+    assert any(t.startswith('Chamados por mês (entrada pela data de abertura') for t in ts), ts
+    assert not any(re.search(r'vend|compr', t, re.I) for t in ts), ts
+    s = secao(pg, 'Categoria com mais chamados')
+    g = concentra(CHAMADOS, 'Categoria')
+    assert tabela(s, cabecalho=['Categoria', 'Chamados', '% do total', '% acumulado'])[1][0] == g[0][0]
+    assert 'dos chamados.' in s['plano']
+    assert not re.search(r'\bvend|\bcompr', plano_rel(pg), re.I)
+
+
+def neutro(tmp_path):
+    p = tmp_path / 'neutro.csv'
+    linhas = ['Código;Categoria A;Categoria B;Número 1']
+    for i in range(60):
+        linhas.append(f"N{i:04d};A{i % 4};B{i % 3};{10 + i % 7}")
+    p.write_text('\n'.join(linhas), encoding='utf-8')
+    return p
+
+
+def test_CA413_nomes_neutros_pergunta_e_lembra(pg, tmp_path):
+    config(pg)
+    carregar(pg, str(neutro(tmp_path)))
+    abrir_painel(pg)
+    card = pg.locator('.bocaPapel')
+    assert card.count() == 1 and 'Preciso da sua ajuda' in card.inner_text()
+    assert 'Categoria A' in card.inner_text()
+    r = gerar(pg)
+    assert 'Total de Número 1 por Categoria A' in titulos(pg), titulos(pg)
+    pg.get_by_role('button', name='Voltar ao painel', exact=True).click()
+    pg.wait_for_timeout(300)
+    perg = pg.locator('.pergPapel').filter(has_text='“Categoria A”')
+    perg.get_by_role('combobox').select_option(label='quem vende (venda)')
+    assert 'Categoria A que mais vendeu' in perg.inner_text()   # a conclusão pronta, antes de responder
+    perg.get_by_role('button', name='Responder', exact=True).click()
+    pg.wait_for_timeout(400)
+    assert pg.locator('.pergPapel').filter(has_text='“Categoria A”').count() == 0   # pergunta uma vez
+    gerar(pg)
+    assert 'Categoria A que mais vendeu (soma de Número 1)' in titulos(pg), titulos(pg)
+    pg.reload()
+    pg.wait_for_timeout(1000)
+    gerar(pg)
+    assert 'Categoria A que mais vendeu (soma de Número 1)' in titulos(pg), titulos(pg)
+
+
+def test_CA416_cada_numero_diz_de_onde_vem(pg):
+    abrir_relatorio(pg)
+    s = rel(pg).locator('section').filter(has=pg.get_by_role('heading', name='Números principais', exact=True)).first
+    kp = s.locator('.kpi')
+    assert kp.count() >= 5
+    for i in range(kp.count()):
+        d = kp.nth(i).locator('.deOnde')
+        assert d.count() == 1, kp.nth(i).inner_text()
+        t = d.inner_text()
+        assert ' · sobre: ' in t and ' · conta: ' in t and 'todas as 500 vendas' in t, t
+    assert 'R$ · sobre:' in s.inner_text() and 'conta: soma de Valor, sem os 142 cancelados' in s.inner_text()
+    for tit in ('Vendedor que mais vendeu', 'Vendas por mês (pela data da venda)'):
+        assert 'sobre: todas as 500 vendas' in secao(pg, tit)['plano'] and 'conta: ' in secao(pg, tit)['plano'], tit
+    # com filtro de região ligado, a frase cita o filtro
+    pg.get_by_role('button', name='Voltar ao painel', exact=True).click()
+    pg.wait_for_timeout(300)
+    pg.locator('#filtros summary').click()
+    pg.locator('#fCat').select_option('Região')
+    pg.wait_for_timeout(200)
+    pg.locator('#fVal').select_option('Sul')
+    pg.wait_for_timeout(300)
+    gerar(pg)
+    n = sum(1 for r in __import__('test_relatorio_e1').VENDAS if r['Região'] == 'Sul')
+    t = rel(pg).locator('.deOnde').first.inner_text()
+    assert f'as {n} vendas com o filtro: só região Sul' in t, t

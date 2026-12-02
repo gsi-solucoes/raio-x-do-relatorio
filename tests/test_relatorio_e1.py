@@ -257,11 +257,11 @@ FRASES = {
     "O que o Raio X encontrou": "O que foge do comum e merece atenção.",
     "Pendências por idade": "Há quanto tempo os registros em aberto esperam.",
     "Os 10 mais antigos em aberto": "Há quanto tempo os registros em aberto esperam.",
-    "Entrou por mês (Data)": "Quantos entraram (e saíram) em cada mês.",
+    "Vendas por mês (pela data da venda)": "Quantos entraram (e saíram) em cada mês.",
     "Valor: como os valores se distribuem": "Média, mediana, menores e maiores de Valor.",
-    "Cliente: quem concentra": "Quem responde pela maior parte do total.",
-    "Região: quem concentra": "Quem responde pela maior parte do total.",
-    "Vendedor: quem concentra": "Quem responde pela maior parte do total.",
+    "Cliente que mais comprou": "Quem responde pela maior parte do total.",
+    "Região que mais vendeu": "Quem responde pela maior parte do total.",
+    "Vendedor que mais vendeu": "Quem responde pela maior parte do total.",
     "Registros": "A lista dos registros considerados.",
     "Como ler este relatório": "Como cada parte foi calculada.",
 }
@@ -276,7 +276,7 @@ def test_CA202_indice_links_e_frases(pg):
     ordem_tela = [t for t in titulos(pg) if t in nomes]
     assert nomes == ordem_tela, (nomes, ordem_tela)  # índice na ordem da tela
     for n in ["Resumo executivo", "Números principais", "O que o Raio X encontrou", "Pendências por idade",
-              "Entrou por mês (Data)", "Valor: como os valores se distribuem", "Cliente: quem concentra",
+              "Vendas por mês (pela data da venda)", "Valor: como os valores se distribuem", "Cliente que mais comprou",
               "Registros", "Como ler este relatório"]:
         assert n in nomes, n
     assert "Do seu painel" not in nomes and "Tempo entre duas datas" not in nomes
@@ -298,7 +298,7 @@ def test_CA203_resumo_executivo(pg):
     s = secao(pg, "Resumo executivo")
     it = s["itens"]
     assert 3 <= len(it) <= 5, it
-    assert it[0] == f"O relatório tem 500 registros de {fd(V_MIN)} a {fd(V_MAX)}."
+    assert it[0] == f"O relatório tem 500 vendas de {fd(V_MIN)} a {fd(V_MAX)}."   # V2.19 E19b (CA-411): a unidade da cena
     a = sum(1 for r in VENDAS if em_aberto(r["Situação"]))
     assert f"{a} estão em aberto ({pct(a, 500)} do total)" in it[1], it[1]
 
@@ -381,7 +381,7 @@ def test_CA208_entrou_e_saiu_por_mes(pg):
         if r["Conclusão"]:
             c = dh_(r["Conclusão"]); sai[(c.year, c.month)] = sai.get((c.year, c.month), 0) + 1
     meses = sorted(set(ent) | set(sai))
-    s = secao(pg, "Entrou e saiu por mês")
+    s = secao(pg, "Chamados por mês (entrada pela data de abertura, saída pela data de conclusão)")
     t = tabela(s, cabecalho=["Mês", "Entrou", "Saiu", "Saldo"])
     corpo = {mes_ano(l[0]): l for l in t[1:]}
     assert sorted(corpo) == meses
@@ -392,9 +392,9 @@ def test_CA208_entrou_e_saiu_por_mes(pg):
 
 def test_CA208_vendas_so_entrou(pg):
     abrir_relatorio(pg)
-    assert "Entrou e saiu por mês" not in titulos(pg)
-    s = secao(pg, "Entrou por mês (Data)")
-    t = tabela(s, cabecalho=["Mês", "Entrou"])
+    assert "Chamados por mês (entrada pela data de abertura, saída pela data de conclusão)" not in titulos(pg)
+    s = secao(pg, "Vendas por mês (pela data da venda)")
+    t = tabela(s, cabecalho=["Mês", "Vendas"])   # V2.19 E19b (CA-411): título e coluna com a unidade da cena
     ent = {}
     for d in V_DATAS:
         ent[(d.year, d.month)] = ent.get((d.year, d.month), 0) + 1
@@ -428,7 +428,7 @@ def test_CA209_distribuicao_de_valor(pg):
 
 
 # ---------------- CA-210 ----------------
-def frases_concentra(grupos, nome_campo):
+def frases_concentra(grupos, nome_campo, primeira=None):
     tot = sum(m for _, m in grupos)
     p3 = sum(m for _, m in grupos[:3]) / tot * 100
     acum, k = 0, None
@@ -436,7 +436,8 @@ def frases_concentra(grupos, nome_campo):
         acum += m
         if k is None and acum / tot * 100 >= 80:
             k = i
-    return f"Os 3 primeiros de {nome_campo} fazem {br(p3, 1)}% do total.", f"Para chegar a 80% do total são {k} de {len(grupos)}."
+    # V2.19 E19b (H-01): a frase diz o verbo da cena e de onde vem o total
+    return (primeira or "Os 3 primeiros de {c} fazem {p}% do total.").format(c=nome_campo, p=br(p3, 1)), f"Para chegar a 80% do total são {k} de {len(grupos)}."
 
 
 def confere_concentra(s, grupos, campo, medida_titulo, formata):
@@ -456,18 +457,18 @@ def test_CA210_quem_concentra_cliente(pg):
     abrir_relatorio(pg)
     grupos = concentra(VENDAS_OK, "Cliente", "Valor")
     assert len(grupos) == 10
-    s = secao(pg, "Cliente: quem concentra")
+    s = secao(pg, "Cliente que mais comprou")
     confere_concentra(s, grupos, "Cliente", "Soma de Valor", lambda m: br(m))
-    f1, f2 = frases_concentra(grupos, "Cliente")
+    f1, f2 = frases_concentra(grupos, "Cliente", "Os 3 que mais compraram ({c}) fazem {p}% da soma de Valor.")
     assert f1 in s["plano"] and f2 in s["plano"], (f1, f2)
 
 
 def test_CA210_quem_concentra_categoria_chamados(pg):
     abrir_relatorio(pg, arquivo="chamados.csv")
     grupos = concentra(CHAMADOS, "Categoria")
-    s = secao(pg, "Categoria: quem concentra")
-    confere_concentra(s, grupos, "Categoria", "Registros", lambda m: str(int(m)))
-    f1, f2 = frases_concentra(grupos, "Categoria")
+    s = secao(pg, "Categoria com mais chamados")
+    confere_concentra(s, grupos, "Categoria", "Chamados", lambda m: str(int(m)))
+    f1, f2 = frases_concentra(grupos, "Categoria", "Os 3 primeiros de {c} fazem {p}% dos chamados.")
     assert f1 in s["plano"] and f2 in s["plano"]
 
 
@@ -598,14 +599,14 @@ def test_CA215_backup_leva_relatorio_e_rejeita_formato_errado(pg):
 def test_CA213_forma_pizza(pg):
     abrir_relatorio(pg)
     editar(pg)
-    controles(pg, "Cliente: quem concentra").get_by_label("Forma", exact=True).select_option(label="Pizza")
-    controles(pg, "Região: quem concentra").get_by_label("Forma", exact=True).select_option(label="Pizza")
+    controles(pg, "Cliente que mais comprou").get_by_label("Forma", exact=True).select_option(label="Pizza")
+    controles(pg, "Região que mais vendeu").get_by_label("Forma", exact=True).select_option(label="Pizza")
     concluir(pg)
-    sc = secao(pg, "Cliente: quem concentra")
+    sc = secao(pg, "Cliente que mais comprou")
     assert "Pizza com mais de 8 fatias: mostrando barras" in sc["plano"]
     assert not rel(pg).locator("[data-forma='pizza']").filter(has_text="Cliente").count() or \
         "Pizza com mais de 8 fatias" in sc["plano"]
-    sr = secao(pg, "Região: quem concentra")
+    sr = secao(pg, "Região que mais vendeu")
     assert "Pizza com mais de 8 fatias" not in sr["plano"]
     pizza = rel(pg).locator("[data-forma='pizza']")
     assert pizza.count() >= 1
@@ -662,8 +663,8 @@ def test_CA218_html_em_dado_e_observacao_vira_texto(pg, tmp_path):
     t = r.inner_text()
     assert xss in t, "o texto do dado deve aparecer como texto"
     editar(pg)
-    controles(pg, "Cliente: quem concentra").get_by_label("Observação", exact=True).fill(xss)
-    controles(pg, "Cliente: quem concentra").get_by_label("Título", exact=True).fill(xss)
+    controles(pg, "Total de Valor por Cliente").get_by_label("Observação", exact=True).fill(xss)
+    controles(pg, "Total de Valor por Cliente").get_by_label("Título", exact=True).fill(xss)
     concluir(pg)
     pg.wait_for_timeout(500)
     assert f"Observação: {xss}" in rel(pg).inner_text()
