@@ -2145,6 +2145,7 @@ var Core = (function () {
       o.candidatas = o.candidatas.slice(-USO_MAX_REGRAS);
       o.respostas = inteiro(u.respostas, 1e9);
       var it = intervalosLimpos(u.intervalos); if (it) o.intervalos = it;   // V2.18b (F-125): só existe quando há intervalo aprendido
+      var pp = papeisLimpos(u.papeis); if (pp) o.papeis = pp;                 // V2.19 E19b (F-129): só existe quando há papel respondido
       return o;
     }
     /* V2.18b (F-125, ⚖️ D-205): intervalo aprendido (Sim / Renomear) na memória do cérebro do cliente. Chave = os dois nomes de
@@ -2170,6 +2171,25 @@ var Core = (function () {
       var W = uso && ehObj(uso.intervalos) ? uso.intervalos : null, k = chaveInt(de, ate);
       if (!W || !Object.prototype.hasOwnProperty.call(W, k) || !ehObj(W[k])) return null;
       return nomeIntOk(W[k].nome) ? { ok: 1, nome: W[k].nome.trim() } : { ok: 1 };
+    }
+    /* V2.19 E19b (F-129): papel de uma categoria respondido pela pessoa ("Vendedor é quem vende ou quem compra?"), na memória do
+       cérebro do cliente (entra no backup). Chave = rótulo normalizado; valor { c: cena, p: papel | 'nenhum' }; até 200 (o mais antigo sai) */
+    var PAP_MAX = 200, PAP_CHAVE = /^[A-Z0-9 ]{1,200}$/;
+    function papelOk(c, p) { var cs = livro() && ehObj(livro().bruto.cenas) ? livro().bruto.cenas : {}; return typeof c === 'string' && Object.prototype.hasOwnProperty.call(cs, c) && ehObj(cs[c]) && ehObj(cs[c].papeis) && (p === 'nenhum' || (typeof p === 'string' && Object.prototype.hasOwnProperty.call(cs[c].papeis, p))); }
+    function papeisLimpos(W) {
+      if (!ehObj(W)) return null; var o = {}, ks = [], vis = 0;
+      for (var k in W) { if (!Object.prototype.hasOwnProperty.call(W, k)) continue; if (++vis > 4 * PAP_MAX) break; if (PAP_CHAVE.test(k) && ehObj(W[k]) && papelOk(W[k].c, W[k].p)) ks.push(k); }
+      ks.slice(-PAP_MAX).forEach(function (k) { o[k] = { c: W[k].c, p: W[k].p }; });
+      return ks.length ? o : null;
+    }
+    function aprendePapel(uso, rotulo, cena, papel) {
+      var u = usoLimpo(uso), k = norm(String(rotulo == null ? '' : rotulo)); if (!PAP_CHAVE.test(k) || !papelOk(cena, papel)) return u;
+      var W = u.papeis || {}; delete W[k]; W[k] = { c: cena, p: papel }; var ks = Object.keys(W); while (ks.length > PAP_MAX) delete W[ks.shift()];
+      u.papeis = W; return u;
+    }
+    function papelAprendido(uso, rotulo) {
+      var W = uso && ehObj(uso.papeis) ? uso.papeis : null, k = norm(String(rotulo == null ? '' : rotulo));
+      return W && Object.prototype.hasOwnProperty.call(W, k) && ehObj(W[k]) && papelOk(W[k].c, W[k].p) ? { c: W[k].c, p: W[k].p } : null;
     }
     function idRegra(r) { return r.parte + '|' + r.pistas.join(',') + '|' + r.cara + '|' + r.conceito; }
     var CARAS = { 'ano:recente': 'datas recentes', 'ano:decadas_atras': 'datas de décadas atrás', 'cara:data': 'valores de data', 'cara:termo': 'valores de texto', 'cara:codigo': 'valores de código', 'cara:numero': 'valores numéricos', 'cara:moeda': 'valores em dinheiro' };
@@ -2266,7 +2286,7 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
+    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, aprendePapel: aprendePapel, papelAprendido: papelAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
       vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; },
       // V2.16 (F-115): papel de uma data pelo nome da coluna (raízes do livro) e a posição dele na ordem natural do tempo
@@ -2503,6 +2523,98 @@ var Core = (function () {
       liga: function (gravar) { ponte = typeof gravar === 'function' ? gravar : null; }
     };
   })();
+
+  /* ===== V2.19 E19b (F-129): CENA, PAPÉIS E FRASES-MODELO (livro: cenas, medidas). A cena é o que cada linha é (venda, chamado,
+     O.S....), somando as pistas: nome do relatório e rótulos com raiz da cena (+2), categoria com rótulo de algum papel da cena
+     (+0,5 dividido entre as cenas que batem), número em dinheiro (+0,5 dividido entre as cenas de dinheiro) e o que a pessoa já
+     respondeu (+3). certeza = s1/(s1+s2) × min(1, s1/2,5). ⚖️ D-213: ≥ 75% = "Já identifiquei sozinho"; abaixo, título neutro +
+     pergunta; nenhuma acima de 50% = cena "registro" (genérica, sem verbo). ===== */
+  var LIM_CENA = 0.75, LC = null;
+  function livroC() {
+    if (LC) return LC; var lv = cerebro.livro() || {}, cs = ehObjM(lv.cenas) ? lv.cenas : {}, o = {};
+    Object.keys(cs).forEach(function (k) { var c = cs[k]; if (ehObjM(c) && typeof c.nome === 'string' && typeof c.plural === 'string' && ehObjM(c.papeis)) o[k] = c; });
+    LC = { cs: o, din: ehObjM(lv.medidas) && Array.isArray(lv.medidas.dinheiro) ? lv.medidas.dinheiro : [] }; return LC;
+  }
+  function tokC(x) { return sa(x).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return w.length >= 3; }); }
+  function bateC(ts, rs) { return Array.isArray(rs) && ts.some(function (w) { return rs.some(function (r) { return typeof r === 'string' && r.length >= 3 && w.indexOf(r) === 0; }); }); }
+  function ehDinheiro(rotulo) { return /r\$/i.test(t(rotulo)) || bateC(tokC(rotulo), livroC().din); }
+  function papelDe(c, p) { var C = livroC().cs; return C[c] && ehObjM(C[c].papeis[p]) ? C[c].papeis[p] : null; }
+  function perguntaDe(c, p) { var x = papelDe(c, p); return x && typeof x.pergunta === 'string' ? x.pergunta : p; }
+  // resposta da pessoa: primeiro a do relatório (opcoes.respostas, chave = Core.norm do rótulo), depois a memória do cérebro do cliente
+  function respostaDe(rot, opcoes) {
+    var R = opcoes && ehObjM(opcoes.respostas) ? opcoes.respostas : null, k = norm(String(rot));
+    if (R && Object.prototype.hasOwnProperty.call(R, k) && ehObjM(R[k]) && (R[k].p === 'nenhum' || papelDe(R[k].c, R[k].p))) return { c: R[k].c, p: R[k].p };
+    var m = opcoes && opcoes.uso ? cerebro.papelAprendido(opcoes.uso, rot) : null; if (m) m.daMemoria = true; return m;
+  }
+  function colsC(colunas) { return (colunas || []).slice(0, 200).map(function (k) { return { n: String(k && typeof k === 'object' ? k.n : k), t: k && typeof k === 'object' ? k.t : null }; }); }
+  function cena(colunas, opcoes) {
+    opcoes = opcoes || {}; var C = livroC().cs, nomes = Object.keys(C).filter(function (k) { return k !== 'registro'; }), sc = {}, pis = {};
+    nomes.forEach(function (k) { sc[k] = 0; pis[k] = []; });
+    var tn = tokC(opcoes.nome);
+    nomes.forEach(function (k) { if (bateC(tn, C[k].pistas)) { sc[k] += 2; pis[k].push('nome do relatório: "' + opcoes.nome + '"'); } });
+    colsC(colunas).forEach(function (col) {
+      var ts = tokC(col.n), r = respostaDe(col.n, opcoes);
+      if (r && sc[r.c] != null && r.p !== 'nenhum') { sc[r.c] += 3; pis[r.c].push('"' + col.n + '": ' + perguntaDe(r.c, r.p) + ' (resposta sua)'); return; }
+      nomes.forEach(function (k) { if (bateC(ts, C[k].pistas)) { sc[k] += 2; pis[k].push('rótulo: "' + col.n + '"'); } });
+      var ms = [];
+      if (col.t === 'categoria' || col.t === 'texto' || col.t == null) ms = nomes.filter(function (k) { return Object.keys(C[k].papeis).some(function (p) { return bateC(ts, (C[k].papeis[p] || {}).rotulos); }); });
+      else if (col.t === 'numero' && ehDinheiro(col.n)) ms = nomes.filter(function (k) { return C[k].dinheiro === true; });
+      ms.forEach(function (k) { sc[k] += 0.5 / ms.length; pis[k].push('"' + col.n + '" ' + (col.t === 'numero' ? 'é dinheiro' : 'tem papel n' + C[k].artigo + ' ' + C[k].nome)); });
+    });
+    var pl = nomes.map(function (k, i) { return [k, Math.round(100 * sc[k]) / 100, i]; }).sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
+    var s1 = pl.length ? pl[0][1] : 0, s2 = pl.length > 1 ? pl[1][1] : 0, cert = s1 > 0 ? Math.round(100 * (s1 / (s1 + s2)) * Math.min(1, s1 / 2.5)) / 100 : 0;
+    var k = cert > 0.5 ? pl[0][0] : 'registro', cn = C[k] || { nome: 'registro', plural: 'registros', artigo: 'o' };
+    return { cena: k, nome: cn.nome, plural: cn.plural, artigo: cn.artigo || 'o', certeza: cert, firme: k !== 'registro' && cert >= LIM_CENA,
+      pistas: k !== 'registro' ? pis[k].slice(0, 12) : [], placar: pl.filter(function (x) { return x[1] > 0; }).map(function (x) { return [x[0], x[1]]; }) };
+  }
+  // papel de cada categoria na cena: [{ n, cena, papel|null, certeza, pistas, confirmado, daMemoria?, pergunta?, opcoes?: [{ c, p, rot }] }]
+  function papeis(colunas, cr, opcoes) {
+    var C = livroC().cs, cn = cr && C[cr.cena] ? cr.cena : 'registro', firme = !!(cr && cr.firme && cn !== 'registro');
+    var todas = []; Object.keys(C).forEach(function (k) { if (k === 'registro') return; ['quem_faz', 'quem_recebe'].forEach(function (p) { if (papelDe(k, p)) todas.push({ c: k, p: p, rot: perguntaDe(k, p) + ' (' + C[k].nome + ')' }); }); });
+    if (C.registro) ['onde', 'o_que'].forEach(function (p) { if (papelDe('registro', p)) todas.push({ c: 'registro', p: p, rot: perguntaDe('registro', p) }); });
+    return colsC(colunas).filter(function (k) { return k.t === 'categoria' || k.t == null; }).map(function (col) {
+      var o = { n: col.n, cena: cn, papel: null, certeza: 0, pistas: [], confirmado: false }, r = respostaDe(col.n, opcoes);
+      if (r) { o.confirmado = true; o.certeza = 1; o.cena = r.c; o.papel = r.p === 'nenhum' ? null : r.p; if (r.daMemoria) o.daMemoria = true; o.pistas.push(r.p === 'nenhum' ? 'você disse que não tem papel' : 'você disse que é ' + perguntaDe(r.c, r.p)); return o; }
+      var ops;
+      if (firme) {
+        var ts = tokC(col.n), ps = Object.keys(C[cn].papeis).filter(function (p) { return bateC(ts, (C[cn].papeis[p] || {}).rotulos); });
+        if (ps.length) { o.papel = ps[0]; o.certeza = ps.length === 1 ? 0.8 : 0.5; o.pistas.push('rótulo: "' + col.n + '" é ' + ps.map(function (p) { return perguntaDe(cn, p); }).join(' ou ') + ' n' + C[cn].artigo + ' ' + C[cn].nome); }
+        ops = (ps.length > 1 ? ps : Object.keys(C[cn].papeis)).map(function (p) { return { c: cn, p: p, rot: perguntaDe(cn, p) }; });
+      } else ops = todas.slice();
+      if (o.certeza < LIM_CENA) {
+        o.opcoes = ops.concat([{ c: cn, p: 'nenhum', rot: 'nenhum destes' }]);
+        o.pergunta = firme ? '“' + col.n + '” é ' + ops.map(function (x) { return x.rot; }).join(', ').replace(/, ([^,]*)$/, ' ou $1') + '?' : 'Nestes registros, “' + col.n + '” é quem, onde ou o quê?';
+      }
+      return o;
+    });
+  }
+  function dosPl(pl) { return /as$/.test(pl) || pl === 'O.S.' ? 'das ' : 'dos '; }
+  function usaPapel(info) { return !!(info && info.papel && papelDe(info.cena, info.papel) && (info.confirmado || info.certeza >= LIM_CENA)); }
+  // frase-modelo do título de um quadro por categoria; medida = { tipo: 'dinheiro'|'soma'|'contagem', nome (da coluna), plural (da linha) }
+  function frase(info, medida) {
+    var m = medida || { tipo: 'contagem' }, n = String(info && info.n != null ? info.n : ''), C = livroC().cs, cn = info && info.cena !== 'registro' ? C[info.cena] : null;
+    var pl = m.plural || (cn ? cn.plural : 'registros');
+    if (!usaPapel(info)) return 'Total de ' + (m.tipo === 'contagem' ? pl : m.nome) + ' por ' + n;   // sem papel: neutro, nunca verbo
+    var pp = papelDe(info.cena, info.papel), v = Array.isArray(pp.verbo) && typeof pp.verbo[0] === 'string' ? pp.verbo[0] : null;
+    if (m.tipo === 'contagem') return n + ' ' + (typeof pp.frase_contagem === 'string' ? pp.frase_contagem : 'com mais ' + (pp.plural || pl));
+    if (!v) return n + ' com maior soma de ' + m.nome;
+    return n + ' que mais ' + v + (m.tipo === 'dinheiro' ? '' : ' (soma de ' + m.nome + ')');
+  }
+  // frase dos primeiros: "Os 3 que mais compraram (Cliente) fazem 35,2% da soma de Valor."
+  function fraseTop(info, medida, k, pct) {
+    var m = medida || { tipo: 'contagem' }, n = String(info && info.n != null ? info.n : ''), C = livroC().cs, cn = info && info.cena !== 'registro' ? C[info.cena] : null;
+    var pl = m.plural || (cn ? cn.plural : 'registros'), pp = usaPapel(info) ? papelDe(info.cena, info.papel) : null, v = pp && Array.isArray(pp.verbo) && typeof pp.verbo[1] === 'string' ? pp.verbo[1] : null;
+    var de = m.tipo === 'contagem' ? dosPl(pl) + pl : 'da soma de ' + m.nome;
+    return (v && m.tipo !== 'contagem' ? 'Os ' + k + ' que mais ' + v + ' (' + n + ')' : 'Os ' + k + ' primeiros de ' + n) + ' fazem ' + pct + ' ' + de + '.';
+  }
+  // título do quadro por mês: "Vendas por mês (pela data da venda)"; com saída: "(entrada pela …, saída pela …)"
+  function porMes(cr, data, plural, saida) {
+    var C = livroC().cs, cn = cr && cr.firme && C[cr.cena] ? C[cr.cena] : null, pl = cn ? cn.plural : (plural || 'registros');
+    var pela = function (d) { d = String(d); var ts = tokC(d); if (ts.every(function (w) { return /^(data|dia)$/.test(w); })) return cn ? 'pela data d' + (cn.artigo || 'o') + ' ' + cn.nome : 'pela coluna ' + d; return /^data\b/.test(sa(d)) ? 'pela ' + t(d).toLowerCase() : 'pela data de ' + d.toLowerCase(); };
+    if (saida && !cn) return 'Entrou e saiu por mês';
+    return pl.charAt(0).toUpperCase() + pl.slice(1) + ' por mês (' + (saida ? 'entrada ' + pela(data) + ', saída ' + pela(saida) : pela(data)) + ')';
+  }
+  cerebro.cena = cena; cerebro.papeis = papeis; cerebro.frase = frase; cerebro.fraseTop = fraseTop; cerebro.porMes = porMes; cerebro.ehDinheiro = ehDinheiro; cerebro.LIMIAR_CENA = LIM_CENA;
 
   // V2.19 E19a (⚖️ D-214): valor do ciclo "cancelado/desfeito" pelo vocabulário; `marcados` = outros valores que a pessoa marcou
   function sa(x) { return t(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }

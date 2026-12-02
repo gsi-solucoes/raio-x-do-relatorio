@@ -479,5 +479,594 @@
     ]
    }
   }
+ ],
+ "_cenas": "V2.19 (F-129): o que é cada linha (a cena) e o papel de cada categoria nela (base: FrameNet / FrameNet Brasil). pistas = raízes (começo da palavra, sem acento) que, no rótulo de uma coluna ou no nome do relatório, dizem a cena. papeis = quem faz, quem recebe, onde e o quê: raízes dos rótulos de cada papel, a pergunta (o verbo no presente), o verbo no passado [singular, plural] de quem olha daquele lado (lado de olhar: o vendedor vendeu, o cliente comprou) e o substantivo da linha visto daquele lado. Sem verbo = o título não usa verbo. frase_contagem = como dizer o maior em número de linhas (padrão: 'com mais <plural>'). 'registro' é a cena genérica: sem verbo nenhum. Só língua geral; nada de um ramo. dinheiro = true: um número em dinheiro (medidas.dinheiro) é pista desta cena.",
+ "cenas": {
+  "venda": {
+   "nome": "venda",
+   "plural": "vendas",
+   "artigo": "a",
+   "pistas": [
+    "vend",
+    "fatur"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem vende",
+     "rotulos": [
+      "vend",
+      "represent",
+      "consult"
+     ],
+     "verbo": [
+      "vendeu",
+      "venderam"
+     ],
+     "plural": "vendas"
+    },
+    "quem_recebe": {
+     "pergunta": "quem compra",
+     "rotulos": [
+      "client",
+      "compr",
+      "consum"
+     ],
+     "verbo": [
+      "comprou",
+      "compraram"
+     ],
+     "plural": "compras"
+    },
+    "onde": {
+     "pergunta": "onde se vende",
+     "rotulos": [
+      "regia",
+      "cidad",
+      "loja",
+      "filia",
+      "estad",
+      "bairr",
+      "canal",
+      "praca"
+     ],
+     "verbo": [
+      "vendeu",
+      "venderam"
+     ],
+     "plural": "vendas"
+    },
+    "o_que": {
+     "pergunta": "o que se vende",
+     "rotulos": [
+      "produt",
+      "item",
+      "itens",
+      "mercad",
+      "categ",
+      "famil",
+      "grupo",
+      "marca"
+     ],
+     "plural": "vendas"
+    }
+   },
+   "dinheiro": true
+  },
+  "compra": {
+   "nome": "compra",
+   "plural": "compras",
+   "artigo": "a",
+   "pistas": [
+    "compr",
+    "aquisic",
+    "suprim"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem compra",
+     "rotulos": [
+      "compr",
+      "solicit",
+      "requis",
+      "setor",
+      "depart"
+     ],
+     "verbo": [
+      "comprou",
+      "compraram"
+     ],
+     "plural": "compras"
+    },
+    "quem_recebe": {
+     "pergunta": "quem fornece",
+     "rotulos": [
+      "fornec",
+      "vend"
+     ],
+     "verbo": [
+      "forneceu",
+      "forneceram"
+     ],
+     "plural": "fornecimentos"
+    },
+    "onde": {
+     "pergunta": "onde se compra",
+     "rotulos": [
+      "unidad",
+      "filia",
+      "obra",
+      "cidad",
+      "regia"
+     ],
+     "verbo": [
+      "comprou",
+      "compraram"
+     ],
+     "plural": "compras"
+    },
+    "o_que": {
+     "pergunta": "o que se compra",
+     "rotulos": [
+      "produt",
+      "item",
+      "itens",
+      "mater",
+      "insum",
+      "categ",
+      "grupo"
+     ],
+     "plural": "compras"
+    }
+   },
+   "dinheiro": true
+  },
+  "chamado": {
+   "nome": "chamado",
+   "plural": "chamados",
+   "artigo": "o",
+   "pistas": [
+    "chamad",
+    "ticket",
+    "incident",
+    "suport",
+    "atendiment",
+    "ocorrenc",
+    "protocol"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem atende",
+     "rotulos": [
+      "respons",
+      "tecnic",
+      "atend",
+      "analist",
+      "agente",
+      "executor"
+     ],
+     "verbo": [
+      "atendeu",
+      "atenderam"
+     ],
+     "plural": "chamados",
+     "frase_contagem": "que mais atendeu chamados"
+    },
+    "quem_recebe": {
+     "pergunta": "quem abre o chamado",
+     "rotulos": [
+      "solicit",
+      "setor",
+      "client",
+      "usuari",
+      "depart",
+      "area",
+      "requer"
+     ],
+     "verbo": [
+      "abriu",
+      "abriram"
+     ],
+     "plural": "chamados",
+     "frase_contagem": "que mais abriu chamados"
+    },
+    "onde": {
+     "pergunta": "onde acontece",
+     "rotulos": [
+      "local",
+      "unidad",
+      "filia",
+      "cidad",
+      "regia",
+      "andar",
+      "predi",
+      "sala"
+     ],
+     "plural": "chamados"
+    },
+    "o_que": {
+     "pergunta": "o assunto",
+     "rotulos": [
+      "categ",
+      "tipo",
+      "assunt",
+      "motiv",
+      "servic",
+      "problem",
+      "equip",
+      "prioridad"
+     ],
+     "plural": "chamados"
+    }
+   }
+  },
+  "ordem_de_servico": {
+   "nome": "O.S.",
+   "plural": "O.S.",
+   "artigo": "a",
+   "pistas": [
+    "ordem",
+    "manut",
+    "oficin",
+    "reparo",
+    "conserto"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem executa",
+     "rotulos": [
+      "tecnic",
+      "execut",
+      "respons",
+      "mecan",
+      "colab",
+      "funcion",
+      "equipe"
+     ],
+     "verbo": [
+      "executou",
+      "executaram"
+     ],
+     "plural": "O.S.",
+     "frase_contagem": "que mais executou O.S."
+    },
+    "quem_recebe": {
+     "pergunta": "quem pede",
+     "rotulos": [
+      "client",
+      "solicit",
+      "setor",
+      "requis",
+      "depart"
+     ],
+     "verbo": [
+      "pediu",
+      "pediram"
+     ],
+     "plural": "O.S.",
+     "frase_contagem": "que mais pediu O.S."
+    },
+    "onde": {
+     "pergunta": "onde é feita",
+     "rotulos": [
+      "local",
+      "unidad",
+      "filia",
+      "cidad",
+      "regia",
+      "obra"
+     ],
+     "plural": "O.S."
+    },
+    "o_que": {
+     "pergunta": "o serviço",
+     "rotulos": [
+      "servic",
+      "equip",
+      "tipo",
+      "categ",
+      "ativo",
+      "maquin",
+      "veicul"
+     ],
+     "plural": "O.S."
+    }
+   }
+  },
+  "entrega": {
+   "nome": "entrega",
+   "plural": "entregas",
+   "artigo": "a",
+   "pistas": [
+    "entreg",
+    "frete",
+    "transport",
+    "envio",
+    "remess",
+    "rastr"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem entrega",
+     "rotulos": [
+      "motor",
+      "entreg",
+      "transport",
+      "courier"
+     ],
+     "verbo": [
+      "entregou",
+      "entregaram"
+     ],
+     "plural": "entregas",
+     "frase_contagem": "que mais fez entregas"
+    },
+    "quem_recebe": {
+     "pergunta": "quem recebe",
+     "rotulos": [
+      "destin",
+      "client",
+      "recebed"
+     ],
+     "verbo": [
+      "recebeu",
+      "receberam"
+     ],
+     "plural": "entregas",
+     "frase_contagem": "que mais recebeu entregas"
+    },
+    "onde": {
+     "pergunta": "para onde vai",
+     "rotulos": [
+      "cidad",
+      "regia",
+      "bairr",
+      "rota",
+      "estad",
+      "praca"
+     ],
+     "plural": "entregas"
+    },
+    "o_que": {
+     "pergunta": "o que vai",
+     "rotulos": [
+      "produt",
+      "item",
+      "itens",
+      "carga",
+      "volum",
+      "categ"
+     ],
+     "plural": "entregas"
+    }
+   }
+  },
+  "pagamento": {
+   "nome": "pagamento",
+   "plural": "pagamentos",
+   "artigo": "o",
+   "pistas": [
+    "pagam",
+    "pagar",
+    "receber",
+    "cobranc",
+    "boleto",
+    "parcel",
+    "titul",
+    "lancament",
+    "financ"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem paga",
+     "rotulos": [
+      "pagad",
+      "sacad",
+      "devedor",
+      "client"
+     ],
+     "verbo": [
+      "pagou",
+      "pagaram"
+     ],
+     "plural": "pagamentos"
+    },
+    "quem_recebe": {
+     "pergunta": "quem recebe",
+     "rotulos": [
+      "favorec",
+      "cedent",
+      "credor",
+      "fornec",
+      "benefic"
+     ],
+     "verbo": [
+      "recebeu",
+      "receberam"
+     ],
+     "plural": "recebimentos"
+    },
+    "onde": {
+     "pergunta": "de onde sai",
+     "rotulos": [
+      "conta",
+      "banco",
+      "unidad",
+      "filia",
+      "centro"
+     ],
+     "plural": "pagamentos"
+    },
+    "o_que": {
+     "pergunta": "o que se paga",
+     "rotulos": [
+      "forma",
+      "meio",
+      "categ",
+      "natur",
+      "plano",
+      "histor"
+     ],
+     "plural": "pagamentos"
+    }
+   },
+   "dinheiro": true
+  },
+  "estoque": {
+   "nome": "movimento de estoque",
+   "plural": "movimentos",
+   "artigo": "o",
+   "pistas": [
+    "estoq",
+    "almox",
+    "invent",
+    "armaz",
+    "deposit"
+   ],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem movimenta",
+     "rotulos": [
+      "respons",
+      "operad",
+      "conferent",
+      "almoxar"
+     ],
+     "verbo": [
+      "movimentou",
+      "movimentaram"
+     ],
+     "plural": "movimentos"
+    },
+    "onde": {
+     "pergunta": "onde fica",
+     "rotulos": [
+      "deposit",
+      "almox",
+      "local",
+      "armaz",
+      "galpa",
+      "prateleir",
+      "endereco"
+     ],
+     "plural": "movimentos"
+    },
+    "o_que": {
+     "pergunta": "o que se guarda",
+     "rotulos": [
+      "produt",
+      "item",
+      "itens",
+      "mater",
+      "sku",
+      "peca",
+      "categ"
+     ],
+     "plural": "movimentos"
+    }
+   }
+  },
+  "registro": {
+   "nome": "registro",
+   "plural": "registros",
+   "artigo": "o",
+   "pistas": [],
+   "papeis": {
+    "quem_faz": {
+     "pergunta": "quem faz",
+     "rotulos": []
+    },
+    "quem_recebe": {
+     "pergunta": "para quem é",
+     "rotulos": []
+    },
+    "onde": {
+     "pergunta": "onde",
+     "rotulos": []
+    },
+    "o_que": {
+     "pergunta": "o quê",
+     "rotulos": []
+    }
+   }
+  }
+ },
+ "_medidas": "V2.19 (F-129): raízes do rótulo de um número que é dinheiro (o painel escreve R$ e o título usa o verbo da cena).",
+ "medidas": {
+  "dinheiro": [
+   "valor",
+   "total",
+   "preco",
+   "receit",
+   "custo",
+   "fatur",
+   "pago",
+   "pagament",
+   "montant",
+   "reais",
+   "venda",
+   "despes",
+   "liquid",
+   "bruto"
+  ]
+ },
+ "_frases_modelo": "V2.19 (F-129, ⚖️ D-213): título de um quadro por categoria. Com papel e verbo: dinheiro = '<categoria> que mais <verbo>'; outro número = '<categoria> que mais <verbo> (soma de <número>)'; contagem = '<categoria> <frase_contagem>' ou '<categoria> com mais <plural>'. Papel sem verbo: '<categoria> com maior soma de <número>' / '<categoria> com mais <plural>'. Sem papel (ou certeza abaixo de 75%): neutro, 'Total de <número> por <categoria>' / 'Total de <plural> por <categoria>'. Por mês: '<Plural> por mês (pela data <da cena ou da coluna>)'.",
+ "exercicios_cenas": [
+  {
+   "colunas": [
+    "Código",
+    "Data",
+    "Cliente",
+    "Região",
+    "Vendedor",
+    "Valor",
+    "Situação"
+   ],
+   "nome": "vendas",
+   "gabarito": {
+    "cena": "venda",
+    "papeis": {
+     "Cliente": "quem_recebe",
+     "Região": "onde",
+     "Vendedor": "quem_faz"
+    },
+    "titulos": {
+     "Vendedor+dinheiro": "Vendedor que mais vendeu",
+     "Cliente+dinheiro": "Cliente que mais comprou"
+    }
+   }
+  },
+  {
+   "colunas": [
+    "Código",
+    "Abertura",
+    "Conclusão",
+    "Categoria",
+    "Responsável",
+    "Situação"
+   ],
+   "nome": "chamados",
+   "gabarito": {
+    "cena": "chamado",
+    "papeis": {
+     "Categoria": "o_que",
+     "Responsável": "quem_faz"
+    }
+   }
+  },
+  {
+   "colunas": [
+    "Código",
+    "Categoria A",
+    "Categoria B",
+    "Número 1"
+   ],
+   "nome": "neutro",
+   "gabarito": {
+    "cena": "registro",
+    "titulos": {
+     "Categoria A+Número 1": "Total de Número 1 por Categoria A"
+    }
+   }
+  }
  ]
 }
