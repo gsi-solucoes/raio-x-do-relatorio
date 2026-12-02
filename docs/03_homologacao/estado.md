@@ -286,3 +286,8 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 
 ## F-134 Pendências da F-101 (02/12/2026)
 - Lista branca no arquivo de aprendizado: nome de coluna só vai se todas as palavras são do livro; senão só o tipo ⚖️ D-242 (resolve B-4 e B-5 da 2ª revisão). Teste em `tests/test_f101.py`.
+
+## F-102 V2 E8 — OCR em outros idiomas e fotos pela câmera (02/12/2026)
+- "Idioma do documento" (Português, Inglês, Espanhol, Português + Inglês), lembrado por cliente; arquivos `eng`/`spa` (`@tesseract.js-data` 1.0.0, 4.0.0_best_int) em `vendor/ocr/lang`, com SHA-256 em `vendor/ocr/SHA256.txt` ⚖️ D-106.
+- "Tirar fotos": câmera traseira, fila com miniaturas e X, "+ Adicionar foto", "Ler as fotos" (páginas de um documento, na ordem) e Fechar; sem câmera: "Não consegui abrir a câmera".
+- Testes: `tests/test_f102.py` 4/4 (CA-370 tabela em inglês ≥ 95%, idioma lembrado, CA-371 câmera falsa, CA-372 sem permissão). Feito pelo coordenador em Opus (conversa do Galindo).

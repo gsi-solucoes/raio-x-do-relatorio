@@ -927,6 +927,9 @@ async function lerPdf(buf) {   // texto com posição de cada página -> tabela 
 const OCR = { lim: 20, ms: 120000, carga: 30000, envio: 600000, pag: 60000, max: 3000, min: 1600 }, IMGS = ['jpg', 'jpeg', 'png'];
 let ocrW = null, ocrTxt = n => 'Lendo a imagem… ' + n + '%';
 const ocrUrl = p => new URL('vendor/ocr/' + p, location.href).href;
+// V2.8 (F-102, ⚖️ D-106): idioma do documento; os arquivos de idioma vêm no app (vendor/ocr/lang) e o escolhido fica lembrado por cliente
+const OCR_IDIOMAS = ['por', 'eng', 'spa', 'por+eng'];
+const ocrIdioma = () => { const v = store.get('raiox_ocrlang', 'por'); return OCR_IDIOMAS.indexOf(v) >= 0 ? v : 'por'; };
 function toastFim() { const t = $('#toast'); if (/^Lendo a /.test(t.textContent)) t.style.display = 'none'; }
 async function ocrPronto() {   // 1ª vez: injeta tesseract.min.js e cria o leitor; falhou = indisponível (ex.: offline antes do 1º uso)
   if (ocrW) return ocrW;
@@ -934,7 +937,7 @@ async function ocrPronto() {   // 1ª vez: injeta tesseract.min.js e cria o leit
     if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ocrUrl('tesseract.min.js'); sc.onload = ok; sc.onerror = () => no(new Error('script')); document.head.append(sc); });
     const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
     const quem = { w: null }, espera = new Promise((_, no) => setTimeout(() => { if (!quem.w) no(new Error('leitor')); }, OCR.carga));   // arquivo do leitor que não chega (404, queda de rede): desiste em 30 s
-    const w = await Promise.race([Tesseract.createWorker('por', 1, { workerPath: ocrUrl('worker.min.js'), corePath: ocrUrl('core/tesseract-core-' + (simd ? 'simd-' : '') + 'lstm.wasm.js'), langPath: ocrUrl('lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none', logger: m => { if (m.status === 'recognizing text') toast(ocrTxt(Math.round(m.progress * 100))); } }), espera]); quem.w = w;
+    const w = await Promise.race([Tesseract.createWorker(ocrIdioma(), 1, { workerPath: ocrUrl('worker.min.js'), corePath: ocrUrl('core/tesseract-core-' + (simd ? 'simd-' : '') + 'lstm.wasm.js'), langPath: ocrUrl('lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none', logger: m => { if (m.status === 'recognizing text') toast(ocrTxt(Math.round(m.progress * 100))); } }), espera]); quem.w = w;
     await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); ocrW = w;
   } catch (e) { ocrW = null; throw 'indisp'; }
   return ocrW;
@@ -1018,6 +1021,12 @@ async function imgCanvas(buf) {   // arquivo -> canvas melhorado (reduz antes de
   const cv = melhora(bm, bm.width, bm.height); if (bm.close) bm.close(); return cv;
 }
 async function lerItem(it, resta) {   // imagem ou PDF escaneado -> { t: {rows, baixas}|null, mini, n }
+  if (it.fotos) {   // V2.9 (F-102): fotos da câmera = páginas de um mesmo documento, na ordem
+    const pgs = [], np = Math.min(it.fotos.length, OCR.lim, resta); let mini = null;
+    for (let i = 0; i < np; i++) { ocrTxt = () => 'Lendo a foto ' + (i + 1) + ' de ' + np + '…'; toast(ocrTxt()); const c0 = it.fotos[i], cv = melhora(c0, c0.width, c0.height); if (!i) mini = miniatura(cv); pgs.push(await ocrLer(cv, OCR.pag)); }
+    ocrTxt = n => 'Lendo a imagem… ' + n + '%'; it.fotos.length = 0;   // as fotos não ficam guardadas
+    return { t: Core.tabelaOcr(pgs), mini, n: np };
+  }
   if (!it.pdf) { const cv = await imgCanvas(it.buf), ws = await ocrLer(cv); return { t: Core.tabelaOcr([ws]), mini: miniatura(cv), n: 1 }; }
   if (!pdfjs) { const m = await import('./vendor/pdf.min.mjs'); m.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; pdfjs = m; }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(it.buf), disableFontFace: true, useSystemFonts: false, enableXfa: false }).promise, np = Math.min(doc.numPages, OCR.lim, resta), pgs = []; let mini = '';
@@ -1308,18 +1317,18 @@ function trabalhoLimpo(o, campos) {
 let alvoLeitura = null;   // F-114 (B-31): cliente dono da leitura em andamento
 let cargaP = null, cargaFim = () => {};   // F-100: gravação da carga em curso; o backup espera ela terminar para levar registros e histórico juntos
 const descartou = () => toast('Você trocou de cliente durante a leitura. O arquivo foi descartado e nada foi gravado.');
-async function carregar(files) {
+async function carregar(files, fotos) {
   // F-113 (M-10): o arquivo é do cliente aberto AGORA; seletor e abas travam até acabar e, se mesmo assim o cliente mudar, nada é gravado
   const alvo = CLI, mudou = () => CLI !== alvo; if (lendo || restaurando) { toast('Espere terminar ' + (restaurando ? 'a restauração' : 'a leitura') + '.'); return; }   // F-114 (M-11)
   lendo = true; alvoLeitura = alvo; cliRender();
   cargaP = new Promise(ok => { cargaFim = ok; });
   let tocados = [];
-  try { tocados = await carregarLer(files, alvo, mudou) || []; } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
+  try { tocados = await carregarLer(files, alvo, mudou, fotos) || []; } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
   // F-117 (a): a janela "O que você quer acompanhar?" abre com a trava já solta (dá para carregar outro arquivo); a resposta só vale para o cliente que leu
   if (mudou()) return;
   for (const c of tocados) { if (mudou()) break; if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c, alvo); } }
 }
-async function carregarLer(files, alvo, mudou) {
+async function carregarLer(files, alvo, mudou, fotos) {
   const msgs = [], tocados = [], fila = [], reg = r => { msgs.push(r.c + ': ' + r.lidos + ' lidos, ' + r.novos + ' novos'); if (tocados.indexOf(r.c) < 0) tocados.push(r.c); };
   const tabs = []; envio.bytes = 0; histAvisos.length = 0; Prog.inicio(files);
   for (const f of files) {
@@ -1328,6 +1337,7 @@ async function carregarLer(files, alvo, mudou) {
     catch (e) { toast('Não consegui ler ' + f.name + '.'); }
     Prog.feito();
   }
+  if (fotos && fotos.length) fila.push({ nome: 'Fotos da câmera', fotos });   // F-102
   if (mudou()) return descartou();
   try { for (const r of await processarVarios(tabs)) reg(r); } catch (e) { toast('Não consegui ler os arquivos.'); }
   await Prog.fim();   // F-110: cada tabela tem o seu try dentro de processarVarios
@@ -1632,6 +1642,7 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
+  { const s0 = $('#ocrIdioma'); if (s0) s0.value = ocrIdioma(); }   // F-102: o idioma do OCR é lembrado por cliente
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
@@ -3684,6 +3695,24 @@ $('#cliMenu').onkeydown = e => { if (e.key === 'Escape') { cliMenu(false); $('#c
 document.addEventListener('click', e => { if (!$('#cliMenu').hidden && !e.target.closest('.cliSelW')) cliMenu(false); });
 cliRender();
 $('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
+// V2.9 (F-102): "Tirar fotos" — câmera traseira, fila com miniaturas e X, "+ Adicionar foto", "Ler as fotos" e Fechar
+async function tirarFotos() {
+  let st = null;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch (e) { toast('Não consegui abrir a câmera. Use "Carregar dados" para escolher a foto.'); return; }
+  const fotos = [], v = el('video', { autoplay: '', playsinline: '', muted: '', style: 'width:100%;max-height:45vh;background:#000' }), fila = el('div', { class: 'row', id: 'filaFotos' });
+  v.srcObject = st; v.muted = true;
+  const d = el('dialog', { class: 'dlg', 'aria-label': 'Tirar fotos' }), para = () => { st.getTracks().forEach(t => t.stop()); }, fecha = () => { para(); fotos.length = 0; d.close(); d.remove(); };
+  const ler = el('button', { type: 'button', class: 'prim', text: 'Ler as fotos', disabled: '' });
+  const mostra = () => { fila.textContent = ''; fotos.forEach((cv, i) => { const u = cv.toDataURL('image/jpeg', 0.5); fila.append(el('span', { class: 'foto' }, el('img', { src: u, alt: 'Foto ' + (i + 1), style: 'height:64px' }), el('button', { type: 'button', 'aria-label': 'Tirar a foto ' + (i + 1), text: 'X', onclick: () => { fotos.splice(i, 1); mostra(); } }))); }); ler.disabled = !fotos.length; };
+  const tira = () => { if (fotos.length >= OCR.lim) { toast('Limite de 20 fotos.'); return; } const w = v.videoWidth || 640, h = v.videoHeight || 480, cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(v, 0, 0, w, h); fotos.push(cv); mostra(); };
+  ler.onclick = () => { para(); const lista = fotos.slice(); fotos.length = 0; d.close(); d.remove(); carregar([], lista); };
+  d.append(el('div', { class: 'row' }, el('h3', { text: 'Tirar fotos' }), el('button', { type: 'button', 'aria-label': 'Fechar', text: 'X', onclick: fecha })), v, fila,
+    el('div', { class: 'row' }, el('button', { type: 'button', text: '+ Adicionar foto', onclick: tira }), ler));
+  d.oncancel = () => { para(); d.remove(); }; document.body.append(d); d.showModal();
+}
+$('#tirarFotos').onclick = tirarFotos;
+{ const s0 = $('#ocrIdioma'); s0.value = ocrIdioma(); s0.onchange = () => store.set('raiox_ocrlang', OCR_IDIOMAS.indexOf(s0.value) >= 0 ? s0.value : 'por'); }
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
 $('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
 $('#fPer').onchange = e => { F.per = e.target.value; render(); };

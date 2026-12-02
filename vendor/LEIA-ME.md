@@ -18,6 +18,8 @@ O tarball do npm `pdfjs-dist@5.7.284` tem SHA-256 `f14db72530dec74fe666910e24624
 | `tesseract.min.js`, `worker.min.js` | `tesseract.js` (`dist/`) | 7.0.0 | Apache-2.0 (`tesseract.LICENSE.md`) |
 | `core/tesseract-core-lstm.wasm.js`, `core/tesseract-core-simd-lstm.wasm.js` | `tesseract.js-core` | 6.1.2 | Apache-2.0 (`core/LICENSE`) |
 | `lang/por.traineddata.gz` | `@tesseract.js-data/por` (`4.0.0_best_int`) | 1.0.0 | MIT no pacote npm (dados do projeto tessdata, Apache-2.0) |
+| `lang/eng.traineddata.gz` | `@tesseract.js-data/eng` (`4.0.0_best_int`) | 1.0.0 | MIT no pacote npm (dados do projeto tessdata, Apache-2.0) — F-102 |
+| `lang/spa.traineddata.gz` | `@tesseract.js-data/spa` (`4.0.0_best_int`) | 1.0.0 | MIT no pacote npm (dados do projeto tessdata, Apache-2.0) — F-102 |
 
 SHA-256 dos tarballs do npm (conferidos em 26/11/2026): ver `vendor/ocr/SHA256.txt`.
 

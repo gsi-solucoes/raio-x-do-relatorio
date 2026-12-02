@@ -6,3 +6,7 @@ e9d54a379afab14fbd18530fc6a6e6cc8f7c0be2799c74be854eda920aabddac  tesseract.js-d
 775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687  core/tesseract-core-lstm.wasm.js
 9d7c43fb206dc9f48475228b46bf35f888fa9e6259da2e67d5a75c77049f2dc7  core/tesseract-core-simd-lstm.wasm.js
 dacebc1386ddaaf8389f81094236cca0d690897cde693d48cbdaa881c86e2b4c  lang/por.traineddata.gz
+c9bddf2e2f0a214ac7918f3f4a3caf45e09ce8674fe26662ae7787ac8927f7bb  tesseract.js-data-eng-1.0.0.tgz
+b6814aa0f4f672c6772b9a5323b85c19887d030ffcf571e5c41a8b066fbb9d16  tesseract.js-data-spa-1.0.0.tgz
+45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91  lang/eng.traineddata.gz
+40be52f97b5d4eb7460073dc1f94cd546b27150333c0bf854ed7e7132db6bceb  lang/spa.traineddata.gz

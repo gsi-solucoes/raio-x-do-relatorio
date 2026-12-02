@@ -131,7 +131,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
   <h1><span id="logoTopo"></span>Raio X do Relatório <span id="clienteTopo" class="cli"></span></h1>
   <p>Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
   <div class="cmd">
-    <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label>
+    <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label><button type="button" id="tirarFotos">Tirar fotos</button><label class="f" id="lOcrIdioma">Idioma do documento<select id="ocrIdioma"><option value="por">Português</option><option value="eng">Inglês</option><option value="spa">Espanhol</option><option value="por+eng">Português + Inglês</option></select></label>
     <button type="button" id="apagarRecarregar">Apagar tudo e carregar de novo</button>
     <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
   </div>

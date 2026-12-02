@@ -305,6 +305,19 @@ Configurações ⚖️ D-237. Renomear uma coluna no relatório principal não r
 
 **Regras e limites:** a primeira vez precisa de internet **uma vez** para o aparelho guardar o leitor (cerca de 9 MB, uma só vez); depois funciona sem internet. Sem tabela na imagem: "Não encontrei uma tabela neste arquivo". Até 20 imagens por vez e 120 segundos por imagem ⚖️ D-62. Só português ⚖️ D-63. Modelo de idioma leve ⚖️ D-61: erra um pouco mais, por isso a conferência é obrigatória.
 
+**Idioma do documento (V2.8, F-102):** ao lado de **Carregar dados** fica **Idioma do documento**: Português (padrão), Inglês, Espanhol ou Português + Inglês. O idioma escolhido vale para imagens e PDFs escaneados e fica lembrado por cliente. Os arquivos de cada idioma vêm no próprio programa: nada é baixado de outro lugar ⚖️ D-106.
+
+**Tirar fotos (V2.9, F-102):**
+
+| Você faz | O programa faz |
+|---|---|
+| Toca em **Tirar fotos** | Abre a câmera (a traseira, no celular) |
+| Toca em **+ Adicionar foto** quantas vezes precisar | Põe cada foto na fila, com miniatura e **X** para tirar uma delas |
+| Toca em **Ler as fotos** | Lê todas, na ordem, como páginas de um mesmo documento, e abre a **Conferir leitura** como numa imagem |
+| Toca em **X** (Fechar) | Fecha a câmera sem ler nada |
+
+**Regras e limites:** até 20 fotos; as fotos não ficam guardadas (depois de lidas, saem da memória); sem câmera ou sem permissão aparece "Não consegui abrir a câmera" e **Carregar dados** continua funcionando.
+
 ### P-m. Ver, apagar e levar o que o Raio X aprendeu (V2, E2 — F-96)
 **Para que serve:** o programa lembra do seu uso (o que você confirmou ou corrigiu sobre as colunas) para perguntar menos da próxima vez. Aqui você vê o que ele guardou, apaga e leva no backup. Nada sai do aparelho (**Fica só neste navegador.**).
 
