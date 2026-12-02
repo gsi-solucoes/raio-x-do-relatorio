@@ -9,6 +9,7 @@ from test_etapa2 import (dlg, abrir_janela_r51, marcar, confirmar, fechar_seu_pa
 from test_etapa3 import pedir, responder
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 CAB_V = list(VENDAS[0].keys())
 FORMATO_CONTAGEM = "#,##0"
@@ -242,7 +243,7 @@ def test_CA41_painel_igual_a_tela(page, tmp_path):
     assert [c.value for c in b["linhas"][0] if not vazio(c.value)] == ["Registros"]
     confere_contagem(cartao(b)["Registros"], n)
     # Valor (soma, media, mediana)
-    vals = [valor(r) for r in VENDAS]
+    vals = [valor(r) for r in VENDAS_OK]
     b = bloco_de(p, "Valor (soma, média e mediana)")
     c = cartao(b)
     assert list(c) == ["Soma", "Média", "Mediana"], list(c)
@@ -254,7 +255,7 @@ def test_CA41_painel_igual_a_tela(page, tmp_path):
     confere_tabela_contagem(tab, conta_por(VENDAS, "Cliente"))
     # Valor por Regiao (soma)
     tab = tabela(bloco_de(p, "Valor por Região"))
-    confere_tabela_soma(tab, soma_por(VENDAS, "Região"))
+    confere_tabela_soma(tab, soma_por(VENDAS_OK, "Região"))
     # % por Situacao: Valor = percentual (texto), Barra usa a contagem
     tab = tabela(bloco_de(p, "% por Situação"))
     cont = conta_por(VENDAS, "Situação")
@@ -492,7 +493,7 @@ def test_CA48_meus_indicadores_entre_blocos_e_registros(page, tmp_path):
     p = parse_painel(ws)
     b = [b for b in p["blocos"] if b["meus"]]
     assert len(b) == 1 and b[0]["titulo"] == titulo
-    confere_tabela_soma(tabela(b[0]), soma_por(VENDAS, "Cliente"))
+    confere_tabela_soma(tabela(b[0]), soma_por(VENDAS_OK, "Cliente"))
 
 
 def tabela_da_tela(page):

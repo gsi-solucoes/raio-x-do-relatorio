@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cPyyNJ408x04hK7q3+VKXUdXufaRPHI3dQJcrq8HjKw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VDos/q4Vsu3IjEGgtE8WLow2oz9J7kFJs9HA56FXSuc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -205,6 +205,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
     <div class="grid2">
       <label class="f">Meta dos indicadores em % (padrão 90; deixe vazio para não ter meta)<input type="number" id="cfgMeta" min="0" max="100"></label>
       <label class="f">Prazo para “dentro do prazo”, em horas (padrão 24)<input type="number" id="cfgPrazo" min="1"></label>
+      <label class="f">Outros valores de situação que contam como cancelados, separados por ponto e vírgula (já valem: cancelado, desfeito, estornado, anulado, devolvido)<input type="text" id="cfgCanc" maxlength="200"></label>
     </div>
   </div>
   <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Apelidos para pedir números escrevendo, cálculos seus e palavras iguais.</p></div>
@@ -2787,12 +2788,28 @@ var Core = (function () {
     };
   })();
 
-  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
+  // V2.19 E19a (⚖️ D-214): valor do ciclo "cancelado/desfeito" pelo vocabulário; `marcados` = outros valores que a pessoa marcou
+  function sa(x) { return t(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function cancelado(v, marcados) {
+    var n = sa(v); if (!n) return false;
+    if (/(cancel|desfeit|estorn|anulad|devolv)/.test(n)) return true;
+    return !!marcados && marcados.some(function (m) { return sa(m) === n; });
+  }
+  // V2.19 E19a (⚖️ D-215): jeito de somar de uma coluna numérica: 'soma' | 'media' (saldo, estoque) | 'nunca' (preço, %, nota)
+  function jeitoSomar(rotulo, valores) {
+    var r = sa(rotulo);
+    if (/(preco|unit|%|taxa|media|nota|temperatura|desconto|percent|indice)/.test(r)) return 'nunca';
+    if (/(saldo|estoque)/.test(r)) return 'media';
+    var tem = (valores || []).filter(function (x) { return /%/.test(t(x)); }), v = tem.map(function (x) { return numero(t(x).replace('%', '')); }).filter(function (x) { return x !== null; });
+    if (v.length >= 3 && v.length === tem.length && v.every(function (x) { return x >= 0 && x <= 100; })) return 'nunca';
+    return 'soma';
+  }
+  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, jeitoSomar: jeitoSomar, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };
 })();
-const VERSAO = "b4575eb466";
+const VERSAO = "cba127c3f8";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -2824,7 +2841,7 @@ function acompLimpa(o) {
   return r;
 }
 const primitivo = x => x == null ? null : x instanceof Date ? (isNaN(x) ? null : x) : typeof x === 'number' ? (isFinite(x) ? x : null) : typeof x === 'string' ? x : paraTexto(x);
-const cfgLimpa = (o, base) => { const c = Object.assign({}, base); if (!o || typeof o !== 'object') return c; ['cliente', 'area', 'sinonimos'].forEach(k => { if (typeof o[k] === 'string') c[k] = o[k].slice(0, 5000); }); ['meta', 'prazoH'].forEach(k => { if (typeof o[k] === 'number' && isFinite(o[k])) c[k] = o[k]; }); if (o.meta === null) c.meta = null; if (typeof o.logo === 'string' && (o.logo === '' || /^data:image\/png;base64,[A-Za-z0-9+\/=]*$/.test(o.logo))) c.logo = o.logo; return c; };
+const cfgLimpa = (o, base) => { const c = Object.assign({}, base); if (!o || typeof o !== 'object') return c; ['cliente', 'area', 'sinonimos', 'cancelados'].forEach(k => { if (typeof o[k] === 'string') c[k] = o[k].slice(0, 5000); }); ['meta', 'prazoH'].forEach(k => { if (typeof o[k] === 'number' && isFinite(o[k])) c[k] = o[k]; }); if (o.meta === null) c.meta = null; if (typeof o.logo === 'string' && (o.logo === '' || /^data:image\/png;base64,[A-Za-z0-9+\/=]*$/.test(o.logo))) c.logo = o.logo; return c; };
 const camposOk = l => Array.isArray(l) && l.every(x => x && typeof x === 'object' && typeof x.n === 'string' && x.n.trim() && TIPOS_OK.has(x.t));
 // valida o backup inteiro e devolve cópias limpas; null se inválido (nada é alterado antes disso)
 function validarBackup(b) {
@@ -2865,7 +2882,7 @@ const NOME_RUIM = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u
 const CLI_PADRAO = 'Meu cliente', CLI_MAX = 50, CLI_NOME = 60;
 const CLI_CORES = ['#1f6feb', '#1a7f37', '#9a6700', '#cf222e', '#8250df', '#bc4c00', '#0f7b85', '#bf3989'];   // ⚖️ D-103: paleta de 8, a próxima livre
 const CLI_LS = ['gos_cfg', 'raiox_fmt', 'raiox_conj', 'raiox_acomp', 'raiox_meus', 'raiox_sin', 'raiox_contas', 'raiox_layout', 'raiox_relatorio'];
-const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '' };
+const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '', cancelados: '' };
 const cliLegado = c => c.id === 'c1';
 function cliK(k, c) { return !c || cliLegado(c) || CLI_LS.indexOf(k) < 0 ? k : k + '@' + c.id; }
 const cliNome = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
@@ -4588,7 +4605,14 @@ const fmtM = k => k.slice(5) + '/' + k.slice(0, 4);
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const NAO_ABERTO = ['conclu', 'finaliz', 'encerr', 'fechad', 'entreg', 'cancel', 'resolvid', 'pag'];
 const emAberto = (r, sit) => { const s = Core.norm(r.v[sit] || '').toLowerCase(); return !NAO_ABERTO.some(p => s.startsWith(p)); };
-const numeros = (L, f) => L.map(r => Core.numero(r.v[f])).filter(n => n != null);
+// V2.19 E19a (⚖️ D-214, D-215): cancelados ficam fora das somas e médias; preço, % e nota nunca somam
+const cancMarc = () => String(cfg.cancelados || '').split(/[;\n]/).map(x => x.trim()).filter(Boolean);
+const sitDe = L => { const c = L.length && L[0].conjunto, s = c && camposDe(c, 'situacao')[0]; return s ? s.n : null; };
+const jeitoDe = (L, f) => Core.jeitoSomar(f, L.slice(0, 200).map(r => r.v[f]));
+const semCanc = (L, f) => { const sit = sitDe(L); if (!sit || jeitoDe(L, f) === 'nunca') return L; const m = cancMarc(), R = L.filter(r => !Core.cancelado(r.v[sit], m)); return R.length ? R : L; };   // ⚖️ só cancelados na lista (filtro da pessoa): conta todos
+function canceladosDe(L, f) { const sit = sitDe(L); if (!sit) return { n: 0, soma: 0 }; const m = cancMarc(), cl = L.filter(r => Core.cancelado(r.v[sit], m)); return { n: cl.length, soma: cl.reduce((a, r) => a + (Core.numero(r.v[f]) || 0), 0) }; }
+const rotCanc = (L, f) => { const c = canceladosDe(L, f); return c.n ? 'Cancelados: ' + fmtI(c.n) + ', ' + (/(valor|total|receita|custo|venda|pago|r\$)/i.test(Core.norm(f) + ' ' + f) ? 'R$ ' : '') + fmtN(c.soma) + ' (fora das contas acima)' : null; };
+const numeros = (L, f) => semCanc(L, f).map(r => Core.numero(r.v[f])).filter(n => n != null);
 const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'pt'));
 // top 10 + "Outros" (itens: [nome, lista])
 function top10(gr, valor) {
@@ -4645,13 +4669,17 @@ function catalogo(c, soIds) {
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])); return g.length ? k.n + ': ' + g[0][0] + ' lidera com ' + fmtI(g[0][1].length) : null; },
     graf: L => ({ itens: top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), abrir: (n, l) => abrir(k.n + ': ' + n, l) }),
     desenha: L => cartao({ regs: L, nome: 'Por ' + k.n }, barras(top10(ordenaGrupos(agrupa(L, r => r.v[k.n]))), (n, l) => abrir(k.n + ': ' + n, l))) }));
-  ns.forEach(k => out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: k.n + ' (soma, média e mediana)', oque: 'a soma, a média e a mediana de ' + k.n, conta: 'soma, média e mediana do campo ' + k.n, campos: k.n,
-    ex: L => { const v = numeros(L, k.n); return v.length ? 'Soma: ' + fmtN(v.reduce((a, b) => a + b, 0)) + ' · Média: ' + fmtN(v.reduce((a, b) => a + b, 0) / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)) : null; },
-    desenha: L => { const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = v.reduce((a, b) => a + b, 0), ab = () => abrir(k.n, com);
-      return cartao({ regs: L, nome: k.n + ' (soma, média e mediana)' }, kpiBtn('Soma: ', v.length ? fmtN(soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)); } }));
-  ns.forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
+  ns.forEach(k => { const nunca = Core.jeitoSomar(k.n, todos.slice(0, 200).map(r => r.v[k.n])) === 'nunca', nm = k.n + (nunca ? ' (média, mínimo e máximo)' : ' (soma, média e mediana)');
+    const dv = v => ({ soma: v.reduce((a, b) => a + b, 0), min: v.reduce((a, b) => Math.min(a, b), Infinity), max: v.reduce((a, b) => Math.max(a, b), -Infinity) });
+    out.push({ id: 'num' + SEP + k.n, grupo: 'num', nome: nm, oque: nunca ? 'a média, o menor e o maior valor de ' + k.n + ' (não se soma)' : 'a soma, a média e a mediana de ' + k.n, conta: nunca ? 'média, mínimo e máximo do campo ' + k.n + ' (este número não se soma)' : 'soma, média e mediana do campo ' + k.n + ' (registros cancelados ficam de fora)', campos: k.n,
+    ex: L => { const v = numeros(L, k.n); if (!v.length) return null; const d = dv(v); return nunca ? 'Média: ' + fmtN(d.soma / v.length) + ' · Mínimo: ' + fmtN(d.min) + ' · Máximo: ' + fmtN(d.max) : 'Soma: ' + fmtN(d.soma) + ' · Média: ' + fmtN(d.soma / v.length) + ' · Mediana: ' + fmtN(Core.mediana(v)); },
+    desenha: L => { const v = numeros(L, k.n), com = semCanc(L, k.n).filter(r => Core.numero(r.v[k.n]) != null), d = dv(v), ab = () => abrir(k.n, com), cc = nunca ? null : rotCanc(L, k.n);
+      const kp = nunca ? [kpiBtn('Média: ', v.length ? fmtN(d.soma / v.length) : '—', '', ab), kpiBtn('Mínimo: ', v.length ? fmtN(d.min) : '—', '', ab), kpiBtn('Máximo: ', v.length ? fmtN(d.max) : '—', '', ab)]
+        : [kpiBtn('Soma: ', v.length ? fmtN(d.soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(d.soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)];
+      return cartao({ regs: L, nome: nm }, ...kp, ...(cc ? [el('p', { class: 'muted', text: cc })] : [])); } }); });
+  ns.filter(k => Core.jeitoSomar(k.n, todos.slice(0, 200).map(r => r.v[k.n])) !== 'nunca').forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
     ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
-    graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
+    graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; y.nv = numeros(x[2], k.n).length; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
     desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
       return cartao({ regs: L, nome: k.n + ' por ' + g.n }, barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
   ds.forEach(k => out.push({ id: 'mes' + SEP + k.n, grupo: 'graf', nome: 'Evolução por mês (' + k.n + ')', oque: 'quantos registros há em cada mês', conta: 'registros por mês do campo ' + k.n, campos: k.n, dataCampo: k.n,
@@ -4949,7 +4977,7 @@ function velocSvg(gg, tit) {
 }
 // bolhas: eixo X = registros, eixo Y = média, área proporcional à soma; itens [nome, soma, lista]
 function bolhasSvg(it, abrir, tit) {
-  const gs = it.map((x, ix) => ({ x, ix, s: x[1], n: x[2].length, m: x[2].length ? x[1] / x[2].length : 0 }));
+  const gs = it.map((x, ix) => ({ x, ix, s: x[1], n: x[2].length, m: (x.nv != null ? x.nv : x[2].length) ? x[1] / (x.nv != null ? x.nv : x[2].length) : 0 }));   // média só dos que entram na soma (cancelados fora)
   const W = 320, H = 210, P = 30, Rm = 22, nMin = minPor(gs, q => q.n, Infinity), nMax = maxPor(gs, q => q.n, -Infinity), mMin = minPor(gs, q => q.m, Infinity), mMax = maxPor(gs, q => q.m, -Infinity), sMax = maxPor(gs, q => q.s, 0) || 1;
   const X = v => n4(nMax === nMin ? W / 2 : P + Rm + (v - nMin) / (nMax - nMin) * (W - 2 * P - 2 * Rm)), Y = v => n4(mMax === mMin ? H / 2 : H - P - Rm - fin((fin(v) - mMin) / (mMax - mMin)) * (H - 2 * P - 2 * Rm));
   const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Bolhas: ' + tit, class: 'bolhas' });
@@ -5710,7 +5738,7 @@ function relDefs(c, L) {
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
   const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && agora - m > cfg.prazoH * 3600000; }).map(x => x.r);
-  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns[0];
+  const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(L, k.n) !== 'nunca');
   const achados = relAchados(c, L);
   let _base; const base = () => _base === undefined ? (_base = relBase(c)) : _base;
   const concDe = g => {
@@ -5764,9 +5792,14 @@ function relDefs(c, L) {
     if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)'] }));
     if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt] })); } }
     nOk.forEach(k => {
-      const v = numeros(L, k.n), com = L.filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
+      const v = numeros(L, k.n), com = semCanc(L, k.n).filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
+      if (jeitoDe(L, k.n) === 'nunca') { const mm = fx => { const w = numeros(fx, k.n); return w.length ? w.reduce((a, x) => a + x, 0) / w.length : null; };
+        cards.push(kpi('Média de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0) / v.length), { lista: com, titulo: k.n, sub: [comp(mm)] }));
+        cards.push(kpi('Mínimo de ' + k.n, fmtN(v.reduce((a, x) => Math.min(a, x), Infinity)), { lista: com, titulo: k.n }));
+        cards.push(kpi('Máximo de ' + k.n, fmtN(v.reduce((a, x) => Math.max(a, x), -Infinity)), { lista: com, titulo: k.n })); return; }
       cards.push(kpi('Soma de ' + k.n, fmtN(v.reduce((a, x) => a + x, 0)), { lista: com, titulo: k.n, sub: [comp(soma)] }));
       cards.push(kpi('Mediana de ' + k.n, fmtN(Core.mediana(v)), { lista: com, titulo: k.n, sub: [comp(med)] }));
+      const cn = canceladosDe(L, k.n); if (cn.n) cards.push(kpi('Cancelados', fmtI(cn.n), { lista: L.filter(r => Core.cancelado(r.v[sit], cancMarc())), titulo: 'Cancelados', sub: [rotCanc(L, k.n)] }));
     });
     return el('div', { class: 'relNums' }, cards);
   } });
@@ -5979,7 +6012,7 @@ function renderUnid() {
 }
 function iniciaConfig() {
   const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) || 24)) : i.value; salvaCfg(); topo(); render(); }; };
-  lig('#cfgCliente', 'cliente'); lig('#cfgArea', 'area'); lig('#cfgMeta', 'meta', true); lig('#cfgPrazo', 'prazoH', true); lig('#cfgSin', 'sinonimos');
+  lig('#cfgCliente', 'cliente'); lig('#cfgArea', 'area'); lig('#cfgMeta', 'meta', true); lig('#cfgPrazo', 'prazoH', true); lig('#cfgSin', 'sinonimos'); lig('#cfgCanc', 'cancelados');
   $('#cfgLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > LIM.logo) { toast('Logo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.logo) + ').'); e.target.value = ''; return; } const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cfg.logo = cv.toDataURL('image/png'); salvaCfg(); topo(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast('Não consegui ler essa imagem.'); img.src = URL.createObjectURL(f); e.target.value = ''; };
   $('#cfgLogoX').onclick = () => { cfg.logo = ''; salvaCfg(); topo(); };
   document.querySelectorAll('.passosBas').forEach(p => { const d = el('details', null, el('summary', { text: 'Como instalar a versão Excel (4 passos)' }), el('ol', { class: 'passos' }, PASSOS.map(x => el('li', { text: x })))); p.append(d); });
@@ -6037,7 +6070,7 @@ async function aplicarBackup(b, r, quieto) {
     await IDB.put(mud); try { await histDoBackup(b.historico, r === 'subst'); } catch (e) { toast('Não consegui gravar o histórico do backup (sem espaço no aparelho?).'); }   // F-100
     salvaConjs(); store.set('raiox_fmt', fmts); F.conjunto = Object.keys(conjs)[0] || ''; iniciaCfgCampos(); topo(); render(); renderConfig(); const msg = (falhaMem ? ' Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).' : '') + (cheioR ? ' Limite de ' + REL_MAX + ' relatórios: alguns do backup ficaram de fora.' : ''); if (!quieto) toast('Backup restaurado.' + msg); return msg;
 }
-function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; }
+function iniciaCfgCampos() { $('#cfgCliente').value = cfg.cliente; $('#cfgArea').value = cfg.area; $('#cfgMeta').value = cfg.meta == null ? '' : cfg.meta; $('#cfgPrazo').value = cfg.prazoH; $('#cfgSin').value = cfg.sinonimos; $('#cfgCanc').value = cfg.cancelados || ''; }
 
 /* ---------- V2 E5 (F-99): seletor "Cliente ▾", abas de cliente, novo, renomear, apagar, trocar e backups ---------- */
 const backupAtual = () => ({ app: 'raiox', formato: 1, criado: new Date().toISOString(), cfg, fmts, conjs, acomp, sin: sinMap(), meus, contas, layout: layouts, relatorio: relG, memoria: Core.memoria.uso(), registros: regs, historico: histBackup() });

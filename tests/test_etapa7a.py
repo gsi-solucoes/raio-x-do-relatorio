@@ -24,6 +24,7 @@ from test_etapa1 import (le_csv, enviar, mapear_se_preciso, fechar_acompanhar, c
 from test_etapa2 import exemplo, lideres, num, valor
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 N = len(VENDAS)
 COD = re.compile(r"[VC]\d{5}")
@@ -122,7 +123,7 @@ def confere_exemplos(page):
     t = exemplo(page, "Valor (soma, média e mediana)")
     m = re.search(r"Soma:\s*([\d.]+,\d{2})", t)
     assert m, t
-    assert abs(num(m.group(1)) - sum(valor(r) for r in VENDAS)) <= 0.011
+    assert abs(num(m.group(1)) - sum(valor(r) for r in VENDAS_OK)) <= 0.011
 
 
 def mapear_tudo(page, maximo=6):

@@ -8,6 +8,7 @@ from test_etapa1 import le_csv, enviar, mapear_se_preciso, gerar_excel, abrir_xl
 from test_etapa2 import dlg, abrir_janela_r51, JANELA, marcar, confirmar, texto_seu_painel, fechar_seu_painel
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CONJUNTO = "vendas"
 PEDIDOS = json.loads((pathlib.Path(__file__).parent / "pedidos.json").read_text(encoding="utf-8"))
 
@@ -271,16 +272,16 @@ def test_sinonimos_entram_no_backup_chave_sin(page, tmp_path):
 
 # ---------- valor da previa contra Python ----------
 CASOS_PREVIA = [
-    ("soma do valor", lambda: sum(valor(r) for r in VENDAS)),
-    ("média do valor", lambda: statistics.mean(valor(r) for r in VENDAS)),
-    ("mediana do valor", lambda: statistics.median(valor(r) for r in VENDAS)),
-    ("valor máximo", lambda: max(valor(r) for r in VENDAS)),
-    ("valor mínimo", lambda: min(valor(r) for r in VENDAS)),
+    ("soma do valor", lambda: sum(valor(r) for r in VENDAS_OK)),
+    ("média do valor", lambda: statistics.mean(valor(r) for r in VENDAS_OK)),
+    ("mediana do valor", lambda: statistics.median(valor(r) for r in VENDAS_OK)),
+    ("valor máximo", lambda: max(valor(r) for r in VENDAS_OK)),
+    ("valor mínimo", lambda: min(valor(r) for r in VENDAS_OK)),
     ("quantidade de registros", lambda: len(VENDAS)),
     ("soma do valor só entregues", lambda: sum(valor(r) for r in filtra(situacao="Entregue"))),
     ("quantidade de registros da região Sul", lambda: len(filtra(regiao="Sul"))),
     ("quantidade de registros em outubro", lambda: len(filtra(mes=10))),
-    ("média do valor em setembro", lambda: statistics.mean(valor(r) for r in filtra(mes=9))),
+    ("média do valor em setembro", lambda: statistics.mean(valor(r) for r in filtra(mes=9) if r["Situação"] != "Cancelado")),
     ("quantos registros de 01/09 a 15/09",
      lambda: len(filtra(de=datetime.date(2026, 9, 1), ate=datetime.date(2026, 9, 15)))),
     ("soma do valor da região Norte, só cancelados",

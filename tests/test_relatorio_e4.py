@@ -32,6 +32,7 @@ Leitura literal usada aqui (onde a especificação deixa dúvida):
      até a primeira página (depois da 1ª) que traz a linha `Resumo` sozinha (título A2 da planilha Resumo).
  L10 Cores de aba (9c.8): Capa 0F2A4A; Resumo, Análises e Painel 1F6FEB; registros 5B6683.
 """
+import statistics
 import re, os, io, shutil, zipfile, subprocess, datetime, collections
 import pytest
 from openpyxl import load_workbook
@@ -43,6 +44,7 @@ from test_etapa2 import abrir_janela_r51, marcar, confirmar, fechar_seu_painel
 from test_etapa1 import enviar, mapear_se_preciso
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 AREA_CLI = "Área Teste · Cliente Teste 01"
 A1_REL = "vendas · Área Teste · Cliente Teste 01"
@@ -441,12 +443,12 @@ def test_CA263_resumo_cartoes_numeros_principais(arq):
     rotulos = [r.value for r, _ in cs]
     for esperado in ["Total de registros", "Soma de Valor", "Mediana de Valor"]:
         assert esperado in rotulos, (esperado, rotulos)
-    v = [val(r["Valor"]) for r in VENDAS]
+    v = [val(r["Valor"]) for r in VENDAS_OK]
     por_rotulo = {r.value: c.value for r, c in cs}
     assert por_rotulo["Total de registros"] == 500
     assert abs(por_rotulo["Soma de Valor"] - sum(v)) <= 0.01, por_rotulo["Soma de Valor"]
     ordenado = sorted(v)
-    med = (ordenado[249] + ordenado[250]) / 2
+    med = statistics.median(ordenado)
     assert abs(por_rotulo["Mediana de Valor"] - med) <= 0.01, por_rotulo["Mediana de Valor"]
     idx = []
     for rot, c in sorted(cs, key=lambda p: (p[1].row, p[1].column)):

@@ -2504,7 +2504,23 @@ var Core = (function () {
     };
   })();
 
-  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, palpites: palpites,
+  // V2.19 E19a (⚖️ D-214): valor do ciclo "cancelado/desfeito" pelo vocabulário; `marcados` = outros valores que a pessoa marcou
+  function sa(x) { return t(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function cancelado(v, marcados) {
+    var n = sa(v); if (!n) return false;
+    if (/(cancel|desfeit|estorn|anulad|devolv)/.test(n)) return true;
+    return !!marcados && marcados.some(function (m) { return sa(m) === n; });
+  }
+  // V2.19 E19a (⚖️ D-215): jeito de somar de uma coluna numérica: 'soma' | 'media' (saldo, estoque) | 'nunca' (preço, %, nota)
+  function jeitoSomar(rotulo, valores) {
+    var r = sa(rotulo);
+    if (/(preco|unit|%|taxa|media|nota|temperatura|desconto|percent|indice)/.test(r)) return 'nunca';
+    if (/(saldo|estoque)/.test(r)) return 'media';
+    var tem = (valores || []).filter(function (x) { return /%/.test(t(x)); }), v = tem.map(function (x) { return numero(t(x).replace('%', '')); }).filter(function (x) { return x !== null; });
+    if (v.length >= 3 && v.length === tem.length && v.every(function (x) { return x >= 0 && x <= 100; })) return 'nunca';
+    return 'soma';
+  }
+  return { entender: entender, decode: decode, parseCSV: parseCSV, csvLeitor: csvLeitor, acharCabecalho: acharCabecalho, norm: norm, assinatura: assinatura, iso: iso, dataISO: dataISO, numero: numero, cancelado: cancelado, jeitoSomar: jeitoSomar, palpites: palpites,
     juntar: juntar, FAIXAS: FAIXAS, faixa: faixa, hm: hm, mediana: mediana, pctDentro: pctDentro, msISO: msISO, meta: meta, lev: lev, semelhanca: semelhanca, parecido: parecido,
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro };

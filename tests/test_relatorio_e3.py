@@ -21,6 +21,7 @@ from test_etapa6 import (edicao, sel, escolhido, opcoes, texto_cartao, heading, 
                          titulos_planilha)
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 REGIOES = sorted({r["Região"] for r in VENDAS})
 CLIENTES = sorted({r["Cliente"] for r in VENDAS})
@@ -237,18 +238,19 @@ def test_CA255_area_por_mes(pg):
 
 # ---------------- CA-256 ----------------
 def test_CA256_bolhas_valor_por_cliente(pg):
-    s, n = somas(VENDAS, "Cliente")
+    s, nok = somas(VENDAS_OK, "Cliente")
+    n = collections.Counter(r["Cliente"] for r in VENDAS)      # registros = todos; média e total só dos não cancelados
     painel(pg, [TOTAL, VCLI])
     forma(pg, VCLI, "Bolhas")
     g = grafico(pg, "Bolhas", VCLI)
-    esperado = sorted(f"{c}: {n[c]} registros, média {br(s[c] / n[c])}, total {br(s[c])}" for c in CLIENTES)
+    esperado = sorted(f"{c}: {n[c]} registros, média {br(s[c] / nok[c])}, total {br(s[c])}" for c in CLIENTES)
     assert sorted(pedacos(g)) == esperado
     raios = g.evaluate("""s => Object.fromEntries([...s.querySelectorAll('[aria-label]')].map(e => [e.getAttribute('aria-label').split(':')[0], +e.getAttribute('r')]))""")
     assert sorted(raios, key=lambda c: -raios[c]) == sorted(CLIENTES, key=lambda c: -s[c])
     k = [raios[c] ** 2 / s[c] for c in CLIENTES]
     assert max(k) / min(k) < 1.02, k                     # área proporcional à soma
     c0 = CLIENTES[0]
-    abre_pedaco(g, f"{c0}: {n[c0]} registros, média {br(s[c0] / n[c0])}, total {br(s[c0])}")
+    abre_pedaco(g, f"{c0}: {n[c0]} registros, média {br(s[c0] / nok[c0])}, total {br(s[c0])}")
     janela_n(pg, n[c0])
     filtro_categoria(pg, "Cliente", c0)
     assert "Bolhas precisam de pelo menos 2 grupos: mostrando barras" in texto_cartao(pg, VCLI)
@@ -287,7 +289,8 @@ def test_CA257_forma_volta_depois_de_recarregar_e_de_backup(pg, tmp_path):
 
 # ---------------- CA-258 ----------------
 def test_CA258_relatorio_regiao_quem_concentra_rosca(pg):
-    s, n = somas(VENDAS, "Região")
+    s, _ = somas(VENDAS_OK, "Região")
+    n = CONT_REG                                            # a janela do pedaço lista todos os registros da região
     abrir_relatorio(pg)
     editar(pg)
     f = controles(pg, "Região: quem concentra").get_by_label("Forma", exact=True)

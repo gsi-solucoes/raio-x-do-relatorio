@@ -357,6 +357,19 @@ trabalho por colaborador ficam para a próxima tarefa (CA-409, CA-410).
 
 **Regras e limites:** até **200 mil linhas por cliente**; passou disso, saem as mais antigas, com aviso na hora e na linha de status da carga ⚖️ D-104, D-169. Valores sempre como texto (na tela e no Excel). O histórico nunca vai para a memória do que o Raio X aprendeu nem para fora do aparelho. A versão Excel (macro) ainda não tem histórico.
 
+### P-p. Cancelados fora das contas e números que não se somam (V2.19, E19a — F-128)
+Para que serve: o total de vendas não pode contar pedido cancelado, nem somar preço unitário ou porcentagem.
+
+| Você faz | O programa faz |
+|---|---|
+| Carrega um relatório com coluna de situação (ex.: Entregue, Cancelado) e abre **Valor (soma, média e mediana)** | A soma, a média e a mediana **não contam** os registros cancelados (valores que dizem cancelado, desfeito, estornado, anulado ou devolvido). Embaixo aparece **"Cancelados: N, R$ X (fora das contas acima)"**. ⚖️ D-214 |
+| Em **Config**, escreve outro valor em "Outros valores de situação que contam como cancelados" (separados por ponto e vírgula) | As contas passam a deixar esse valor de fora também, na hora |
+| Carrega uma coluna de **preço unitário**, **% desconto**, nota ou taxa | O quadro mostra **Média, Mínimo e Máximo**, nunca "Soma de". Não aparece "valor por região" desse número. ⚖️ D-215 |
+| Olha **saldo** ou **estoque** | Fica como número normal por enquanto (a regra "média ou último" vem nas próximas etapas). ⚖️ D-215 provisória |
+| Abre o Relatório | "Números principais" traz o card **Cancelados** e usa o mesmo jeito de somar |
+
+Regras e limites: se a lista que você está olhando tem **só** cancelados (filtro seu), o programa conta todos, para não mostrar zero. A contagem de registros continua com todos (cancelados incluídos); só dinheiro e quantidade deixam os cancelados de fora. A macro Excel ainda não faz isso (fica para a V3).
+
 ## Anotações da leitura com o Galindo (26/11/2026)
 **Meta (P-b), corrigida na F-71 (26/11):** campo da meta **vazio = sem meta** (o bloco mostra só o percentual dentro do prazo); **0** vale 0%; quem não mexe continua com 90%.
 

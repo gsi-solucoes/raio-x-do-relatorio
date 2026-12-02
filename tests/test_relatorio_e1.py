@@ -13,6 +13,7 @@ from test_etapa3 import num
 HOJE = datetime.date(2026, 11, 28)
 AGORA = datetime.datetime(2026, 11, 28, 12, 0)
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 ABERTO_NAO = ("conclu", "finaliz", "encerr", "fechad", "entreg", "cancel", "resolvid", "pag")
 
@@ -306,7 +307,7 @@ def test_CA204_numeros_principais(pg):
     abrir_relatorio(pg, meta=90)
     s = secao(pg, "Números principais")
     p = s["plano"]
-    v = [val(r["Valor"]) for r in VENDAS]
+    v = [val(r["Valor"]) for r in VENDAS_OK]
     assert re.search(r"Total de registros\s*500\b", p), p
     assert br(sum(v)) in depois_do_rotulo(p, "Soma de Valor")
     assert br(mediana(v)) in depois_do_rotulo(p, "Mediana de Valor")
@@ -403,7 +404,7 @@ def test_CA208_vendas_so_entrou(pg):
 # ---------------- CA-209 ----------------
 def test_CA209_distribuicao_de_valor(pg):
     abrir_relatorio(pg)
-    v = [val(r["Valor"]) for r in VENDAS]
+    v = [val(r["Valor"]) for r in VENDAS_OK]
     s = secao(pg, "Valor: como os valores se distribuem")
     p = s["plano"]
     for rot, x in [("Média", sum(v) / len(v)), ("Mediana", mediana(v)), ("Mínimo", min(v)), ("Máximo", max(v))]:
@@ -453,7 +454,7 @@ def confere_concentra(s, grupos, campo, medida_titulo, formata):
 
 def test_CA210_quem_concentra_cliente(pg):
     abrir_relatorio(pg)
-    grupos = concentra(VENDAS, "Cliente", "Valor")
+    grupos = concentra(VENDAS_OK, "Cliente", "Valor")
     assert len(grupos) == 10
     s = secao(pg, "Cliente: quem concentra")
     confere_concentra(s, grupos, "Cliente", "Soma de Valor", lambda m: br(m))

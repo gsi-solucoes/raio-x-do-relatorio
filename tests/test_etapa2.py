@@ -6,6 +6,7 @@ from conftest import DADOS
 from test_etapa1 import (le_csv, enviar, mapear_se_preciso, abrir_painel, gerar_excel, abrir_xlsx)
 
 VENDAS = le_csv("vendas.csv")
+VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a: cancelados ficam fora das somas e médias (CA-414)
 CHAMADOS = le_csv("chamados.csv")
 JANELA = "O que você quer acompanhar?"
 
@@ -159,7 +160,7 @@ def test_CA21_exemplos_iguais_ao_oraculo_vendas(page):
     t = exemplo(page, "Valor (soma, média e mediana)")
     m = re.search(r"Soma:\s*([\d.]+,\d{2})\s*·\s*Média:\s*([\d.]+,\d{2})\s*·\s*Mediana:\s*([\d.]+,\d{2})", t)
     assert m, t
-    vals = [valor(r) for r in VENDAS]
+    vals = [valor(r) for r in VENDAS_OK]
     for achado, esperado in zip(m.groups(), [sum(vals), statistics.mean(vals), statistics.median(vals)]):
         assert abs(num(achado) - esperado) <= 0.011, (achado, esperado)
     # Valor por Região: categoria lider pela soma
@@ -167,7 +168,7 @@ def test_CA21_exemplos_iguais_ao_oraculo_vendas(page):
     m = re.search(r"Maior soma:\s*(.+?)\s*\((?:R\$\s*)?([\d.]+,\d{2})\)", t)
     assert m, t
     somas = collections.defaultdict(float)
-    for r in VENDAS:
+    for r in VENDAS_OK:
         somas[r["Região"]] += valor(r)
     lider = max(somas, key=somas.get)
     assert m.group(1).strip() == lider and abs(num(m.group(2)) - somas[lider]) <= 0.011
