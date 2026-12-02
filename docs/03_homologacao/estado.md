@@ -204,3 +204,7 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 ## F-118 Pendências da F-116 (01/12/2026)
 - B-1 (PDF no meio do envio só esconde a barra: `Prog.pausa()`), B-2 ("Esquecer" e "Editar" de Formatos lembrados respeitam a trava), quadros de tempo por categoria também com indicadores escolhidos, linha "Contando <unidade> · coluna X" em todo quadro do catálogo (painel escolhido), D-190 da V2.17 renumerado para D-197. `tests/test_f118.py` 4/4 (todos falhavam antes). Suíte: 738 verdes; `test_f104::M2_100_mil_linhas` oscila em 5,1–5,4 s (meta 5 s), também no `main` anterior à F-118; os 4 de PDF da `test_etapa7b` voltaram a passar depois do ajuste do relógio da barra. Revisor 0 Crítico/Alto/Médio, 1 Baixo → F-122.
 - Fica para a F-122: unidade e coluna de origem no Relatório e na macro Excel.
+
+## F-121 e F-123 (02/12/2026)
+- F-121: M-13 (renomear recusa conta acima de 300 caracteres; backup com conta grande só perde essa conta), B-38 (relatório conferido já cortado), B-39 ("Baixar backup de todos" segura a trava enquanto monta). `tests/test_f118.py` 9/9; 509 verdes nos arquivos de backup/contas/renomear.
+- F-123: decisão provisória ⚖️ D-198 — a unidade e a coluna de origem ficam só no painel do app; a planilha Excel mantém a tabela como está (a macro rodou 11/11 no simulador com o `python3` do sistema, que tem `uno`; no ambiente de testes do pytest do projeto o `uno` não existe). Reabrir só se o Galindo quiser a 4ª coluna.
