@@ -465,6 +465,100 @@ partes (age → lembra → pensa → entrega → guarda) sobre o **registro inte
   contagem certas, ±0,05 h) e "Tempo médio de atendimento"; datas neutras "Data 1/2/3" na ordem trocada dão os mesmos
   nomes pela ordem.
 
+## V2.19 Cérebro do significado: do "o que é" para "o que significa" (Galindo, 01/12/2026; F-69, teste no link)
+Aprovado pelo Galindo em 01/12/2026 (~20h05: "aprovo tudo, por mim pode colocar tudo isso"). Pesquisa e fontes:
+`docs/pesquisa/cerebro-do-significado/pesquisa.md`; apontamentos do teste (H-01 a H-07):
+`docs/pesquisa/cerebro-do-significado/registro-v219-rascunho.md`. A V2.18 deu nome aos **tempos**; a V2.19 dá
+significado a **todo o resto**: cada categoria, cada número e cada frase do painel. Tudo genérico (nada fixo de um ramo);
+**sem macro Excel** (regra da fila: a macro não se mexe na V2; vai para a V3).
+1. **O que é cada linha (a cena).** O cérebro decide o tipo de registro — venda, compra, atendimento/chamado, ordem de
+   serviço, entrega, pagamento, estoque ou "registro" (genérico) — somando as pistas: rótulos das colunas, papel das
+   datas (V2.18), tema da tabela inteira (item 4) e o que a memória já confirmou. O livro de conceitos ganha o capítulo
+   **`cenas`**: para cada cena, os **papéis** (quem faz, quem recebe, onde, o quê, dinheiro, quantidade, momento), os
+   **verbos** de cada papel ("vende", "compra", "atende", "pede", "entrega") e o **substantivo** da linha ("venda",
+   "chamado", "O.S."). Base: FrameNet / FrameNet Brasil.
+2. **Papel de cada categoria.** Neurônios de papel para colunas de categoria, como já existe para as datas: rótulo e
+   vocabulário (`cenas`), família de palavras (item 5) e a cena. Com certeza baixa, **pergunta uma vez** ("Vendedor é
+   quem vende ou quem compra?"), com a conclusão pronta, e guarda a resposta (memória do cliente, entra no backup).
+3. **Jeito de somar de cada número e ciclo de situação (H-07).** Cada coluna numérica ganha um jeito de somar:
+   **soma** (valor de venda, quantidade), **média ou último** (saldo, estoque: não soma no tempo) ou **nunca soma**
+   (preço unitário, porcentagem, nota, temperatura: só média, mínimo e máximo; % de grupo = soma das partes dividida
+   depois). O senso crítico barra "Soma de <porcentagem>". A coluna de situação ganha o **ciclo**: aberto, andamento,
+   concluído e **cancelado/desfeito**; **registros cancelados ficam fora das somas e médias de dinheiro e quantidade**
+   e aparecem à parte ("Cancelados: N, R$ X"); a contagem de registros diz se inclui ou não os cancelados.
+4. **Tema e hierarquia.** Neurônio de **tema**: as colunas juntas indicam a cena (Vendedor + Cliente + Valor = venda),
+   e isso ajuda a decidir as colunas duvidosas (Sato). Neurônio de **hierarquia**: quando cada valor de A cai sempre no
+   mesmo valor de B (cidade → região, setor → área), A está **dentro** de B; o painel oferece "abrir <B> por <A>" e as
+   linhas que fogem da regra viram achado ("3 registros com <A> na <B> diferente da maioria"). Base: TANE.
+5. **Família de palavras.** Um recorte pequeno do OpenWordNet-PT (CC BY 4.0, atribuição no "Sobre"), só com palavras
+   de planilha, dentro do app: "Comprador" ≈ "Cliente", "Solicitante" ≈ "quem pede". O que vem do dicionário é
+   **lembrança provisória** (certeza menor) até a pessoa confirmar ou o gabarito bater.
+6. **A boca do painel fala pelo cérebro (H-01, H-03, H-04, H-05, H-06).** Títulos, rodapés, "Resumo executivo" e "O
+   que o Raio X encontrou" deixam de ser frase fixa (`src/app.js`, "X: quem concentra", "Entrou por mês (Data)",
+   "Valor (soma, média e mediana)", "Os 3 primeiros de X fazem…") e passam a ser **frases-modelo** montadas pelo papel,
+   pelo verbo e pela medida: Vendedor + dinheiro = "**Vendedor que mais vendeu**"; Cliente + dinheiro = "**Cliente que
+   mais comprou**"; Região + dinheiro = "**Região que mais vendeu**"; Setor + contagem num relatório de chamados =
+   "**Setor que mais abriu chamados**"; "Entrou por mês" = "**Vendas por mês** (pela data da venda)". **Todo número diz
+   de onde vem**: a unidade ("62 vendas", "R$ 127.189,42"), sobre o quê ("as 500 vendas, todas as regiões", filtro
+   ligado) e a conta em linguagem simples ("soma", "valor típico de uma venda (mediana)"). A frase só sai se o número
+   conferir com a conta (senso crítico); sem papel conhecido, o título fica neutro e honesto ("Total de <medida> por
+   <categoria>"). Mais:
+   - **H-03:** cada quadro mostra gráfico **ou** tabela, com "Ver como tabela / Ver como gráfico"; o que a tabela tem a
+     mais (% do total, % acumulado) vai junto do gráfico. O relatório em Excel continua com a tabela inteira.
+   - **H-04:** o quadro de distribuição ganha o seletor "de quem": **cada <linha> / por <categoria>** (média, mínimo,
+     máximo e 5 maiores/menores do total de cada categoria).
+   - **H-05:** o número da barra fica sempre visível, fora da barra, em qualquer largura de tela.
+7. **Atraso com origem (H-02).** O KPI "Atrasados" diz de onde vem o prazo ("mais de 24 h em aberto — prazo da
+   Config", com atalho para mudar). Quando todos os em aberto estão atrasados, o painel avisa e o cérebro **sugere** um
+   prazo pelos dados (a mediana do "Tempo até resolver" da V2.18, quando houver), sem trocar sozinho.
+8. **Ensino.** Capítulos novos no livro de conceitos (`cenas`, `jeito_de_somar`, `ciclo_de_situacao`,
+   `frases_modelo`, `familias`); exercícios com gabarito de cena, papel, título e jeito de somar na **sala de aula da
+   oficina** (`gsi-oficina`), com relatórios fictícios de vários ramos (vendas, chamados, O.S., compras, estoque),
+   como tarefa separada. Os gabaritos são o oráculo.
+- ⚖️ D-208 cena: certeza ≥ 75% (D-107) para "Já identifiquei sozinho"; abaixo, título neutro + pergunta; cena
+  "registro" (genérica) quando nenhuma passa de 50%.
+- ⚖️ D-209 cancelado fora das somas: valores do ciclo "cancelado/desfeito" pelo vocabulário (`cancel`, `desfeit`,
+  `estorn`, `anulad`, `devolv`); a pessoa pode marcar outro valor como cancelado; o total de registros mostra "(N
+  cancelados fora das contas de valor)".
+- ⚖️ D-210 jeito de somar: pelo rótulo (`preco`, `unit`, `%`, `taxa`, `media`, `nota`, `saldo`, `estoque`) e pelos
+  valores (todos entre 0 e 100 com "%" = porcentagem); na dúvida, soma, com o aviso no "Por que".
+- ⚖️ D-211 hierarquia: A dentro de B quando vale em pelo menos 95% das linhas com os dois preenchidos e A tem mais
+  valores distintos que B; as linhas que fogem viram achado só se forem até 5% do total.
+- ⚖️ D-212 família de palavras: recorte de até 300 palavras, embutido no `index.html` pelo `build.py`; certeza da
+  lembrança vinda do dicionário = 60% (pergunta).
+- CA-406 (títulos de venda): `vendas.csv` → quadros "Vendedor que mais vendeu", "Cliente que mais comprou", "Região que
+  mais vendeu" e "Vendas por mês (pela data da venda)"; nenhum título "quem concentra" nem "Entrou por mês"; os números
+  de contagem com a unidade ("62 vendas") e os de dinheiro com "R$".
+- CA-407 (outro ramo): `chamados.csv` (fictício) → títulos com o verbo da cena de atendimento (ex.: "Setor que mais
+  abriu chamados", "Chamados por mês (pela data de abertura)"); nenhuma palavra de venda.
+- CA-408 (nomes neutros): colunas "Categoria A", "Categoria B", "Número 1" sem rótulo conhecido → títulos neutros
+  ("Total de Número 1 por Categoria A") e "Preciso da sua ajuda" com a pergunta do papel; responder → título muda e
+  fica depois de recarregar.
+- CA-409 (cancelado, H-07): `vendas.csv` → a soma de Valor exclui as linhas "Cancelado" (oráculo: soma das não
+  canceladas, ±0,01) e o painel mostra "Cancelados: N, R$ X" à parte; marcar outro valor como cancelado muda as contas.
+- CA-410 (não soma): coluna "Preço unitário" e coluna "% desconto" → nenhum "Soma de"; aparecem média, mínimo e máximo.
+- CA-411 (de onde vem, H-01): cada KPI do "Números principais" e cada quadro mostra unidade, sobre o quê e a conta; com
+  filtro de região ligado, a frase cita o filtro.
+- CA-412 (gráfico ou tabela, H-03): nenhum quadro mostra gráfico e tabela com os mesmos números ao mesmo tempo; "Ver
+  como tabela" alterna; o Excel gerado continua com a tabela.
+- CA-413 (de quem, H-04): no quadro de distribuição de Valor, "por Vendedor" → média, mínimo e máximo do total de cada
+  vendedor (oráculo) e 5 maiores/menores vendedores.
+- CA-414 (barra, H-05): em 360 px, 768 px e 1366 px de largura, nenhum número de barra coberto pela barra (teste mede
+  as caixas).
+- CA-415 (atraso, H-02): o KPI "Atrasados" cita o prazo e a Config; com todos os em aberto atrasados, aparece o aviso e
+  a sugestão de prazo, e nada muda sem a pessoa aceitar.
+- CA-416 (hierarquia): arquivo fictício com Cidade → Região (98% fiel) → painel oferece "abrir Região por Cidade" e o
+  achado das linhas que fogem, com a contagem certa.
+- CA-417 (família): coluna "Comprador" num relatório de venda → papel "quem recebe" com certeza 60% e pergunta;
+  confirmar → em outro relatório do mesmo cliente vem confirmado.
+- CA-418 (núcleo): `Core.cerebro` decide a cena e os papéis de `vendas.csv` e `chamados.csv` como no gabarito; o jeito
+  de somar de "Preço unitário", "%", "Saldo" e "Valor" como no gabarito; frases-modelo sem papel nunca usam verbo.
+- Etapas (uma tarefa cada, nesta ordem): **E19a** H-07 + jeito de somar (itens 3; CA-409, CA-410) — provável erro de
+  conta, primeiro; **E19b** livro de cenas, papéis e frases-modelo + boca do painel (itens 1, 2, 6; CA-406 a CA-408,
+  CA-411, CA-418); **E19c** H-03, H-04, H-05 e H-02 (itens 6 e 7; CA-412 a CA-415); **E19d** tema, hierarquia e
+  família de palavras (itens 4 e 5; CA-416, CA-417); **E19e** aulas na sala de aula da oficina (item 8). Depois:
+  novo teste do Galindo no link (F-69).
+
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
 - ⚖️ D-101: memória do uso guarda só o vocabulário; pistas gerais só a escola ajusta.
