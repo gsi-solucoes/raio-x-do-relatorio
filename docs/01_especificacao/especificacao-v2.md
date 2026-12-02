@@ -434,6 +434,37 @@ partes (age → lembra → pensa → entrega → guarda) sobre o **registro inte
   acordo → 90%; com abertura depois do fim → 40% e aviso; `Core.intervalos` com 3 momentos → 3 intervalos com os
   nomes certos.
 
+### V2.18b (F-125, 02/12/2026): aprendizado do intervalo no cérebro e macro Excel
+8. **Aprendizado também na memória do cérebro.** "Sim" e "Renomear" de um intervalo, além de ficarem no relatório
+   (D-204), vão para a memória do cérebro do cliente (a mesma do "O que o Raio X aprendeu", que entra no backup). Em
+   **outro relatório** do mesmo cliente com as mesmas duas colunas de data (nomes iguais, sem diferença de acento e
+   maiúscula), o intervalo já vem **confirmado**, com o nome aprendido e a frase "Nome confirmado por você em outro
+   relatório". Outro cliente não herda. O relatório vale primeiro (o que foi dito nele ganha da memória).
+9. **Macro Excel (Excel 2016):** a data guarda a hora quando o arquivo traz; coluna de data com hora (D-199) sai na aba
+   "Registros" do relatório como par: a Data com o dia ("dd/mm/aaaa") e, ao lado, a Hora ("hh:mm", nome pela mesma
+   regra da tela). A aba "Indicadores" ganha os **intervalos com nome** (mesmas regras da V2.18, itens 2 e 3, pelo
+   rótulo e pela ordem; o andamento e o aprendizado ficam só na versão web): para cada intervalo, as linhas
+   "<Nome> | Média (horas) · de <A> até <B>", "Mediana (horas)", "Maior (horas)", "Registros com as duas datas" e, se
+   houver, "Datas invertidas (fora da média)"; o de atendimento traz também "Tempo médio de atendimento". As contas
+   usam dia + hora.
+- ⚖️ D-205 memória do intervalo no cérebro: chave = os dois nomes de coluna normalizados (sem acento, maiúsculas,
+  espaços simples); até 100 intervalos por cliente (o mais antigo sai); nome até 200 letras, sem aspas e sem caracteres
+  invisíveis; a memória do relatório (D-204) ganha da do cérebro.
+- ⚖️ D-206 macro: a Hora só aparece no relatório (aba "Registros"); na aba "Dados" a data fica com dia e hora no mesmo
+  valor (formato "dd/mm/aaaa hh:mm"); papéis na macro só por rótulo e ordem (80%, D-200), sem andamento.
+- ⚖️ D-207 macro: tempos em horas com 2 casas (número, não texto), para a planilha somar e ordenar.
+- CA-403 (memória): no cliente X, relatório 1 com "Data Abertura" e "Data Encerramento" invertidas → "Sim" no "É
+  isso?"; um relatório 2 do mesmo cliente (outra coluna de código, outro arquivo) com as mesmas datas → o intervalo vem
+  sem "Preciso da sua ajuda", com "Nome confirmado por você em outro relatório"; "Renomear" no relatório 1 para
+  "Prazo de entrega" → o relatório 2 carregado depois mostra "Prazo de entrega"; no cliente Y o mesmo arquivo pergunta.
+  Núcleo: `Core.cerebro.aprendeIntervalo` / `intervaloAprendido` respeitam o teto e recusam nome com aspas.
+- CA-404 (macro, data+hora): O.S. fictícia com "Data/Hora Abertura" e "Data Início" com hora → aba "Registros" com
+  "Data/Hora Abertura" (dia) e "Hora Abertura" ("hh:mm") ao lado, valores certos.
+- CA-405 (macro, intervalos): O.S. fictícia com "Data Abertura", "Data Início", "Data Conclusão" (com hora) → aba
+  "Indicadores" com "Tempo de atendimento", "Tempo trabalhado", "Tempo até resolver" (média, mediana, maior e
+  contagem certas, ±0,05 h) e "Tempo médio de atendimento"; datas neutras "Data 1/2/3" na ordem trocada dão os mesmos
+  nomes pela ordem.
+
 ## V2.14 Decisões provisórias ⚖️ (vão ao quadro do POP)
 - ⚖️ D-100: lembrança do que o app conclui sozinho vale 0,3 até ser conferida.
 - ⚖️ D-101: memória do uso guarda só o vocabulário; pistas gerais só a escola ajusta.

@@ -1671,7 +1671,11 @@ function segundaVolta(c, todos, ds) {
   if (!ms) { ms = Core.momentos(ds.map(k => ({ n: k.n })), todos, { unidade: un, aberto: sit ? r => r.v[sit] ? emAberto(r, sit) : null : null }); cacheSV.set(c, { chave, vs: todos.map(r => r.v), ms }); }
   ms = ms.map(m => Object.assign({}, m));
   const ap = (conjs[c] || {}).tempos || {}, tem = k => Object.prototype.hasOwnProperty.call(ap, k);
-  const ints = Core.intervalos(ms).map(x => { if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; } return x; });
+  const uso = Core.memoria.uso();   // V2.18b (F-125, ⚖️ D-205): o relatório vale primeiro; depois a memória do cérebro do cliente
+  const ints = Core.intervalos(ms).map(x => {
+    if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; }
+    else { const m = Core.cerebro.intervaloAprendido(uso, x.de, x.ate); if (m) { x.auto = x.nome; if (m.nome) x.nome = m.nome; x.confirmado = true; x.daMemoria = true; } }
+    return x; });
   return { ms, ints };
 }
 const LIMIAR_BOCA = 0.75;   // ⚖️ D-107
@@ -1682,6 +1686,8 @@ function aprendeIntervalo(c, x, nome) {
   const tp = cj.tempos || (cj.tempos = nulo()), y = { ok: 1 }; if (nome && nome !== (x.auto || x.nome)) y.nome = nome; else if (nome == null && tp[x.chave] && tp[x.chave].nome) y.nome = tp[x.chave].nome;
   if (Object.keys(tp).length >= 100 && !tp[x.chave]) { toast('Muitos intervalos guardados neste relatório.'); return; }
   tp[x.chave] = y; salvaConjs(); render();
+  // V2.18b (F-125): a resposta vai também para a memória do cérebro do cliente (vale em outro relatório com as mesmas datas)
+  Core.memoria.salvar(Core.cerebro.aprendeIntervalo(Core.memoria.uso(), x.de, x.ate, y.nome || '')).catch(() => toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'));
 }
 // boca do intervalo: "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?"; "Renomear" sempre
 function bocaIntervalo(c, x) {
@@ -1697,7 +1703,7 @@ function bocaIntervalo(c, x) {
   }
   const porque = el('p', { class: 'muted porqueInt', hidden: true, text: (x.aviso ? x.aviso + '. ' : '') + x.porque + '.' });
   const ren = bt('Renomear', () => { intEd = { c, chave: x.chave }; render(); });
-  if (x.confirmado) box.append(el('p', { class: 'muted', text: 'Nome confirmado por você' + (x.auto && x.auto !== x.nome ? ' (eu tinha dito “' + x.auto + '”)' : '') + '.' }), ren);
+  if (x.confirmado) box.append(el('p', { class: 'muted', text: 'Nome confirmado por você' + (x.daMemoria ? ' em outro relatório' : '') + (x.auto && x.auto !== x.nome ? ' (eu tinha dito “' + x.auto + '”)' : '') + '.' }), ren);
   else if (x.certeza >= LIMIAR_BOCA) {
     const b = bt('Por que esse nome', e => { porque.hidden = !porque.hidden; e.currentTarget.setAttribute('aria-expanded', String(!porque.hidden)); }); b.setAttribute('aria-expanded', 'false');
     box.append(el('p', null, el('b', { text: 'Já identifiquei sozinho' }), ' (certeza ' + Math.round(100 * x.certeza) + '%)'), b, ren, porque);

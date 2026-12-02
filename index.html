@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QffEPcnoNqB9zL/jMvmy1s4sQ2Stfx7U5Stqrt5lJUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T2/AWCAz7FSgxic9h7JO7Nw6MxSptZ+oWstTYF3IaAQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -2427,7 +2427,32 @@ var Core = (function () {
       });
       o.candidatas = o.candidatas.slice(-USO_MAX_REGRAS);
       o.respostas = inteiro(u.respostas, 1e9);
+      var it = intervalosLimpos(u.intervalos); if (it) o.intervalos = it;   // V2.18b (F-125): só existe quando há intervalo aprendido
       return o;
+    }
+    /* V2.18b (F-125, ⚖️ D-205): intervalo aprendido (Sim / Renomear) na memória do cérebro do cliente. Chave = os dois nomes de
+       coluna normalizados ("DATA ABERTURA→DATA ENCERRAMENTO"); até 100 (o mais antigo sai); nome até 200 letras, sem aspas nem invisíveis */
+    var INT_MAX = 100, INT_CHAVE = /^[A-Z0-9 ]{1,300}\u2192[A-Z0-9 ]{1,300}$/;
+    var INT_NOME_RUIM = /["\u201c\u201d]|[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u2069\u061c\ufeff]|[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/;
+    function nomeIntOk(n) { return typeof n === 'string' && !!n.trim() && n.length <= 200 && !INT_NOME_RUIM.test(n); }
+    function chaveInt(de, ate) { return norm(String(de == null ? '' : de)) + '\u2192' + norm(String(ate == null ? '' : ate)); }
+    function intervalosLimpos(W) {
+      if (!ehObj(W)) return null; var o = {}, ks = [], vis = 0;
+      for (var k in W) { if (!Object.prototype.hasOwnProperty.call(W, k)) continue; if (++vis > 4 * INT_MAX) break; if (INT_CHAVE.test(k) && ehObj(W[k])) ks.push(k); }
+      ks.slice(-INT_MAX).forEach(function (k) { var y = { ok: 1 }; if (nomeIntOk(W[k].nome)) y.nome = W[k].nome.trim(); o[k] = y; });
+      return ks.length ? o : null;
+    }
+    function aprendeIntervalo(uso, de, ate, nome) {
+      var u = usoLimpo(uso), k = chaveInt(de, ate); if (!INT_CHAVE.test(k)) return u;
+      if (nome && !nomeIntOk(nome)) return u;   // nome null = "Sim" (fica o nome que já tinha); '' = volta ao nome automático
+      var W = u.intervalos || {}, ant = W[k], y = { ok: 1 }; if (nome) y.nome = nome.trim(); else if (nome == null && ant && ant.nome) y.nome = ant.nome;
+      delete W[k]; W[k] = y; var ks = Object.keys(W); while (ks.length > INT_MAX) delete W[ks.shift()];
+      u.intervalos = W; return u;
+    }
+    function intervaloAprendido(uso, de, ate) {
+      var W = uso && ehObj(uso.intervalos) ? uso.intervalos : null, k = chaveInt(de, ate);
+      if (!W || !Object.prototype.hasOwnProperty.call(W, k) || !ehObj(W[k])) return null;
+      return nomeIntOk(W[k].nome) ? { ok: 1, nome: W[k].nome.trim() } : { ok: 1 };
     }
     function idRegra(r) { return r.parte + '|' + r.pistas.join(',') + '|' + r.cara + '|' + r.conceito; }
     var CARAS = { 'ano:recente': 'datas recentes', 'ano:decadas_atras': 'datas de décadas atrás', 'cara:data': 'valores de data', 'cara:termo': 'valores de texto', 'cara:codigo': 'valores de código', 'cara:numero': 'valores numéricos', 'cara:moeda': 'valores em dinheiro' };
@@ -2524,7 +2549,7 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, aprender: aprender, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
+    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
       vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; },
       // V2.16 (F-115): papel de uma data pelo nome da coluna (raízes do livro) e a posição dele na ordem natural do tempo
@@ -2663,7 +2688,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro };
 })();
-const VERSAO = "75500ad689";
+const VERSAO = "7edee68391";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -4337,7 +4362,11 @@ function segundaVolta(c, todos, ds) {
   if (!ms) { ms = Core.momentos(ds.map(k => ({ n: k.n })), todos, { unidade: un, aberto: sit ? r => r.v[sit] ? emAberto(r, sit) : null : null }); cacheSV.set(c, { chave, vs: todos.map(r => r.v), ms }); }
   ms = ms.map(m => Object.assign({}, m));
   const ap = (conjs[c] || {}).tempos || {}, tem = k => Object.prototype.hasOwnProperty.call(ap, k);
-  const ints = Core.intervalos(ms).map(x => { if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; } return x; });
+  const uso = Core.memoria.uso();   // V2.18b (F-125, ⚖️ D-205): o relatório vale primeiro; depois a memória do cérebro do cliente
+  const ints = Core.intervalos(ms).map(x => {
+    if (tem(x.chave)) { x.auto = x.nome; if (ap[x.chave].nome) x.nome = ap[x.chave].nome; x.confirmado = true; }
+    else { const m = Core.cerebro.intervaloAprendido(uso, x.de, x.ate); if (m) { x.auto = x.nome; if (m.nome) x.nome = m.nome; x.confirmado = true; x.daMemoria = true; } }
+    return x; });
   return { ms, ints };
 }
 const LIMIAR_BOCA = 0.75;   // ⚖️ D-107
@@ -4348,6 +4377,8 @@ function aprendeIntervalo(c, x, nome) {
   const tp = cj.tempos || (cj.tempos = nulo()), y = { ok: 1 }; if (nome && nome !== (x.auto || x.nome)) y.nome = nome; else if (nome == null && tp[x.chave] && tp[x.chave].nome) y.nome = tp[x.chave].nome;
   if (Object.keys(tp).length >= 100 && !tp[x.chave]) { toast('Muitos intervalos guardados neste relatório.'); return; }
   tp[x.chave] = y; salvaConjs(); render();
+  // V2.18b (F-125): a resposta vai também para a memória do cérebro do cliente (vale em outro relatório com as mesmas datas)
+  Core.memoria.salvar(Core.cerebro.aprendeIntervalo(Core.memoria.uso(), x.de, x.ate, y.nome || '')).catch(() => toast('Não consegui gravar o que o Raio X aprendeu (sem espaço no aparelho?).'));
 }
 // boca do intervalo: "Já identifiquei sozinho" + "Por que esse nome", ou "Preciso da sua ajuda" + "É isso?"; "Renomear" sempre
 function bocaIntervalo(c, x) {
@@ -4363,7 +4394,7 @@ function bocaIntervalo(c, x) {
   }
   const porque = el('p', { class: 'muted porqueInt', hidden: true, text: (x.aviso ? x.aviso + '. ' : '') + x.porque + '.' });
   const ren = bt('Renomear', () => { intEd = { c, chave: x.chave }; render(); });
-  if (x.confirmado) box.append(el('p', { class: 'muted', text: 'Nome confirmado por você' + (x.auto && x.auto !== x.nome ? ' (eu tinha dito “' + x.auto + '”)' : '') + '.' }), ren);
+  if (x.confirmado) box.append(el('p', { class: 'muted', text: 'Nome confirmado por você' + (x.daMemoria ? ' em outro relatório' : '') + (x.auto && x.auto !== x.nome ? ' (eu tinha dito “' + x.auto + '”)' : '') + '.' }), ren);
   else if (x.certeza >= LIMIAR_BOCA) {
     const b = bt('Por que esse nome', e => { porque.hidden = !porque.hidden; e.currentTarget.setAttribute('aria-expanded', String(!porque.hidden)); }); b.setAttribute('aria-expanded', 'false');
     box.append(el('p', null, el('b', { text: 'Já identifiquei sozinho' }), ' (certeza ' + Math.round(100 * x.certeza) + '%)'), b, ren, porque);

@@ -2144,7 +2144,32 @@ var Core = (function () {
       });
       o.candidatas = o.candidatas.slice(-USO_MAX_REGRAS);
       o.respostas = inteiro(u.respostas, 1e9);
+      var it = intervalosLimpos(u.intervalos); if (it) o.intervalos = it;   // V2.18b (F-125): só existe quando há intervalo aprendido
       return o;
+    }
+    /* V2.18b (F-125, ⚖️ D-205): intervalo aprendido (Sim / Renomear) na memória do cérebro do cliente. Chave = os dois nomes de
+       coluna normalizados ("DATA ABERTURA→DATA ENCERRAMENTO"); até 100 (o mais antigo sai); nome até 200 letras, sem aspas nem invisíveis */
+    var INT_MAX = 100, INT_CHAVE = /^[A-Z0-9 ]{1,300}\u2192[A-Z0-9 ]{1,300}$/;
+    var INT_NOME_RUIM = /["\u201c\u201d]|[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u2069\u061c\ufeff]|[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/;
+    function nomeIntOk(n) { return typeof n === 'string' && !!n.trim() && n.length <= 200 && !INT_NOME_RUIM.test(n); }
+    function chaveInt(de, ate) { return norm(String(de == null ? '' : de)) + '\u2192' + norm(String(ate == null ? '' : ate)); }
+    function intervalosLimpos(W) {
+      if (!ehObj(W)) return null; var o = {}, ks = [], vis = 0;
+      for (var k in W) { if (!Object.prototype.hasOwnProperty.call(W, k)) continue; if (++vis > 4 * INT_MAX) break; if (INT_CHAVE.test(k) && ehObj(W[k])) ks.push(k); }
+      ks.slice(-INT_MAX).forEach(function (k) { var y = { ok: 1 }; if (nomeIntOk(W[k].nome)) y.nome = W[k].nome.trim(); o[k] = y; });
+      return ks.length ? o : null;
+    }
+    function aprendeIntervalo(uso, de, ate, nome) {
+      var u = usoLimpo(uso), k = chaveInt(de, ate); if (!INT_CHAVE.test(k)) return u;
+      if (nome && !nomeIntOk(nome)) return u;   // nome null = "Sim" (fica o nome que já tinha); '' = volta ao nome automático
+      var W = u.intervalos || {}, ant = W[k], y = { ok: 1 }; if (nome) y.nome = nome.trim(); else if (nome == null && ant && ant.nome) y.nome = ant.nome;
+      delete W[k]; W[k] = y; var ks = Object.keys(W); while (ks.length > INT_MAX) delete W[ks.shift()];
+      u.intervalos = W; return u;
+    }
+    function intervaloAprendido(uso, de, ate) {
+      var W = uso && ehObj(uso.intervalos) ? uso.intervalos : null, k = chaveInt(de, ate);
+      if (!W || !Object.prototype.hasOwnProperty.call(W, k) || !ehObj(W[k])) return null;
+      return nomeIntOk(W[k].nome) ? { ok: 1, nome: W[k].nome.trim() } : { ok: 1 };
     }
     function idRegra(r) { return r.parte + '|' + r.pistas.join(',') + '|' + r.cara + '|' + r.conceito; }
     var CARAS = { 'ano:recente': 'datas recentes', 'ano:decadas_atras': 'datas de décadas atrás', 'cara:data': 'valores de data', 'cara:termo': 'valores de texto', 'cara:codigo': 'valores de código', 'cara:numero': 'valores numéricos', 'cara:moeda': 'valores em dinheiro' };
@@ -2241,7 +2266,7 @@ var Core = (function () {
       return o;
     }
     function carga() { var m = memoriaDe({}); return { versao: m.versao, aulas: m.aulas, embutida: m !== memZero }; }
-    return { pensar: pensar, guardar: guardar, aprender: aprender, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
+    return { pensar: pensar, guardar: guardar, aprender: aprender, aprendeIntervalo: aprendeIntervalo, intervaloAprendido: intervaloAprendido, regrasCriadas: regrasCriadas, apagarRegra: apagarRegra, resumo: resumoDoUso, usoVazio: usoVazio, usoLimpo: usoLimpo,
       vocabulario: function (m, proprios) { return Array.from(vocabularioGuardavel(m, !!proprios)); }, neuronios: neuronios, carga: carga, cargaValida: function (c) { return !!cargaValida(c); },
       livro: function () { var lv = livro(); return lv ? JSON.parse(JSON.stringify(lv.bruto)) : null; },
       // V2.16 (F-115): papel de uma data pelo nome da coluna (raízes do livro) e a posição dele na ordem natural do tempo
