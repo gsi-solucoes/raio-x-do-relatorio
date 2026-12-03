@@ -2752,6 +2752,114 @@ var Core = (function () {
     if (saida && !cn) return 'Entrou e saiu por mês';
     return pl.charAt(0).toUpperCase() + pl.slice(1) + ' por mês (' + (saida ? 'entrada ' + pela(data) + ', saída ' + pela(saida) : pela(data)) + ')';
   }
+
+  /* ===== V2.20 (F-138): ESCRITA DO RELATÓRIO. Cada parte do relatório ganha um parágrafo em linguagem simples, montado por
+     frases-modelo (livro: frases_do_relatorio; sem o capítulo, os modelos daqui). Só afirma o que vem nos fatos (o app passa os
+     números já contados e formatados); fato que falta = frase que não sai. Verbo só pelo título do quadro, que já vem do papel
+     (frase(), CA-423): sem papel, nada de verbo. parte: abertura | numeros | comparacao | meses | distribuicao | destaque |
+     pendencias | atencao | fechamento. Devolve '' quando não há o que dizer. ===== */
+  var MODELOS_TXT = {
+    abertura: 'Este relatório reúne {qtd} do arquivo “{nome}”{periodo}{filtro}.',
+    cada_linha: 'Cada linha é {um_art}.',
+    mostra: 'A seguir: {lista}.',
+    sem_periodo: ' (o arquivo não tem coluna de data, por isso não há período)',
+    total: 'Ao todo são {qtd}.',
+    abertos: '{qtd_ab} ainda {estao} em aberto ({pct} do total){atraso}.',
+    nenhum_aberto: 'Nenhum{a} está em aberto: tudo o que entrou já saiu da fila.',
+    soma: 'A soma de {nome} é {total}{canc}. O valor típico de {um_art} é {mediana} (a mediana: metade ficou abaixo, metade acima) e a média é {media}.',
+    puxa_cima: 'Como a média ficou bem acima da mediana, poucos valores altos puxam a média para cima.',
+    puxa_baixo: 'Como a média ficou bem abaixo da mediana, poucos valores baixos puxam a média para baixo.',
+    nao_puxa: 'Média e mediana estão perto uma da outra: nenhum grupo pequeno de valores puxa a média.',
+    nunca: '{nome} não se soma (é um número como preço, porcentagem ou nota): a média é {media}, do menor {min} ao maior {max}.',
+    comp_qtd: 'Comparando {rotA} com {rotP}: entraram {qtdA}, {var} ({qtdP} em {rotP}).',
+    comp_zero: 'Comparando {rotA} com {rotP}: entraram {qtdA}; em {rotP} não entrou nenhum{a}, então não há variação em % para mostrar.',
+    comp_med: 'A soma de {nome} passou de {fp} para {fa} ({var}).',
+    sem_data: 'O arquivo não tem coluna de data, por isso o relatório não compara com um período anterior.',
+    sem_base: 'Não há um período anterior com dados para comparar.',
+    meses: 'O mês em que entraram mais {plural} foi {mMax} ({nMax}); o com menos foi {mMin} ({nMin}). Em média, entraram {media} por mês, em {k} meses.',
+    dist: 'Em linguagem simples: {um_art} típic{o} tem {nome} perto de {mediana}; do menor ao maior, os valores vão de {min} a {max}.',
+    destaque: 'Primeiro lugar em “{titulo}”: {lider}, com {valor} ({pct} do total).',
+    concentrado: 'O total está concentrado: {k80} de {n} já {fazem} 80% dele.',
+    espalhado: 'O total está espalhado: são precisos {k80} de {n} para chegar a 80% dele.',
+    pendencias: '{de} {qtd_ab} em aberto, {atr} {passou} do prazo de {prazo} (prazo da Config). {O} mais antig{o} espera há {dias}.',
+    atencao: 'Pontos de atenção: o Raio X separou {n} {coisa} fora do comum, a começar por “{titulo}”. Antes de tirar conclusões, vale abrir os registros de cada um e conferir.',
+    sem_atencao: 'Nenhum ponto de atenção: as regras do Raio X não acharam nada fora do comum.',
+    fecho: 'Para fechar: {qtd}{periodo}.',
+    fecho_fonte: 'Todos os números vêm só dos registros do arquivo; cada parte diz de onde vem a conta.'
+  };
+  function modeloTxt(k, v) {
+    var lv = cerebro.livro() || {}, fr = ehObjM(lv.frases_do_relatorio) ? lv.frases_do_relatorio : {}, m = typeof fr[k] === 'string' && fr[k].length <= 400 ? fr[k] : MODELOS_TXT[k];
+    return String(m || '').replace(/\{(\w+)\}/g, function (_, x) { return v && v[x] != null ? String(v[x]) : ''; });
+  }
+  function escrita(parte, f) {
+    f = ehObjM(f) ? f : {}; var cr = ehObjM(f.cena) ? f.cena : {}, firme = !!cr.firme, pl = typeof f.plural === 'string' && f.plural ? f.plural : 'registros';
+    var um = typeof f.um === 'string' && f.um ? f.um : 'registro', fem = firme ? cr.artigo === 'a' : /as$/.test(pl);
+    var umArt = (fem ? 'uma ' : 'um ') + um, aFem = fem ? 'a' : '';
+    var qtd = function (n) { return fmtBR(n) + ' ' + (n === 1 ? um : pl); }, num = function (x) { return typeof x === 'number' && isFinite(x); };
+    var pc = function (p) { return String(p.toFixed(1)).replace('.', ',') + '%'; };
+    var varTxt = function (a, b) { var c = compara(a, b); return c.tipo === 'eq' ? 'o mesmo' : c.tipo === 'up' ? pc(c.p) + ' a mais' : c.tipo === 'down' ? pc(c.p) + ' a menos' : ''; };
+    var out = [], diga = function (k, v) { out.push(modeloTxt(k, v)); };
+    var periodo = typeof f.periodo === 'string' && f.periodo ? ', ' + f.periodo : '';
+    var filtro = typeof f.filtro === 'string' && f.filtro && f.filtro !== 'sem filtros' ? ', com o filtro: ' + f.filtro : '';
+    if (parte === 'abertura') {
+      if (!num(f.n) || typeof f.nome !== 'string') return '';
+      diga('abertura', { qtd: qtd(f.n), nome: f.nome, periodo: periodo || (f.semData ? modeloTxt('sem_periodo') : ''), filtro: filtro });
+      if (firme) diga('cada_linha', { um_art: umArt });
+      var ls = (Array.isArray(f.partes) ? f.partes : []).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 12);
+      if (ls.length) diga('mostra', { lista: ls.join(', ').replace(/, ([^,]*)$/, ' e $1') });
+    } else if (parte === 'numeros') {
+      if (!num(f.n)) return '';
+      diga('total', { qtd: qtd(f.n) });
+      var ab = ehObjM(f.abertos) ? f.abertos : null;
+      if (ab && num(ab.n) && f.n) {
+        if (ab.n === 0) diga('nenhum_aberto', { a: aFem });
+        else diga('abertos', { qtd_ab: fmtBR(ab.n), estao: ab.n === 1 ? 'está' : 'estão', pct: pc(100 * ab.n / f.n),
+          atraso: num(ab.atrasados) && typeof ab.prazo === 'string' ? '; ' + (ab.atrasados === 0 ? 'nenhum' + aFem : fmtBR(ab.atrasados)) + (ab.atrasados > 1 ? ' passaram' : ' passou') + ' do prazo de ' + ab.prazo : '' });
+      }
+      (Array.isArray(f.medidas) ? f.medidas : []).slice(0, 3).forEach(function (m) {
+        if (!ehObjM(m) || typeof m.nome !== 'string') return;
+        if (m.jeito === 'nunca') { if (m.media != null) diga('nunca', { nome: m.nome, media: m.media, min: m.min, max: m.max }); return; }
+        if (m.total == null || m.mediana == null) return;
+        diga('soma', { nome: m.nome, total: m.total, canc: num(m.cancN) && m.cancN ? ' (sem ' + (m.cancN === 1 ? 'o cancelado' : 'os ' + fmtBR(m.cancN) + ' cancelados') + ')' : '', um_art: umArt, mediana: m.mediana, media: m.media });
+        if (num(m.mediaN) && num(m.medianaN) && m.medianaN > 0) diga(m.mediaN > 1.2 * m.medianaN ? 'puxa_cima' : m.mediaN < 0.8 * m.medianaN ? 'puxa_baixo' : 'nao_puxa');
+      });
+    } else if (parte === 'comparacao') {
+      if (f.sem === 'data') diga('sem_data'); else if (f.sem === 'base' || !num(f.nA) || !num(f.nP)) diga('sem_base');
+      else {
+        if (f.nP === 0) diga('comp_zero', { rotA: f.rotA, rotP: f.rotP, qtdA: qtd(f.nA), a: aFem });
+        else diga('comp_qtd', { rotA: f.rotA, rotP: f.rotP, qtdA: qtd(f.nA), qtdP: qtd(f.nP), var: varTxt(f.nA, f.nP) + (f.nA === f.nP ? ' número' : '') });
+        (Array.isArray(f.medidas) ? f.medidas : []).slice(0, 3).forEach(function (m) { if (ehObjM(m) && num(m.a) && num(m.p) && m.p !== 0) diga('comp_med', { nome: m.nome, fa: m.fa, fp: m.fp, var: m.a === m.p ? 'igual' : (m.a > m.p ? '+' : '−') + pc(compara(m.a, m.p).p) }); });
+      }
+    } else if (parte === 'meses') {
+      var ms = (Array.isArray(f.meses) ? f.meses : []).filter(function (x) { return ehObjM(x) && num(x.n) && typeof x.rot === 'string'; });
+      if (ms.length < 2) return '';
+      var mx = ms[0], mn = ms[0], tot = 0; ms.forEach(function (x) { if (x.n > mx.n) mx = x; if (x.n < mn.n) mn = x; tot += x.n; });
+      if (mx.n === mn.n) return 'Em cada um dos ' + ms.length + ' meses entraram ' + qtd(mx.n) + '.';
+      diga('meses', { plural: pl, mMax: mx.rot, nMax: fmtBR(mx.n), mMin: mn.rot, nMin: fmtBR(mn.n), media: String((Math.round(10 * tot / ms.length) / 10).toFixed(1)).replace('.', ',').replace(/,0$/, ''), k: ms.length });
+    } else if (parte === 'distribuicao') {
+      if (typeof f.nome !== 'string' || f.mediana == null) return '';
+      diga('dist', { um_art: umArt, o: fem ? 'a' : 'o', nome: f.nome, mediana: f.mediana, min: f.min, max: f.max });
+    } else if (parte === 'destaque') {
+      if (typeof f.titulo !== 'string' || f.lider == null || !f.pct) return '';
+      diga('destaque', { titulo: f.titulo, lider: f.lider, valor: f.valor, pct: f.pct });
+      if (num(f.k80) && num(f.n) && f.n >= 5) { if (f.k80 / f.n <= 0.2) diga('concentrado', { k80: f.k80, n: f.n, fazem: f.k80 === 1 ? 'faz' : 'fazem' }); else if (f.k80 / f.n >= 0.6) diga('espalhado', { k80: f.k80, n: f.n }); }
+    } else if (parte === 'pendencias') {
+      if (!num(f.abertos) || !f.abertos || !num(f.atrasados) || typeof f.prazo !== 'string' || !num(f.dias)) return '';
+      diga('pendencias', { de: f.abertos === 1 ? (fem ? 'Da' : 'Do') : (fem ? 'Das' : 'Dos'), qtd_ab: qtd(f.abertos), atr: f.atrasados === 0 ? 'nenhum' + aFem : fmtBR(f.atrasados),
+        passou: f.atrasados > 1 ? 'passaram' : 'passou', prazo: f.prazo, O: fem ? 'A' : 'O', o: fem ? 'a' : 'o', dias: f.dias === 1 ? '1 dia' : fmtBR(f.dias) + ' dias' });
+    } else if (parte === 'atencao') {
+      var ac = (Array.isArray(f.achados) ? f.achados : []).filter(function (a) { return ehObjM(a) && typeof a.titulo === 'string'; });
+      if (!ac.length) diga('sem_atencao'); else diga('atencao', { n: fmtBR(ac.length), coisa: ac.length === 1 ? 'coisa' : 'coisas', titulo: ac[0].titulo });
+    } else if (parte === 'fechamento') {
+      if (!num(f.n)) return '';
+      diga('fecho', { qtd: qtd(f.n), periodo: periodo });
+      ['comparacao', 'destaque', 'atencao'].forEach(function (k) { if (typeof f[k] === 'string' && f[k]) out.push(f[k].replace(/\s+$/, '')); });
+      diga('fecho_fonte');
+    } else return '';
+    return out.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function fmtBR(n) { return num0(n) ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(n); }
+  function num0(x) { return typeof x === 'number' && isFinite(x); }
   /* ===== V2.19 E19d (F-131): FAMÍLIA DE PALAVRAS. Recorte do OpenWordNet-PT (CC BY-SA 3.0, atribuição no "Sobre"), embutido pelo
      build.py (marcador FAMILIAS): cada família é um synset com palavras de planilha. O que vem daqui é lembrança provisória: certeza 60%
      (⚖️ D-217) e pergunta, até a pessoa confirmar. ===== */
@@ -2815,6 +2923,7 @@ var Core = (function () {
     return out.sort(function (p, q) { return q.fiel - p.fiel || p.nB - q.nB; }).slice(0, 3);
   }
   cerebro.familia = familia; cerebro.familias = sobreFamilias; cerebro.hierarquia = hierarquia; cerebro.LEMBRANCA = LEMBRANCA;
+  cerebro.escrita = escrita; cerebro.MODELOS_TXT = MODELOS_TXT;
   cerebro.cena = cena; cerebro.papeis = papeis; cerebro.frase = frase; cerebro.fraseTop = fraseTop; cerebro.porMes = porMes; cerebro.ehDinheiro = ehDinheiro; cerebro.LIMIAR_CENA = LIM_CENA;
 
   // V2.19 E19a (⚖️ D-214): valor do ciclo "cancelado/desfeito" pelo vocabulário; `marcados` = outros valores que a pessoa marcou

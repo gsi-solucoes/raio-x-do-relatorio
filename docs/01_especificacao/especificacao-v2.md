@@ -643,3 +643,52 @@ significado a **todo o resto**: cada categoria, cada número e cada frase do pai
   compartilhar o que aprendi?")? (Provisório: só quando clica.)
 - **P-23** Clientes separados: precisa de senha por cliente no mesmo aparelho? (Provisório: não; é um aparelho de uma
   pessoa só.)
+
+## V2.20 Relatório com mais escrita (Galindo, 03/12/2026; F-138)
+Pedido: "esse aprendizado também tem que ter na elaboração dos relatórios, tem que ter mais escrita, ser mais relatório".
+Cada parte do Relatório ganha um **parágrafo em linguagem simples**, escrito pelo cérebro (`Core.cerebro.escrita`), com
+frases-modelo do livro (capítulo novo **`frases_do_relatorio`**), a cena e os papéis da V2.19. Sem IA paga, sem servidor.
+O texto é **honesto**: só afirma o que os números contados pelo app mostram; fato que falta = frase que não sai; verbo só
+pelo título do quadro, que já vem do papel (sem papel, nada de verbo, como no CA-423). Nada fixo de um ramo.
+1. **Abertura** (no início do "Resumo executivo"): o que é o relatório (nome do arquivo), quantos registros com a unidade
+   da cena ("500 vendas"), o período (ou o aviso de que não há coluna de data), o filtro ligado, "Cada linha é uma venda"
+   (só com a cena firme) e o que vem a seguir.
+2. **O que os números significam** ("Números principais"): total, em aberto e atrasados com o prazo da Config, soma de
+   cada número (sem os cancelados), o valor típico (mediana) e a média, e o que a distância entre as duas quer dizer;
+   número que não se soma diz média, menor e maior.
+3. **Comparação com o período anterior** ("Números principais"): quantos entraram no período e no anterior, a variação em
+   %, e a soma de cada número de um para o outro; sem data ou sem período anterior, diz isso.
+4. **Destaques**: em cada quadro por categoria, o primeiro lugar com valor e % do total, e se o total está concentrado ou
+   espalhado; no quadro por mês, o mês com mais e com menos e a média por mês; na distribuição, o valor típico e de quanto
+   a quanto vão os valores; nas pendências, quantos passaram do prazo e há quanto tempo espera o mais antigo.
+5. **Pontos de atenção** ("O que o Raio X encontrou"): quantos achados e o primeiro, com o convite a conferir os registros.
+6. **Fechamento**: parte "Para fechar" depois das partes (antes do "Como ler"): quantidade e período, a comparação, o
+   primeiro destaque e o ponto de atenção principal, e de onde vêm os números.
+7. **Excel** exportado pelo app: os mesmos parágrafos, nas mesmas partes (Resumo e Análises); "Para fechar" no fim da
+   planilha Resumo. PDF: o mesmo da tela.
+- ⚖️ D-245 lugar: a abertura fica no início do "Resumo executivo" (some se a pessoa esconder essa parte; o resumo editado
+  pela pessoa não apaga a abertura); "Para fechar" é fixa, fora do índice (como a capa), sem controles de edição.
+- ⚖️ D-246 interpretação: média acima de 1,2 × mediana = "poucos valores altos puxam a média para cima" (abaixo de 0,8 ×:
+  "para baixo"; no meio: "nenhum grupo pequeno puxa a média"), os mesmos limiares da `fraseDist`; concentração só com 5
+  nomes ou mais: 80% do total com até 20% dos nomes = "concentrado", com 60% ou mais = "espalhado", no meio não se diz nada.
+- ⚖️ D-247 partes sem parágrafo novo: "Os 10 mais antigos em aberto", "Tempo entre duas datas", "Do seu painel" e
+  "Registros" (são lista ou tabela e já têm texto próprio).
+- ⚖️ D-248 macro Excel (`excel/RaioX_Relatorio.bas`): fica sem os parágrafos nesta etapa (regra da V2.19: a macro não se
+  mexe na V2; vai para a V3); o Excel exportado pelo app leva todos.
+- ⚖️ D-249 edição: o parágrafo não se edita à parte; para dizer outra coisa, a pessoa usa a "Observação" da parte.
+- CA-424 (abertura): `vendas.csv` → o Resumo executivo começa por "Este relatório reúne 500 vendas do arquivo “vendas”,
+  de <menor data> a <maior data>" (oráculo: datas do arquivo) e "Cada linha é uma venda".
+- CA-425 (números): o parágrafo dos Números principais diz a soma de Valor sem os cancelados (oráculo: soma das não
+  canceladas, ±0,01, e o número de cancelados), a mediana e a média e, com média > 1,2 × mediana, a frase de "puxam".
+- CA-426 (comparação): o parágrafo diz "Comparando <mês> com <mês anterior>" com as quantidades de cada mês e a variação
+  em % (oráculo: contagem por mês em Python); arquivo sem data → "não tem coluna de data" e nada de período.
+- CA-427 (destaques): "Vendedor que mais vendeu" → "Primeiro lugar em “Vendedor que mais vendeu”: <vendedor de maior soma>,
+  com R$ <soma> (<%> do total)" (oráculo); o quadro por mês diz o mês com mais e com menos vendas (oráculo).
+- CA-428 (outro ramo e pendências): `chamados.csv` → parágrafos sem nenhuma palavra de venda; "Dos <N> chamados em aberto"
+  com N do oráculo.
+- CA-429 (atenção e fechamento): com achados, "Pontos de atenção: o Raio X separou <N>" (N = total de achados) e a parte
+  "Para fechar" com a quantidade, o período e o ponto de atenção principal; ela não entra no índice.
+- CA-430 (Excel): o Excel gerado traz na planilha Resumo a abertura, o parágrafo dos números e "Para fechar" (mesmo texto
+  da tela) e, na Análises, os parágrafos de destaque e dos meses.
+- CA-431 (núcleo, honestidade): `Core.cerebro.escrita` devolve '' sem os fatos; nenhuma frase traz verbo de cena que não
+  venha do título; os modelos vêm do livro (`frases_do_relatorio`) e ensinar outro modelo no livro muda o texto.

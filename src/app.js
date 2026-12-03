@@ -2823,6 +2823,8 @@ function xRelatorio(wb, g, multi) {
     if (cf.obs && cf.n !== doConj(c).length) xTexto(S, 'Texto editado por você: confira se os números ainda valem.', { i: true, cor: XC.apag, sz: 10 });
     xNos(S, d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), d); S.r++;
   });
+  const fecho = defs.fecho ? defs.fecho() : '';   // V2.20 (F-138): o mesmo "Para fechar" da tela, no fim do Resumo
+  if (fecho) { xTitulo(R, 'Para fechar'); xTexto(R, fecho); R.r++; }
   xTopo(R, R.ws.name, c, per); xTopo(A, A.ws.name, c, per);
 }
 const relComoTexto = (d, tit, per, fl) => tit(d) + ' — ' + d.frase.replace(/\.$/, '') + '. Período: ' + per + '. ' + cap(fl === 'sem filtros' ? 'Sem filtros' : 'Filtros: ' + fl) + '.';
@@ -3089,6 +3091,13 @@ function relDefs(c, L) {
   const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(L, k.n) !== 'nunca');
   const achados = relAchados(c, L), bc = boca(c), pl = bc ? bc.plural : 'registros', sob = n => sobreOque(bc, n);   // V2.19 E19b: a boca fala pelo cérebro
   const deOnde = t => el('p', { class: 'muted deOnde', text: t });
+  // V2.20 (F-138): o parágrafo de cada parte, escrito pelo cérebro (frases-modelo, papéis, cena); só com os fatos contados aqui
+  const escreve = (parte, f) => Core.cerebro.escrita(parte, Object.assign({ plural: pl, um: bc ? bc.um : 'registro', cena: bc && bc.cr }, f));
+  const pTexto = (parte, f) => { const t = escreve(parte, f); return t ? el('p', { class: 'relTexto', text: t }) : null; };
+  const somaDe = (l, n) => { const w = numeros(l, n); return w.length ? w.reduce((a, x) => a + x, 0) : null; };
+  const fatosComp = () => { if (!cd) return { sem: 'data' }; const B = base(); if (!B) return { sem: 'base' };
+    return { rotA: B.rotA, rotP: B.rotP, nA: B.A.length, nP: B.P.length, medidas: nOk.filter(k => jeitoDe(L, k.n) !== 'nunca').map(k => { const a = somaDe(B.A, k.n), p = somaDe(B.P, k.n); return { nome: k.n, a, p, fa: a == null ? '' : fmtDin(k.n, a), fp: p == null ? '' : fmtDin(k.n, p) }; }) }; };
+  const fatosDestaque = (x, titulo) => { const l0 = x && x.cc.linhas.find(l => !l.outros); return l0 ? { titulo, lider: l0.nome, valor: x.fv(l0.valor), pct: fmtP(l0.pct), k80: x.cc.k80, n: x.cc.n } : {}; };
   // V2.19 E19c (H-03): um quadro mostra o gráfico OU a tabela (nunca os dois); "Ver como tabela / Ver como gráfico" troca e a escolha fica enquanto o relatório está aberto.
   // Os dois ficam no DOM (o Excel lê a tabela); o que não está na vez leva `hidden`.
   const quadro = (id, forma, graf, tabs) => {
@@ -3130,6 +3139,9 @@ function relDefs(c, L) {
       ta.oninput = () => ctx.mut(G => { G.resumo = ta.value.slice(0, REL_LIM.resumo); G.resumoN = doConj(c).length; }, false);
       out.push(el('label', { class: 'f' }, 'Texto do resumo executivo', ta));
     }
+    const pts = cd ? periodoPts(L.map(r => r.v[cd]).filter(Boolean)) : null, B = base(), fl = filtrosResumo();
+    out.unshift(pTexto('abertura', { nome: c, n: L.length, periodo: pts ? 'de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : '', semData: !cd, filtro: fl,
+      partes: ['os números principais e o que eles significam', B ? 'a comparação com ' + B.rotP : null, gOrd.length ? 'quem se destaca' : null, 'os pontos de atenção', 'um fechamento'].filter(Boolean) }));
     out.push(el('ol', null, linhas.map(x => el('li', { text: x })))); if (proprio) { const a = avisoEd(true, g.resumoN); if (a) out.push(a); }
     return out;
   } });
@@ -3170,16 +3182,21 @@ function relDefs(c, L) {
         extra.push(el('div', { class: 'soTela relAcoes' }, el('button', { type: 'button', text: 'Usar ' + Core.fmtPrazo(sug) + ' como prazo', onclick: () => { cfg.prazoH = sug; salvaCfg(); $('#cfgPrazo').value = sug; topo(); render(); if (relAberto) renderRel(); } }), ir)); }
       else extra.push(el('div', { class: 'soTela relAcoes' }, ir));
     }
-    return [el('div', { class: 'relNums' }, cards), ...extra];
+    const medidas = nOk.map(k => { const v = numeros(L, k.n), e = Core.estat(v); if (!e) return null; const dv = x => fmtDin(k.n, x);
+      return jeitoDe(L, k.n) === 'nunca' ? { nome: k.n, jeito: 'nunca', media: dv(e.media), min: dv(e.min), max: dv(e.max) }
+        : { nome: k.n, total: dv(v.reduce((a, x) => a + x, 0)), mediana: dv(e.mediana), media: dv(e.media), mediaN: e.media, medianaN: e.mediana, cancN: canceladosDe(L, k.n).n }; }).filter(Boolean);
+    const ab = sit && N ? { n: abertos.length, atrasados: cd ? atras.length : null, prazo: cd ? Core.fmtPrazo(cfg.prazoH) : null } : null;
+    return [el('div', { class: 'relNums' }, cards), ...extra, pTexto('numeros', { n: N, abertos: ab, medidas }), pTexto('comparacao', fatosComp())].filter(Boolean);
   } });
   defs.push({ id: 'achados', tit: 'O que o Raio X encontrou', frase: 'O que foge do comum e merece atenção.', desenha: () => {
     if (!achados.length) return el('p', { text: 'O Raio X não encontrou nada fora do comum nestes registros.' });
-    return el('ul', { class: 'achados' }, achadosTela(achados).map(a => el('li', { class: 'achado' }, el('b', { text: a.titulo }), el('p', { text: a.frase }), el('p', { class: 'muted', text: 'Por que apareceu: ' + a.porque }), el('button', { type: 'button', text: 'Ver os registros', onclick: () => abre(a.titulo, a.lista || []) }))));
+    return [el('ul', { class: 'achados' }, achadosTela(achados).map(a => el('li', { class: 'achado' }, el('b', { text: a.titulo }), el('p', { text: a.frase }), el('p', { class: 'muted', text: 'Por que apareceu: ' + a.porque }), el('button', { type: 'button', text: 'Ver os registros', onclick: () => abre(a.titulo, a.lista || []) })))), pTexto('atencao', { achados })];
   } });
   if (abData.length) {
     defs.push({ id: 'pend', tit: 'Pendências por idade', frase: 'Há quanto tempo os registros em aberto esperam.', desenha: () => {
       const fx = Core.FAIXAS_IDADE.map(n => [n, 0, []]); abData.forEach(x => { const f = Core.faixaIdade(x.d); if (f >= 0) { fx[f][1]++; fx[f][2].push(x.r); } });
-      return [barras(fx, (k, l) => abre(k, l)), el('p', { class: 'muted', text: 'Idade contada até ' + fmtD(hojeISO()) + '.' })];
+      return [barras(fx, (k, l) => abre(k, l)), el('p', { class: 'muted', text: 'Idade contada até ' + fmtD(hojeISO()) + '.' }),
+        pTexto('pendencias', { abertos: abertos.length, atrasados: atras.length, prazo: Core.fmtPrazo(cfg.prazoH), dias: abData.reduce((m, x) => x.d > m ? x.d : m, -Infinity) })].filter(Boolean);
     } });
     defs.push({ id: 'antigos', tit: 'Os 10 mais antigos em aberto', frase: 'Há quanto tempo os registros em aberto esperam.', desenha: () => {
       const cod = camposDe(c, 'codigo')[0], top = abData.filter(x => x.d >= 0).sort((a, b) => a.r.v[cd] < b.r.v[cd] ? -1 : a.r.v[cd] > b.r.v[cd] ? 1 : (a.r.codigo < b.r.codigo ? -1 : 1)).slice(0, 10);
@@ -3209,7 +3226,7 @@ function relDefs(c, L) {
             el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
             el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length }))))))];
         }
-        return [...quadro('entrou', forma, graf, [tab]), deOnde(de0)];
+        return [...quadro('entrou', forma, graf, [tab]), pTexto('meses', { meses: lin.map(x => ({ rot: fmtM(x.m), n: x.e.length })) }), deOnde(de0)].filter(Boolean);
       } });
   }
   nOk.forEach(k => defs.push({ id: 'dist:' + k.n, tit: k.n + ': como os valores se distribuem', frase: 'Média, mediana, menores e maiores de ' + k.n + '.', desenha: () => {
@@ -3222,7 +3239,8 @@ function relDefs(c, L) {
     sel.value = gOrd.some(g => g.n === st.de) ? st.de : ''; const rotulo = el('label', { class: 'f soTela' }, 'De quem', sel);
     const corpo = () => {
       const g = gOrd.find(x => x.n === sel.value); st.de = g ? g.n : '';
-      if (!g) return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }), ...tab('5 maiores', true), ...tab('5 menores', false)];
+      if (!g) return [el('div', { class: 'relNums' }, quad('Média', e.media), quad('Mediana', e.mediana), quad('Mínimo', e.min), quad('Máximo', e.max)), el('p', { text: Core.fraseDist(e, fmtN).join(' ') }),
+        pTexto('distribuicao', { nome: k.n, mediana: fmtDin(k.n, e.mediana), min: fmtDin(k.n, e.min), max: fmtDin(k.n, e.max) }), ...tab('5 maiores', true), ...tab('5 menores', false)].filter(Boolean);
       const tot = [...agrupa(L, r => r.v[g.n])].map(([nome, l]) => ({ nome, v: numeros(l, k.n), l })).filter(x => x.v.length).map(x => ({ codigo: x.nome, nome: x.nome, valor: x.v.reduce((a, y) => a + y, 0), l: x.l })), ec = Core.estat(tot.map(x => x.valor)); if (!ec) return [el('p', { text: 'Nenhum total para calcular.' })];
       const fd = x => fmtDin(k.n, x), q2 = (rot, v) => el('button', { class: 'kpi', type: 'button', onclick: () => abre(k.n + ' por ' + g.n, com) }, el('span', { text: rot }), el('b', { text: fd(v) }), el('small', { text: 'total de ' + k.n + ' de cada ' + g.n }));
       const tb = (tit, maiores) => [el('h4', { text: tit }), tabelaTxt([g.n, 'Total de ' + k.n], Core.extremos(tot, 5, maiores).map(x => [el('button', { type: 'button', text: x.nome, onclick: () => abre(g.n + ': ' + x.nome, x.l) }), fd(x.valor)]))];
@@ -3236,7 +3254,7 @@ function relDefs(c, L) {
     defs.push({ id: 'conc:' + g.n, tit: x0.titulo, frase: 'Quem responde pela maior parte do total.', forma: true, formas: FORMAS_TIPO.cat, desenha: ctx => {
       const x = concDe(g), b = { id: 'cat\u0001' + g.n, nome: '', graf: () => ({ itens: x.itens, abrir: x.abrir, fmt: x.fv }), desenha: () => cartao({ regs: L, nome: '' }, barras(x.itens, x.abrir)) };
       const pcts = el('p', { class: 'muted soTela', text: '% do total e % acumulado: ' + x.cc.linhas.map(l => l.nome + ' ' + fmtP(l.pct) + ' e ' + fmtP(l.acum)).join(' · ') });   // o que a tabela tem a mais vai junto do gráfico (H-03)
-      return [...quadro('conc:' + g.n, ctx.forma, [tiraH3(desenhaItem(b, { forma: ctx.forma === 'tabela' ? 'barras' : ctx.forma, titulo: ctx.titulo }, L, c)), pcts], [tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)]))]), el('p', { text: x.frases.join(' ') }),
+      return [...quadro('conc:' + g.n, ctx.forma, [tiraH3(desenhaItem(b, { forma: ctx.forma === 'tabela' ? 'barras' : ctx.forma, titulo: ctx.titulo }, L, c)), pcts], [tabelaTxt([g.n, x.medida, '% do total', '% acumulado'], x.cc.linhas.map(l => [l.nome, x.fv(l.valor), fmtP(l.pct), fmtP(l.acum)]))]), el('p', { text: x.frases.join(' ') }), pTexto('destaque', fatosDestaque(x, ctx.titulo)),
         deOnde('Unidade: ' + (n1 ? (Core.cerebro.ehDinheiro(n1.n) ? 'R$' : n1.n) : pl) + ' · sobre: ' + sob(L.length) + ' · conta: ' + (n1 ? 'soma de ' + n1.n + ' de cada ' + g.n + ' (cancelados fora)' : 'contagem de ' + pl + ' de cada ' + g.n))];
     } }); });
   if (ds.length >= 2) defs.push({ id: 'tempo', tit: 'Tempo entre duas datas', frase: 'Quanto tempo passa entre ' + parTempo(ds)[0] + ' e ' + parTempo(ds)[1] + '.', forma: true, formas: FORMAS_TIPO.tempo,
@@ -3250,6 +3268,10 @@ function relDefs(c, L) {
     const vis = L.slice().sort((a, b) => cd ? (b.v[cd] || '').localeCompare(a.v[cd] || '') : a.codigo.localeCompare(b.codigo, 'pt', { numeric: true }));
     return [el('div', { class: 'tw' }, tabela(camposVis(c), vis.slice(0, 100))), el('p', { class: 'muted', text: L.length > 100 ? 'Mostrando 100 de ' + fmtI(L.length) + ' registros. No Excel vão todos.' : 'Mostrando os ' + fmtI(L.length) + ' registros.' })];
   } });
+  // V2.20 (F-138): "Para fechar", depois das partes: o período, a comparação, o primeiro destaque e o ponto de atenção principal
+  defs.fecho = () => { const pts = cd ? periodoPts(L.map(r => r.v[cd]).filter(Boolean)) : null, fc = fatosComp(), x = gOrd.length ? concDe(gOrd[0]) : null;
+    return escreve('fechamento', { n: L.length, periodo: pts ? 'de ' + fmtD(pts[0]) + ' a ' + fmtD(pts[1]) : '', comparacao: fc.sem ? '' : escreve('comparacao', Object.assign({}, fc, { medidas: [] })),
+      destaque: x ? escreve('destaque', Object.assign(fatosDestaque(x, relCfg(c, 'conc:' + gOrd[0].n).titulo || x.titulo), { n: 0 })) : '', atencao: escreve('atencao', { achados }) }); };
   return defs;
 }
 // "O que o Raio X encontrou" (9c.7): contas em Core.achadosDe; aqui só montam-se os dados da tela. Devolve TODOS os achados, na ordem de prioridade
@@ -3305,6 +3327,9 @@ function renderRel() {
     const nos = d.desenha({ ed, forma, mut, titulo: tit(d) }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
     corpo.append(sec);
   }); } finally { barrasVetor = false; }
+  // V2.20 (F-138): "Para fechar", logo antes do "Como ler" (fora do índice, como a capa)
+  const fecho = defs.fecho ? defs.fecho() : '';
+  if (fecho) corpo.append(el('section', { class: 'relParte relFecho', id: 'rel-fecho', 'aria-label': 'Para fechar' }, el('h3', { text: 'Para fechar' }), el('p', { class: 'relTexto', text: fecho })));
   // "Como ler este relatório" (R-156): sempre a última, uma linha por parte visível
   const fl = filtrosResumo(), per = datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
   corpo.append(el('section', { class: 'relParte', id: 'rel-como', 'aria-label': 'Como ler este relatório' }, el('h3', { text: 'Como ler este relatório' }),
