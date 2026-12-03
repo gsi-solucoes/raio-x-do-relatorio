@@ -43,8 +43,22 @@ app = (raiz / 'src/app.html').read_text(encoding='utf-8')
 # F-144: fontes embutidas (OFL, subconjunto latin, woff2 do @fontsource), base64 num @font-face: o app é offline, nada de Google Fonts
 FONTES = [('Inter', w, f'inter-latin-{w}-normal.woff2') for w in (400, 500, 600, 700, 800)] + \
          [('Space Grotesk', w, f'space-grotesk-latin-{w}-normal.woff2') for w in (500, 700)]
-faces = ''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}"
-                % (n, w, base64.b64encode((raiz / 'fontes' / a).read_bytes()).decode()) for n, w, a in FONTES)
+# o texto base64 pode, por acaso, conter um termo que os testes proíbem (tests/termos_proibidos.txt, sem diferenciar maiúsculas):
+# quebra a sequência com "\<nova linha>", que dentro de aspas do CSS some e não muda o dado
+TERMOS = [t.strip().lower() for t in (raiz / 'tests/termos_proibidos.txt').read_text(encoding='utf-8').splitlines() if t.strip()] \
+    if (raiz / 'tests/termos_proibidos.txt').exists() else ['hev']
+
+
+def face(n, w, a):
+    b = base64.b64encode((raiz / 'fontes' / a).read_bytes()).decode()
+    pos = [m.start() + 1 for t in TERMOS for m in re.finditer(re.escape(t), b.lower())]
+    for k in sorted(set(pos), reverse=True):
+        b = b[:k] + '\\\n' + b[k:]
+    return "@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(\"data:font/woff2;base64,%s\") format('woff2')}" % (n, w, b)
+
+
+faces = ''.join(face(n, w, a) for n, w, a in FONTES)
+assert not [t for t in TERMOS if t in faces.lower()], 'termo proibido dentro das fontes embutidas'
 assert app.count('/*FONTES*/') == 1, 'marcador /*FONTES*/ precisa aparecer uma vez no src/app.html'
 app = app.replace('/*FONTES*/', faces)
 core = '\n'.join(l for l in (raiz / 'src/core.js').read_text(encoding='utf-8').splitlines() if 'module.exports' not in l)

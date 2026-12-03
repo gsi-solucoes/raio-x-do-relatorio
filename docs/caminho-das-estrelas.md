@@ -10,3 +10,4 @@ Atualizado em 25/11/2026. O app não tem serviço externo, então quase nada dep
 | Exemplos de XLSX e PDF de outro sistema | Etapa 7 | ⏳ quando chegar a etapa 7 | — |
 | Domínio próprio (opcional) | Link bonito, ex.: raiox.gsi… | ⏳ opcional | Trocar CNAME do Pages |
 | Repositório com o nome novo (`raio-x-do-relatorio`) | Link do app com o nome do produto | ⏳ Galindo renomeia no GitHub (a conversa não tem permissão) | Links dos documentos já atualizados |
+| Fontes Inter 5.3.0 e Space Grotesk 5.3.0 (@fontsource, OFL) | Tema raio X (F-144) | ✅ copiadas em `fontes/` e embutidas pelo `build.py`; sem Google Fonts em uso | — |
