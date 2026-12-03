@@ -35,7 +35,7 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | Toca em **Escolher logo** e escolhe uma imagem | Reduz a imagem e mostra no topo, na impressão e na capa do Excel ⚖️ D-03 |
 | Toca em **Apagar logo** | Tira o logo do topo e da capa |
 | Em **Metas**, muda a meta (padrão 90%) e o prazo "dentro do prazo" (padrão 24 h) | O bloco **Tempo entre duas datas** (só ele) mostra "Dentro de 24 h: X%" e, embaixo, "Acima da meta de 90%" ou "faltam X pontos para a meta de 90%"; o prazo novo muda o "dentro de". Sem esse bloco, a meta não aparece. Meta vazia: some a frase da meta |
-| Olha um tempo (mediana, média, maior) no Painel ou no relatório | Até **48 h** o tempo sai em horas e minutos ("30 h 00 min"); **acima de 48 h** sai em dias inteiros ("317 h" vira "13 dias") (F-143) |
+| Olha um tempo (mediana, média, maior) no Painel ou no relatório | Até **48 h** o tempo sai em horas e minutos ("30 h 00 min"); **acima de 48 h** sai em dias, com as horas e os minutos que sobram ("317 h" vira "13 dias 5 h", "68 h" vira "2 dias 20 h", "72 h" vira "3 dias") (F-143) |
 
 **Linguagem simples (F-82):** o **Seu painel** e o ⓘ de cada bloco falam em palavras do dia a dia (ex.: "Quantas linhas o arquivo tem. Período: de 03/01/2026 a 27/11/2026. Sem filtros."; "valor do meio (metade das linhas fica abaixo dele)" no lugar de mediana). Só as contas suas e os indicadores pedidos por escrito mostram "Conta: …". A janela de registros também tem ⓘ (o que fazem _, □ e ×, e os botões Limpar seleção, Imprimir e Copiar).
 **Regras e limites:** logo até 2 MB (vira imagem de até 240 px). Config fica só neste aparelho e entra no backup.

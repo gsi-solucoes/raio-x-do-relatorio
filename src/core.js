@@ -103,7 +103,8 @@ var Core = (function () {
   function hm(ms) {
     if (ms == null || isNaN(ms)) return '—';
     var m = Math.round(ms / 60000), h = Math.floor(m / 60), mi = m % 60;
-    if (m > 48 * 60) return Math.round(m / 1440) + ' dias';   // F-143: acima de 48 h, em dias (317 h = "13 dias"); até 48 h, em horas
+    if (m > 48 * 60) { var d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;   // F-143: acima de 48 h, em dias sem perder horas e minutos
+      return d + ' dias' + (hh ? ' ' + hh + ' h' : '') + (mm ? ' ' + mm + ' min' : ''); }   // 317 h = "13 dias 5 h", 72 h = "3 dias"; até 48 h, em horas
     return h ? h + ' h ' + (mi < 10 ? '0' : '') + mi + ' min' : mi + ' min';
   }
   function mediana(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }

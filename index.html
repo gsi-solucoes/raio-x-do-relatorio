@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lPjSyqbgElrREJM5sQPzV05fi/YytJ7L06oCDdn0e+o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dDFYKJrDFdivaVjio9dZ6AxVdI9QJAuY0d5DgbeD/6Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -396,7 +396,8 @@ var Core = (function () {
   function hm(ms) {
     if (ms == null || isNaN(ms)) return '—';
     var m = Math.round(ms / 60000), h = Math.floor(m / 60), mi = m % 60;
-    if (m > 48 * 60) return Math.round(m / 1440) + ' dias';   // F-143: acima de 48 h, em dias (317 h = "13 dias"); até 48 h, em horas
+    if (m > 48 * 60) { var d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;   // F-143: acima de 48 h, em dias sem perder horas e minutos
+      return d + ' dias' + (hh ? ' ' + hh + ' h' : '') + (mm ? ' ' + mm + ' min' : ''); }   // 317 h = "13 dias 5 h", 72 h = "3 dias"; até 48 h, em horas
     return h ? h + ' h ' + (mi < 10 ? '0' : '') + mi + ' min' : mi + ' min';
   }
   function mediana(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
@@ -3295,7 +3296,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "bac854400c", VERSAO_DATA = "03/12/2026 03h10";
+const VERSAO = "2d5b808b82", VERSAO_DATA = "03/12/2026 04h33";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
