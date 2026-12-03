@@ -40,6 +40,13 @@ familias = json_embutido('familias_de_palavras.json', lambda d: eh(d) and 'OpenW
                          and isinstance(d.get('familias'), list) and all(isinstance(f, list) and len(f) >= 2 and all(type(w) is str for w in f) for f in d['familias'])
                          and len({w for f in d['familias'] for w in f}) <= 300)
 app = (raiz / 'src/app.html').read_text(encoding='utf-8')
+# F-144: fontes embutidas (OFL, subconjunto latin, woff2 do @fontsource), base64 num @font-face: o app é offline, nada de Google Fonts
+FONTES = [('Inter', w, f'inter-latin-{w}-normal.woff2') for w in (400, 500, 600, 700, 800)] + \
+         [('Space Grotesk', w, f'space-grotesk-latin-{w}-normal.woff2') for w in (500, 700)]
+faces = ''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}"
+                % (n, w, base64.b64encode((raiz / 'fontes' / a).read_bytes()).decode()) for n, w, a in FONTES)
+assert app.count('/*FONTES*/') == 1, 'marcador /*FONTES*/ precisa aparecer uma vez no src/app.html'
+app = app.replace('/*FONTES*/', faces)
 core = '\n'.join(l for l in (raiz / 'src/core.js').read_text(encoding='utf-8').splitlines() if 'module.exports' not in l)
 assert all(core.count('/*%s*/null' % k) == 1 for k in ('CARGA', 'LIVRO', 'FAMILIAS')), 'marcadores /*CARGA*/, /*LIVRO*/ e /*FAMILIAS*/ precisam aparecer uma vez'
 core = re.sub(r'/\*(CARGA|LIVRO|FAMILIAS)\*/null', lambda m: {'CARGA': carga, 'LIVRO': livro, 'FAMILIAS': familias}[m.group(1)], core)   # uma passada só (B-2)

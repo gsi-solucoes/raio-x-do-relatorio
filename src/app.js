@@ -68,7 +68,7 @@ const NOME_RUIM = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u
    'regcli' e a memória '\u0001<id>'. A migração não copia nada: só registra o que existe como o cliente 1 (não perde nem
    duplica, e reabrir não refaz). */
 const CLI_PADRAO = 'Meu cliente', CLI_MAX = 50, CLI_NOME = 60;
-const CLI_CORES = ['#1f6feb', '#1a7f37', '#9a6700', '#cf222e', '#8250df', '#bc4c00', '#0f7b85', '#bf3989'];   // ⚖️ D-103: paleta de 8, a próxima livre
+const CLI_CORES = ['#22D3EE', '#14B8A6', '#38BDF8', '#34D399', '#67E8F9', '#5EEAD4', '#0891B2', '#A5F3FC'];   // ⚖️ D-103: paleta de 8, a próxima livre
 const CLI_LS = ['gos_cfg', 'raiox_fmt', 'raiox_conj', 'raiox_acomp', 'raiox_meus', 'raiox_sin', 'raiox_contas', 'raiox_layout', 'raiox_relatorio'];
 const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '', cancelados: '' };
 const cliLegado = c => c.id === 'c1';
@@ -1726,7 +1726,29 @@ function cartaoTempo(L, c, ds, titulo) {
   const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
-    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));
+    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)), mostradoresTempo(durs, pct));
+}
+// F-144 (tema raio X): três mostradores redondos (no prazo, tempo típico, maior tempo), só desenho; os números são os do cartão
+function mostrador(rotulo, valor, frac, nota) {
+  const f = Number.isFinite(frac) ? Math.max(0, Math.min(1, frac)) : 0, C = 2 * Math.PI * 62, an = f * 2 * Math.PI - Math.PI / 2;
+  const svg = sv('svg', { viewBox: '0 0 200 200', width: 150, height: 150, 'aria-hidden': 'true', class: 'mostrador' });
+  svg.append(sv('circle', { cx: 100, cy: 100, r: 92, fill: 'none', stroke: '#24454F', 'stroke-width': 1 }));
+  for (let i = 0; i < 60; i++) {
+    const a = i / 60 * 2 * Math.PI - Math.PI / 2, lg = i % 5 === 0, r1 = lg ? 76 : 80, P = (r, k) => n4(100 + r * (k ? Math.sin(a) : Math.cos(a)));
+    svg.append(sv('line', { x1: P(r1, 0), y1: P(r1, 1), x2: P(88, 0), y2: P(88, 1), stroke: i / 60 <= f ? '#22D3EE' : '#2B5560', 'stroke-width': lg ? 2 : 1 }));
+  }
+  svg.append(sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#1A353D', 'stroke-width': 10 }),
+    sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#22D3EE', 'stroke-width': 10, 'stroke-dasharray': n4(C * f) + ' ' + n4(C), transform: 'rotate(-90 100 100)', class: 'brilho' }),
+    sv('line', { x1: 100, y1: 100, x2: n4(100 + 50 * Math.cos(an)), y2: n4(100 + 50 * Math.sin(an)), stroke: '#E0FDFF', 'stroke-width': 2 }),
+    sv('circle', { cx: 100, cy: 100, r: 4, fill: '#E0FDFF' }),
+    svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': valor.length > 7 ? 15 : 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }));
+  return el('div', { class: 'mostradorItem' }, svg, el('span', { class: 'mRot', text: rotulo }), el('span', { class: 'mNota', text: nota }));
+}
+function mostradoresTempo(durs, pct) {
+  if (!durs.length) return null;
+  const mx = Math.max(...durs), md = Core.mediana(durs);
+  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, (cfg.meta === undefined ? 90 : cfg.meta) != null ? 'meta ' + (cfg.meta === undefined ? 90 : cfg.meta) + '%' : 'prazo da Config'),
+    mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio'), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
 }
 /* ---------- V2.17 (F-116): toda informação ligada ao registro: unidade (nome do registro), relações e tempos por categoria ---------- */
 // nome do registro: o da Config; senão sai do título da coluna que identifica ("Nota Fiscal" -> "N.F.", "Código do pedido" -> "pedido") ⚖️ D-193
@@ -2245,7 +2267,7 @@ const vizinho = (L, i, d) => { let j = L.itens.findIndex(x => x.k === i.k) + d; 
 const troca = (L, i, d) => { const a = L.itens.findIndex(x => x.k === i.k), j = vizinho(L, i, d); if (j >= 0) { const t = L.itens[a]; L.itens[a] = L.itens[j]; L.itens[j] = t; } };
 
 const sv = (tag, p, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [a, v] of Object.entries(p || {})) e.setAttribute(a, String(v)); kids.forEach(k => e.append(k)); return e; };
-const COR_PZ = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+const COR_PZ = ['#22D3EE', '#14B8A6', '#38BDF8', '#34D399', '#E0FDFF', '#1E7480', '#67E8F9', '#5EEAD4'];   // F-144: paleta ciano/verde-água, sem vermelho nem âmbar
 const rotI = x => x[3] != null ? x[3] : x[1];
 function pizzaSvg(it, abrir) {
   const tot = it.reduce((a, x) => a + Math.max(0, x[1]), 0); if (!tot || !Number.isFinite(tot)) return barras(it, abrir);
