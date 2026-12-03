@@ -215,7 +215,14 @@ def carga_e_livro_do_index(html):
     h = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode()
     linha = next(l for l in script.splitlines() if 'var CARGA_TXT = ' in l)
     js = linha + "\nconsole.log(JSON.stringify([CARGA_TXT, LIVRO_TXT]));"
-    p = subprocess.run(['node', '-e', js], capture_output=True, text=True, timeout=60)
+    # F-138: por arquivo, como o test_f107.node (a linha com a carga e o livro passa dos 128 KB que o Linux aceita num argumento)
+    import tempfile
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
+        f.write(js)
+    try:
+        p = subprocess.run(['node', f.name], capture_output=True, text=True, timeout=60)
+    finally:
+        os.unlink(f.name)
     assert p.returncode == 0, p.stderr[-1000:]
     carga, livro = json.loads(p.stdout)
     return json.loads(carga), json.loads(livro), ("'sha256-%s'" % h) in html
