@@ -1,0 +1,477 @@
+ORDEM DE SERVIÇO;;;
+O.S.:;3000;Situação:;Em andamento
+Solicitante:;Setor Teste 5;Abertura:;16/09/2026 13:32
+Técnico;Início;Fim;Serviço
+Técnico 4;17/09/2026 11:32;17/09/2026 12:59;Limpeza de calha
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3001;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;02/11/2026 17:28
+Técnico;Início;Fim;Serviço
+Técnico 1;02/11/2026 19:28;02/11/2026 20:18;Pintura
+Técnico 1;03/11/2026 00:18;03/11/2026 02:43;Troca de torneira
+Técnico 3;03/11/2026 18:43;03/11/2026 22:06;Reparo de tomada
+Encerramento:;04/11/2026 12:06;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3002;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;03/10/2026 13:59
+Técnico;Início;Fim;Serviço
+Técnico 1;04/10/2026 16:59;04/10/2026 20:39;Troca de torneira
+Técnico 3;05/10/2026 07:39;05/10/2026 08:31;Pintura
+Encerramento:;06/10/2026 00:31;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3003;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;19/09/2026 17:19
+Técnico;Início;Fim;Serviço
+Técnico 3;20/09/2026 22:19;21/09/2026 00:23;Conserto de porta
+Técnico 4;21/09/2026 14:23;21/09/2026 15:16;Limpeza de calha
+Técnico 1;22/09/2026 09:16;22/09/2026 11:53;Conserto de porta
+Encerramento:;23/09/2026 05:53;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3004;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;16/11/2026 15:25
+Técnico;Início;Fim;Serviço
+Técnico 4;17/11/2026 01:25;17/11/2026 04:19;Limpeza de calha
+Técnico 1;17/11/2026 21:19;18/11/2026 01:15;Limpeza de calha
+Encerramento:;18/11/2026 10:15;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3005;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;17/09/2026 08:45
+Técnico;Início;Fim;Serviço
+Técnico 4;18/09/2026 14:45;18/09/2026 15:41;Conserto de porta
+Técnico 2;18/09/2026 20:41;18/09/2026 23:14;Troca de lâmpada
+Técnico 4;19/09/2026 14:14;19/09/2026 17:36;Troca de torneira
+Encerramento:;20/09/2026 12:36;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3006;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;03/10/2026 16:25
+Técnico;Início;Fim;Serviço
+Técnico 4;04/10/2026 11:25;04/10/2026 14:03;Conserto de porta
+Técnico 3;05/10/2026 04:03;05/10/2026 05:24;Pintura
+Técnico 2;05/10/2026 06:24;05/10/2026 07:02;Troca de torneira
+Encerramento:;06/10/2026 04:02;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3007;Situação:;Em andamento
+Solicitante:;Setor Teste 4;Abertura:;29/10/2026 16:59
+Técnico;Início;Fim;Serviço
+Técnico 4;30/10/2026 05:59;30/10/2026 07:35;Conserto de porta
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3008;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;03/11/2026 14:35
+Técnico;Início;Fim;Serviço
+Técnico 4;04/11/2026 18:35;04/11/2026 20:26;Troca de lâmpada
+Técnico 3;05/11/2026 11:26;05/11/2026 14:52;Conserto de porta
+Encerramento:;05/11/2026 21:52;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3009;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;25/10/2026 15:04
+Técnico;Início;Fim;Serviço
+Técnico 1;26/10/2026 21:04;26/10/2026 23:08;Reparo de tomada
+Técnico 4;27/10/2026 13:08;27/10/2026 14:15;Troca de lâmpada
+Encerramento:;27/10/2026 18:15;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3010;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;01/09/2026 15:37
+Técnico;Início;Fim;Serviço
+Técnico 2;02/09/2026 19:37;02/09/2026 22:43;Reparo de tomada
+Encerramento:;03/09/2026 03:43;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3011;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;19/11/2026 08:48
+Técnico;Início;Fim;Serviço
+Técnico 3;19/11/2026 18:48;19/11/2026 22:31;Reparo de tomada
+Técnico 4;19/11/2026 23:31;20/11/2026 01:21;Troca de torneira
+Técnico 2;20/11/2026 06:21;20/11/2026 09:10;Conserto de porta
+Encerramento:;21/11/2026 05:10;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3012;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;17/09/2026 17:56
+Técnico;Início;Fim;Serviço
+Técnico 2;18/09/2026 04:56;18/09/2026 07:12;Reparo de tomada
+Encerramento:;19/09/2026 03:12;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3013;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;10/10/2026 16:26
+Técnico;Início;Fim;Serviço
+Técnico 2;11/10/2026 19:26;11/10/2026 22:09;Conserto de porta
+Encerramento:;12/10/2026 00:09;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3014;Situação:;Em andamento
+Solicitante:;Setor Teste 1;Abertura:;14/09/2026 14:56
+Técnico;Início;Fim;Serviço
+Técnico 3;14/09/2026 17:56;14/09/2026 21:11;Troca de lâmpada
+Técnico 4;14/09/2026 22:11;15/09/2026 00:51;Pintura
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3015;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;28/10/2026 13:58
+Técnico;Início;Fim;Serviço
+Técnico 2;29/10/2026 06:58;29/10/2026 09:54;Reparo de tomada
+Técnico 2;30/10/2026 04:54;30/10/2026 07:37;Conserto de porta
+Encerramento:;31/10/2026 04:37;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3016;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;14/10/2026 15:38
+Técnico;Início;Fim;Serviço
+Técnico 4;15/10/2026 14:38;15/10/2026 15:25;Troca de lâmpada
+Técnico 2;15/10/2026 22:25;16/10/2026 01:40;Troca de lâmpada
+Técnico 4;16/10/2026 19:40;16/10/2026 20:22;Troca de torneira
+Encerramento:;17/10/2026 04:22;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3017;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;01/11/2026 08:08
+Técnico;Início;Fim;Serviço
+Técnico 2;01/11/2026 16:08;01/11/2026 17:13;Troca de torneira
+Técnico 3;01/11/2026 23:13;02/11/2026 01:22;Conserto de porta
+Técnico 1;02/11/2026 19:22;02/11/2026 21:38;Conserto de porta
+Encerramento:;03/11/2026 08:38;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3018;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;24/09/2026 13:11
+Técnico;Início;Fim;Serviço
+Técnico 4;25/09/2026 05:11;25/09/2026 09:00;Pintura
+Técnico 3;26/09/2026 00:00;26/09/2026 01:15;Limpeza de calha
+Encerramento:;26/09/2026 18:15;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3019;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;27/10/2026 09:33
+Técnico;Início;Fim;Serviço
+Técnico 1;28/10/2026 12:33;28/10/2026 16:31;Reparo de tomada
+Técnico 1;29/10/2026 00:31;29/10/2026 01:02;Conserto de porta
+Encerramento:;29/10/2026 13:02;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3020;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;23/10/2026 16:50
+Técnico;Início;Fim;Serviço
+Técnico 3;23/10/2026 18:50;23/10/2026 20:00;Limpeza de calha
+Técnico 2;24/10/2026 15:00;24/10/2026 18:52;Troca de lâmpada
+Encerramento:;25/10/2026 15:52;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3021;Situação:;Em andamento
+Solicitante:;Setor Teste 5;Abertura:;06/10/2026 16:48
+Técnico;Início;Fim;Serviço
+Técnico 3;07/10/2026 17:48;07/10/2026 20:43;Limpeza de calha
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3022;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;25/11/2026 16:08
+Técnico;Início;Fim;Serviço
+Técnico 4;26/11/2026 19:08;26/11/2026 20:02;Reparo de tomada
+Técnico 1;27/11/2026 00:02;27/11/2026 03:27;Pintura
+Encerramento:;27/11/2026 10:27;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3023;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;22/11/2026 09:32
+Técnico;Início;Fim;Serviço
+Técnico 3;22/11/2026 19:32;22/11/2026 20:18;Pintura
+Técnico 3;23/11/2026 02:18;23/11/2026 03:54;Troca de lâmpada
+Técnico 3;23/11/2026 04:54;23/11/2026 07:09;Conserto de porta
+Encerramento:;23/11/2026 09:09;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3024;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;08/09/2026 09:15
+Técnico;Início;Fim;Serviço
+Técnico 3;08/09/2026 20:15;08/09/2026 21:09;Pintura
+Encerramento:;09/09/2026 13:09;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3025;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;17/11/2026 17:02
+Técnico;Início;Fim;Serviço
+Técnico 4;18/11/2026 05:02;18/11/2026 06:27;Conserto de porta
+Técnico 3;18/11/2026 10:27;18/11/2026 13:52;Limpeza de calha
+Técnico 3;18/11/2026 22:52;19/11/2026 01:01;Pintura
+Encerramento:;19/11/2026 04:01;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3026;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;26/10/2026 08:18
+Técnico;Início;Fim;Serviço
+Técnico 1;26/10/2026 19:18;26/10/2026 23:04;Pintura
+Técnico 1;27/10/2026 13:04;27/10/2026 14:55;Limpeza de calha
+Técnico 1;28/10/2026 01:55;28/10/2026 03:15;Troca de torneira
+Encerramento:;28/10/2026 08:15;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3027;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;21/09/2026 17:07
+Técnico;Início;Fim;Serviço
+Técnico 3;21/09/2026 20:07;21/09/2026 22:50;Limpeza de calha
+Encerramento:;22/09/2026 09:50;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3028;Situação:;Em andamento
+Solicitante:;Setor Teste 2;Abertura:;04/09/2026 14:37
+Técnico;Início;Fim;Serviço
+Técnico 4;05/09/2026 03:37;05/09/2026 05:45;Reparo de tomada
+Técnico 2;05/09/2026 19:45;05/09/2026 23:04;Reparo de tomada
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3029;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;09/11/2026 08:42
+Técnico;Início;Fim;Serviço
+Técnico 3;10/11/2026 07:42;10/11/2026 09:53;Reparo de tomada
+Técnico 1;10/11/2026 17:53;10/11/2026 18:28;Pintura
+Técnico 4;11/11/2026 12:28;11/11/2026 15:00;Pintura
+Encerramento:;12/11/2026 03:00;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3030;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;18/09/2026 17:05
+Técnico;Início;Fim;Serviço
+Técnico 3;19/09/2026 12:05;19/09/2026 15:21;Pintura
+Encerramento:;20/09/2026 09:21;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3031;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;11/10/2026 08:42
+Técnico;Início;Fim;Serviço
+Técnico 1;12/10/2026 06:42;12/10/2026 09:12;Reparo de tomada
+Encerramento:;13/10/2026 03:12;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3032;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;20/09/2026 14:45
+Técnico;Início;Fim;Serviço
+Técnico 3;21/09/2026 17:45;21/09/2026 20:38;Pintura
+Encerramento:;22/09/2026 04:38;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3033;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;18/10/2026 13:29
+Técnico;Início;Fim;Serviço
+Técnico 3;19/10/2026 08:29;19/10/2026 12:20;Reparo de tomada
+Técnico 4;19/10/2026 18:20;19/10/2026 21:30;Reparo de tomada
+Encerramento:;20/10/2026 14:30;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3034;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;01/09/2026 13:52
+Técnico;Início;Fim;Serviço
+Técnico 1;02/09/2026 13:52;02/09/2026 17:45;Troca de torneira
+Técnico 3;02/09/2026 23:45;03/09/2026 00:36;Pintura
+Encerramento:;03/09/2026 19:36;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3035;Situação:;Em andamento
+Solicitante:;Setor Teste 1;Abertura:;04/10/2026 10:45
+Técnico;Início;Fim;Serviço
+Técnico 2;05/10/2026 16:45;05/10/2026 19:31;Troca de torneira
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3036;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;10/10/2026 17:02
+Técnico;Início;Fim;Serviço
+Técnico 2;11/10/2026 07:02;11/10/2026 09:44;Limpeza de calha
+Técnico 2;11/10/2026 13:44;11/10/2026 14:35;Troca de torneira
+Técnico 3;12/10/2026 03:35;12/10/2026 05:30;Pintura
+Encerramento:;12/10/2026 08:30;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3037;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;15/11/2026 11:10
+Técnico;Início;Fim;Serviço
+Técnico 3;15/11/2026 22:10;15/11/2026 23:53;Reparo de tomada
+Técnico 1;16/11/2026 12:53;16/11/2026 14:11;Limpeza de calha
+Técnico 3;17/11/2026 06:11;17/11/2026 08:29;Limpeza de calha
+Encerramento:;17/11/2026 15:29;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3038;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;06/11/2026 08:11
+Técnico;Início;Fim;Serviço
+Técnico 1;07/11/2026 03:11;07/11/2026 04:22;Troca de lâmpada
+Encerramento:;07/11/2026 22:22;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3039;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;25/11/2026 08:53
+Técnico;Início;Fim;Serviço
+Técnico 2;25/11/2026 12:53;25/11/2026 14:40;Limpeza de calha
+Técnico 2;25/11/2026 19:40;25/11/2026 22:43;Reparo de tomada
+Encerramento:;26/11/2026 03:43;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3040;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;12/10/2026 15:06
+Técnico;Início;Fim;Serviço
+Técnico 3;13/10/2026 05:06;13/10/2026 08:13;Troca de torneira
+Técnico 4;13/10/2026 12:13;13/10/2026 14:12;Conserto de porta
+Encerramento:;13/10/2026 19:12;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3041;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;11/11/2026 16:15
+Técnico;Início;Fim;Serviço
+Técnico 3;12/11/2026 15:15;12/11/2026 18:14;Troca de lâmpada
+Técnico 1;12/11/2026 21:14;13/11/2026 01:03;Conserto de porta
+Encerramento:;13/11/2026 12:03;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3042;Situação:;Em andamento
+Solicitante:;Setor Teste 3;Abertura:;04/10/2026 11:10
+Técnico;Início;Fim;Serviço
+Técnico 3;05/10/2026 02:10;05/10/2026 05:03;Pintura
+Técnico 3;05/10/2026 21:03;05/10/2026 23:16;Reparo de tomada
+Técnico 4;06/10/2026 06:16;06/10/2026 10:12;Reparo de tomada
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3043;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;15/10/2026 14:53
+Técnico;Início;Fim;Serviço
+Técnico 4;16/10/2026 04:53;16/10/2026 06:02;Troca de torneira
+Encerramento:;17/10/2026 02:02;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3044;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;24/11/2026 10:27
+Técnico;Início;Fim;Serviço
+Técnico 3;24/11/2026 22:27;25/11/2026 00:18;Conserto de porta
+Encerramento:;25/11/2026 10:18;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3045;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;19/09/2026 16:40
+Técnico;Início;Fim;Serviço
+Técnico 1;20/09/2026 01:40;20/09/2026 02:46;Pintura
+Técnico 4;20/09/2026 12:46;20/09/2026 15:43;Troca de torneira
+Encerramento:;21/09/2026 05:43;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3046;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;22/10/2026 08:35
+Técnico;Início;Fim;Serviço
+Técnico 1;23/10/2026 07:35;23/10/2026 09:31;Troca de torneira
+Técnico 2;24/10/2026 01:31;24/10/2026 04:54;Conserto de porta
+Encerramento:;24/10/2026 17:54;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3047;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;22/11/2026 13:03
+Técnico;Início;Fim;Serviço
+Técnico 3;23/11/2026 14:03;23/11/2026 14:35;Limpeza de calha
+Encerramento:;24/11/2026 00:35;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3048;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;17/09/2026 13:37
+Técnico;Início;Fim;Serviço
+Técnico 3;18/09/2026 04:37;18/09/2026 07:10;Troca de lâmpada
+Técnico 2;18/09/2026 09:10;18/09/2026 12:53;Troca de torneira
+Encerramento:;18/09/2026 17:53;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3049;Situação:;Em andamento
+Solicitante:;Setor Teste 1;Abertura:;24/11/2026 12:20
+Técnico;Início;Fim;Serviço
+Técnico 4;25/11/2026 14:20;25/11/2026 18:12;Limpeza de calha
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3050;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;19/11/2026 13:05
+Técnico;Início;Fim;Serviço
+Técnico 1;20/11/2026 13:05;20/11/2026 15:52;Troca de lâmpada
+Encerramento:;20/11/2026 21:52;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3051;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;13/10/2026 11:29
+Técnico;Início;Fim;Serviço
+Técnico 3;14/10/2026 08:29;14/10/2026 09:42;Troca de lâmpada
+Técnico 2;15/10/2026 04:42;15/10/2026 06:58;Troca de lâmpada
+Técnico 4;15/10/2026 07:58;15/10/2026 09:37;Troca de lâmpada
+Encerramento:;15/10/2026 16:37;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3052;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;10/11/2026 16:14
+Técnico;Início;Fim;Serviço
+Técnico 3;11/11/2026 15:14;11/11/2026 17:11;Pintura
+Técnico 4;12/11/2026 04:11;12/11/2026 07:16;Pintura
+Técnico 3;12/11/2026 23:16;13/11/2026 01:09;Troca de lâmpada
+Encerramento:;13/11/2026 18:09;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3053;Situação:;Concluída
+Solicitante:;Setor Teste 3;Abertura:;18/09/2026 08:30
+Técnico;Início;Fim;Serviço
+Técnico 3;18/09/2026 18:30;18/09/2026 19:50;Pintura
+Técnico 4;19/09/2026 12:50;19/09/2026 16:27;Pintura
+Encerramento:;20/09/2026 00:27;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3054;Situação:;Concluída
+Solicitante:;Setor Teste 4;Abertura:;14/11/2026 08:52
+Técnico;Início;Fim;Serviço
+Técnico 3;15/11/2026 13:52;15/11/2026 17:27;Conserto de porta
+Encerramento:;16/11/2026 14:27;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3055;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;12/09/2026 16:33
+Técnico;Início;Fim;Serviço
+Técnico 3;13/09/2026 04:33;13/09/2026 06:24;Pintura
+Técnico 2;13/09/2026 12:24;13/09/2026 13:13;Pintura
+Encerramento:;14/09/2026 07:13;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3056;Situação:;Em andamento
+Solicitante:;Setor Teste 1;Abertura:;06/11/2026 14:40
+Técnico;Início;Fim;Serviço
+Técnico 4;07/11/2026 11:40;07/11/2026 12:17;Reparo de tomada
+Encerramento:;;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3057;Situação:;Concluída
+Solicitante:;Setor Teste 5;Abertura:;25/10/2026 16:54
+Técnico;Início;Fim;Serviço
+Técnico 3;25/10/2026 22:54;26/10/2026 00:18;Troca de torneira
+Técnico 3;26/10/2026 16:18;26/10/2026 17:22;Pintura
+Técnico 2;27/10/2026 06:22;27/10/2026 09:08;Reparo de tomada
+Encerramento:;28/10/2026 06:08;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3058;Situação:;Concluída
+Solicitante:;Setor Teste 2;Abertura:;10/11/2026 10:46
+Técnico;Início;Fim;Serviço
+Técnico 1;10/11/2026 16:46;10/11/2026 19:42;Troca de torneira
+Técnico 3;10/11/2026 21:42;10/11/2026 23:23;Reparo de tomada
+Técnico 3;11/11/2026 04:23;11/11/2026 06:01;Reparo de tomada
+Encerramento:;11/11/2026 22:01;;
+;;;
+ORDEM DE SERVIÇO;;;
+O.S.:;3059;Situação:;Concluída
+Solicitante:;Setor Teste 1;Abertura:;22/09/2026 10:44
+Técnico;Início;Fim;Serviço
+Técnico 2;23/09/2026 12:44;23/09/2026 16:08;Conserto de porta
+Encerramento:;24/09/2026 13:08;;
+;;;
