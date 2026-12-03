@@ -29,6 +29,7 @@ ORDEM = {p: i for i, p in enumerate(LIVRO['ordem_natural_das_datas'])}
 LIMIAR = LIVRO['limiar_de_certeza']
 PESO_REGRA = 4.0          # o neurônio das regras começa forte: no dia zero o cérebro concorda com a fórmula
 PESO_RAIZ = 1.0           # raiz do livro de conceitos → papel da data
+FIRME_MIN, FIRME_TETO = 1.0, 3.0   # F-136: correção firme da pessoa (soma sinal × força) que passa à frente da escola
 PROVISORIO = 0.3          # lembrança do que ele concluiu sozinho, até alguém conferir
 CONF_REGRA = {'alta': 1.0, 'média': 0.6, 'baixa': 0.3}
 
@@ -159,7 +160,21 @@ class Memoria:
 
     def lembrar(self, parte, sinais):          # só o que serve para estas pistas
         cands = TIPOS if parte == 'tipo' else PAPEIS
-        return {c: sum(sv * self.peso(parte, f, c) for f, sv in sinais.items()) for c in cands}
+        placar = {c: sum(sv * self.peso(parte, f, c) for f, sv in sinais.items()) for c in cands}
+        # F-136 (⚖️ D-244, concepção V2: "a correção da pessoa vale"): resposta FIRME da pessoa nestas mesmas pistas fica acima
+        # da melhor da escola, com margem que cresce com as correções (teto FIRME_TETO). Sem isso a carga, que só cresce com as
+        # aulas, passava por cima da correção e o oráculo D reprovava quase toda aula. "Apagar o que aprendeu" desfaz.
+        firme = {}
+        for f, sv in sinais.items():
+            if sv <= 0: continue
+            for c, u in self.uso[parte].get(f, {}).items():
+                if u[1] and u[0] > 0 and c in placar: firme[c] = firme.get(c, 0.0) + sv * u[0]
+        if firme:
+            c, v = max(firme.items(), key=lambda kv: (kv[1], kv[0]))
+            if v >= FIRME_MIN:
+                outros = [w for k, w in placar.items() if k != c]
+                placar[c] = max(placar[c], (max(outros) if outros else 0.0) + min(v, FIRME_TETO))
+        return placar
 
     # Escola: exercício com gabarito ajusta as ligações da carga de fora
     def aprender(self, parte, sinais, certo, achou, certeza, taxa=None, vocab=None):

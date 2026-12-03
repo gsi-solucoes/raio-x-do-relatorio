@@ -3394,6 +3394,8 @@ function compartilharAprendizado() {
   d.oncancel = () => d.remove(); document.body.append(d); d.showModal();
 }
 function renderAprendeu() {
+  { const k = Core.cerebro.carga(), x = $('#infoFabrica');   // V2.10 (F-136): a versão da carga que veio da sala de aula
+    if (x) x.textContent = k && k.embutida ? 'Conhecimento de fábrica: versão ' + k.versao + ' (' + Number(k.aulas || 0).toLocaleString('pt-BR') + ' aulas na sala de aula da GSI)' : 'Conhecimento de fábrica: só o básico (sem aulas)'; }
   const uso = Core.memoria.uso(), r = Core.cerebro.resumo(uso), regras = Core.cerebro.regrasCriadas(uso), l = $('#listaRegras');
   const n = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
   $('#infoAprendeu').textContent = r.respostas || r.pistas || regras.length ? 'Aprendi com ' + n(r.respostas, 'resposta sua', 'respostas suas') + ': ' + n(r.pistas, 'palavra de rótulo', 'palavras de rótulo') + ' e ' + n(regras.length, 'regra criada', 'regras criadas') + '.' : 'Ainda não aprendi nada com o seu uso.';

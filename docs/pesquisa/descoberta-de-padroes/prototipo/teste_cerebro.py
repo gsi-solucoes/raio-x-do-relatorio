@@ -66,6 +66,8 @@ m = C.carregar_memoria(); mapa, cs = C.pensar(cam, m)
 alvo = next(c for c in cs if c['parte'] == 'data')
 antes = alvo['conceito']; outro = next(p for p in C.PAPEIS if p not in (antes, 'Outra'))
 s = dict(alvo['sinais']); s['rot:visita'] = 1.0
+# F-136: "antes" = a resposta para ESTAS pistas antes da correção (a escola pode já conhecer "visita": "Última Visita" é Outra)
+antes = C._decidir(m.lembrar('data', s))[0][0][0]; outro = next(p for p in C.PAPEIS if p not in (antes, 'Outra'))
 for _ in range(6): m.guardar('data', s, outro, antes, pela_pessoa=True, vocab={'visita'})
 depois = C._decidir(m.lembrar('data', s))[0][0][0]
 m.apagar_o_que_aprendeu(); apagado = C._decidir(m.lembrar('data', s))[0][0][0]

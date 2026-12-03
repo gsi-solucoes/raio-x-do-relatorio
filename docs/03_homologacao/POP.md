@@ -323,6 +323,8 @@ Configurações ⚖️ D-237. Renomear uma coluna no relatório principal não r
 ### P-m. Ver, apagar e levar o que o Raio X aprendeu (V2, E2 — F-96)
 **Para que serve:** o programa lembra do seu uso (o que você confirmou ou corrigiu sobre as colunas) para perguntar menos da próxima vez. Aqui você vê o que ele guardou, apaga e leva no backup. Nada sai do aparelho (**Fica só neste navegador.**).
 
+**Conhecimento de fábrica (F-136):** no alto do cartão **O que o Raio X aprendeu** aparece "Conhecimento de fábrica: versão N (X aulas na sala de aula da GSI)": é a versão do que o Raio X aprendeu na escola da GSI. Ela sobe sozinha quando a escola aprova uma carga nova (de hora em hora, com os testes do cérebro). **A correção da pessoa vale:** se você corrigiu o mesmo tipo de coluna, a sua resposta fica acima do que a escola ensinou, por maior que seja a escola ⚖️ D-244; "Apagar o que aprendeu" volta ao que era.
+
 | Você faz | O programa faz |
 |---|---|
 | Abre **Config → O que o Raio X aprendeu** | Mostra "Aprendi com N respostas suas: N palavras de rótulo e N regras criadas." (ou "Ainda não aprendi nada com o seu uso."), o texto "Fica só neste navegador." e a lista **Regras que aprendi** |
@@ -643,3 +645,4 @@ Regras e limites: hierarquia só com 95% ou mais de fidelidade, A com mais valor
 | D-241 | P-c: linhas do registro (F-133) | Com mais de 80 grupos na ficha, a correção "valor lido como nome de coluna" fica de fora (a conta cresce rápido demais) | Arquivo muito grande travava a tela de colunas | Outro limite | Sim | |
 | D-242 | P-m: compartilhar aprendizado (F-134) | No arquivo para a GSI, o nome de coluna só vai se todas as palavras são do livro de conceitos (rótulos genéricos, raízes das cenas e das datas, palavras de ligação); senão vai só o tipo | Nome curto, em ordem trocada ou em outro alfabeto podia ser dado do cliente | Mandar todos os nomes que passam na peneira | Sim | |
 | D-243 | P-a: selo de versão (F-90) | O selo confere a versão ao abrir, ao voltar para a aba e quando a internet volta, lendo o index.html do próprio site sem a cópia guardada; atualizar = recarregar | Pedido do Galindo (26/11): saber se está na versão nova sem limpar cache | Conferir também de tempos em tempos (ex.: a cada hora) | Sim | |
+| D-244 | P-m: correção da pessoa (F-136) | Resposta firme da pessoa nas mesmas pistas fica acima da melhor resposta da escola, com margem que cresce com as correções (teto 3); vale no cérebro do app e no da escola | A carga só cresce com as aulas e passava por cima da correção: o oráculo reprovava ~60% das aulas e o aprendizado parou | Deixar a escola decidir quando for muito forte | Sim | |
