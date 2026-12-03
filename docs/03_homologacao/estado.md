@@ -303,3 +303,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 - Correção: a resposta firme da pessoa nas mesmas pistas fica acima da melhor da escola no `cerebro.py` (escola) ⚖️ D-244; o `core.js` (app) já garantia isso pela memória do uso (provado no test_f136 com o código antigo) e a mesma regra nele piorou o CA312 (perguntas 33 → 62): ficou só na escola; teste D mede "antes" com as mesmas pistas. Oráculo TUDO OK; 24 aulas locais: o D não reprova mais.
 - O que ainda limita: os 10 erros da prova fixa são datas com rótulos que a escola nunca viu (eventos/laboratório: "Serviço Pronto", "Retorno Combinado", "Check-in", "Desembarque", "Data do Pedido de Material"; 2 calados). Subir daqui pede matéria nova no gerador da escola.
 - Config: "Conhecimento de fábrica: versão N (X aulas…)". Testes: `tests/test_f136.py` 4/4.
+
+## F-138 Relatório com mais escrita (03/12/2026)
+- Cada parte do Relatório ganha parágrafo em linguagem simples (`Core.cerebro.escrita`, livro `frases_do_relatorio`): abertura, números, comparação, destaques, atenção e "Para fechar"; também no Excel do app (macro fica para a V3, ⚖️ D-248). Espec. V2.20 (CA-424 a CA-431, ⚖️ D-245 a D-249); POP P-l. Testes: `tests/test_f138.py`.
