@@ -1334,6 +1334,8 @@ async function carregar(files, fotos) {
   try { tocados = await carregarLer(files, alvo, mudou, fotos) || []; } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
   // F-117 (a): a janela "O que você quer acompanhar?" abre com a trava já solta (dá para carregar outro arquivo); a resposta só vale para o cliente que leu
   if (mudou()) return;
+  // F-142: depois de carregar, o Painel abre no relatório que acabou de entrar (por baixo da janela "O que você quer acompanhar?")
+  const ult = tocados.filter(c => conjs[c]).pop(); if (ult) { F.conjunto = ult; abas('painel'); render(); }
   for (const c of tocados) { if (mudou()) break; if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c, alvo); } }
 }
 async function carregarLer(files, alvo, mudou, fotos) {

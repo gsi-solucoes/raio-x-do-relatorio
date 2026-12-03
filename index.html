@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AQ9pcbvH9+2ylyciihw93TZMXSEUeXbH/UPMJ9zw63s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lYta/ay2pkTNCLjJI4rV7ztMyZebHkzGkdJeDeloW8A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -3290,7 +3290,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "bc95bf67c8", VERSAO_DATA = "03/12/2026 01h36";
+const VERSAO = "d96278179b", VERSAO_DATA = "03/12/2026 01h56";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -4627,6 +4627,8 @@ async function carregar(files, fotos) {
   try { tocados = await carregarLer(files, alvo, mudou, fotos) || []; } finally { await Prog.fim(); cargaFim(); lendo = false; alvoLeitura = null; cliRender(); }
   // F-117 (a): a janela "O que você quer acompanhar?" abre com a trava já solta (dá para carregar outro arquivo); a resposta só vale para o cliente que leu
   if (mudou()) return;
+  // F-142: depois de carregar, o Painel abre no relatório que acabou de entrar (por baixo da janela "O que você quer acompanhar?")
+  const ult = tocados.filter(c => conjs[c]).pop(); if (ult) { F.conjunto = ult; abas('painel'); render(); }
   for (const c of tocados) { if (mudou()) break; if (!acomp[c] && conjs[c] && doConj(c).length) { F.conjunto = c; render(); await janelaAcomp(c, alvo); } }
 }
 async function carregarLer(files, alvo, mudou, fotos) {
