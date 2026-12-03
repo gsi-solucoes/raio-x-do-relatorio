@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7OGEHInveoIk5XPl1A2UHZgvdieeBFNTcSHjA49mRpY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-InBR109AtFkus61kKE38ZQttASI2TkbEvMAhysmvzYs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -111,7 +111,7 @@ ul.acomp label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;paddi
 @media print{
 @page{size:A4 portrait;margin:12mm}
 html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header.top,nav.tabs,nav.clis,#relBarra,#dock,#ajudaBox,#toast,#prog,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
+header.top,nav.tabs,nav.clis,#ferr,#relBarra,#dock,#ajudaBox,#toast,#prog,footer,dialog,.relCtl,.info,.relParte button:not(.kpi):not(.bar):not([aria-label^=Registro]),.achado button,#relatorio [data-escondido=true],#relatorio label.f{display:none!important}
 main,.band{padding:0!important;margin:0!important;max-width:none!important}
 .relCapa{break-after:page;break-inside:avoid;min-height:40vh}
 .relParte{break-inside:avoid;box-shadow:none;margin-bottom:10px}
@@ -287,6 +287,142 @@ nav.tabs{margin:6px 16px 0;max-width:none;width:auto}nav.tabs button{flex:1}
 .card,.relParte{padding:16px}
 dialog{padding:16px}
 }
+/* F-144 (arrumação do modelo, 03/12/2026): topo em duas partes, composição do alto do painel e faixa âmbar */
+header.band.top{flex-wrap:wrap;gap:12px}
+.titulo{display:flex;flex-direction:column;min-width:0}
+.subTopo{display:block}.subTopo .cli{display:inline;white-space:pre-wrap;font-size:15.7px}
+header.top nav.tabs{position:static;margin:0 0 0 auto;max-width:none;top:auto;order:3}
+header.top>label.pick{order:4;height:40px;display:inline-flex;align-items:center;cursor:pointer;font-weight:700;font-size:13px}
+header.top .gsi{order:5}.selo{order:6}
+header.top .gsi,header.top>label.pick{margin:0}
+#ferr{order:9;flex:1 0 100%;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+#ferr nav.clis{padding:0;flex:0 1 auto}#ferr .cmd{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ferr button{height:32px;min-height:32px;padding:0 12px;font-size:12px;font-weight:600;background:transparent;color:var(--sub);border-color:var(--line)}
+#ferr button.info{width:26px;min-width:26px;height:26px;min-height:26px;padding:0}
+#ferr #acRow{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}#ferr #acRow[hidden]{display:none}
+body[data-tela=config] #acRow,body[data-tela=rel] #acRow{display:none}
+#ferr .ajudaTopo{flex:1 0 100%;margin:0;font-size:12px}
+#composicao{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin:0 0 14px}
+#composicao:empty{display:none}
+#composicao .cq{margin:0;min-width:0;padding:18px;display:flex;flex-direction:column;gap:10px}
+.cqTempoCat{grid-column:span 4}.cqDials{grid-column:span 8;display:block!important}.cqTodo{grid-column:span 12!important}
+.cqTit{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.cqTit h3{margin:0}.cqTit span{font-size:11px;color:var(--muted)}
+.tcRow{display:grid;grid-template-columns:118px 1fr 52px;align-items:center;gap:10px}
+.tcNome{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcTrilha{height:14px;background:rgba(34,211,238,.06);border-radius:2px}.tcBarra{height:14px;box-shadow:0 0 12px rgba(34,211,238,.25)}.tcBarra.gelo{box-shadow:0 0 12px rgba(224,253,255,.45)}
+.tcNum{font-size:12px;font-weight:700;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}.tcNum.gelo{color:var(--gelo)}
+.cqFrase{margin:4px 0 0;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.cqFrase strong{color:var(--gelo)}
+.cqDials .mostradores{margin:0;border:0;padding:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:center;height:100%}
+.cqDials .mostrador{max-width:190px}.cqDials .mostradorItem{gap:6px}.cqDials .mRot{font-size:17px}.cqDials .mNota{font-size:11px}
+.cqKpis{grid-template-columns:repeat(2,minmax(0,1fr));display:grid!important;gap:14px!important;align-content:center}
+.cqKpis .kpi{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:2px;padding:12px;min-width:0}
+.cqKpis .kpi span{order:1;font-size:15.7px}.cqKpis .kpi b{order:2;font-size:34px}.cqKpis .kpi em{order:3;font-style:normal;font-size:11px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.kpiTxt{cursor:default}.kpiTxt:hover{border-color:var(--line)}
+.cq2n3.cq2i1{grid-column:span 4}.cq2n3.cq2i2{grid-column:span 5}.cq2n3.cq2i3{grid-column:span 3}
+.cq2n2.cqKpis{grid-column:span 5}.cq2n2.cqPe,.cq2n2.cqMes{grid-column:span 7}.cq2n1{grid-column:span 12}
+.pe{display:flex;align-items:flex-end;gap:14px;height:180px;padding:0 4px;border-bottom:1px solid #2B5560}
+.peCol{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;background:none;border:0;padding:0;min-width:0;cursor:pointer}
+.peN{font-size:12px;font-weight:700;color:var(--gelo);font-variant-numeric:tabular-nums}.peB{display:block;width:100%;max-width:46px;box-shadow:0 0 14px rgba(34,211,238,.25)}
+.peRot{display:flex;gap:14px;padding:0 4px}.peRot span{flex:1 1 0;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cqMes svg{display:block}.cqMes .brilho{filter:drop-shadow(0 0 4px rgba(34,211,238,.8))}
+.trilhas{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}.trilha{display:flex;flex-direction:column;gap:4px}
+.trilhaT{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}.trilhaT strong{color:var(--gelo)}
+.trilhaF{height:4px;border-radius:2px;background:#1A353D}.trilhaF div{height:4px;border-radius:2px;background:#22D3EE;box-shadow:0 0 8px #22D3EE}
+.faixaAjuda{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 14px;padding:14px 18px;border-radius:14px;border:1px solid #6B5A1E;background:linear-gradient(90deg,rgba(251,191,36,.08),rgba(251,191,36,0) 60%),#11262D}
+.faixaAjuda[hidden]{display:none}
+.faixaAjuda .bocaPapel{flex:1 1 auto;background:none;border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-width:0}
+.faixaAjuda .bocaPapel>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+.faixaAjuda .bocaPapel>p:first-of-type{margin:0;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted)}
+.faixaAjuda .bocaPapel>p:first-of-type b{height:24px;padding:0 10px;display:inline-flex;align-items:center;border-radius:6px;background:#FBBF24;color:#241500;font-size:14.5px;font-weight:800;letter-spacing:.06em;font-variant-caps:all-small-caps}
+.faixaAjuda .pergPapel{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.faixaAjuda .pergPapel>p{margin:0;font-size:14px;font-weight:600}
+.faixaAjuda .pergPapel .conclusaoPapel{flex:1 0 100%;margin:0;font-size:12px;font-weight:400}
+.faixaAjuda #gerarXlsx{margin-left:auto;height:44px;padding:0 20px;font-size:14px;font-weight:800}
+#cardRel[hidden]{display:none}
+.faixaAjuda select{width:auto;min-width:220px}
+button[hidden]+.info{display:none}
+/* F-144: Relatório na arrumação do modelo (1120 px, barra de ações, capa com atalhos) */
+#relatorio.band{max-width:1168px;margin:0 auto;padding:0 24px 32px}
+#relBarra{margin:0 0 22px;padding:12px 0;border-bottom:1px solid var(--line);background:rgba(9,19,23,.92);gap:10px}
+#relBarra #relVoltar{margin-right:auto;color:var(--sub);padding-left:36px;background:var(--campo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23B4DDE3' stroke-width='1.8'%3E%3Cpath d='M14 8H3M7 3L2.5 8L7 13'/%3E%3C/svg%3E") no-repeat 14px center}   /* a seta do modelo vai no fundo: o nome do botão continua "Voltar ao painel" */
+#relBarra .info{order:9}#relBarra #xMsg{order:8}
+#relBarra #relExportar{border:0;box-shadow:none}
+#relCorpo{display:flex;flex-direction:column;gap:22px}#relCorpo>.relParte,#relCorpo>.relCapa{margin:0}
+.relCapa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.relCapa>h2,.relCapa>.pq,.relCapa>label.f,.relCapa>img{flex:1 0 100%}
+.relCapa>.pq{order:-2;margin:0;font-size:17px;letter-spacing:.14em;color:var(--num)}.relCapa>h2{order:-1;margin:0}
+.relCapa>p{margin:0;font-size:14px}
+.relCapa .relIdx{flex:1 0 100%;background:none;border:0;border-radius:0;padding:6px 0 0;margin:0;position:static}
+.relCapa .relIdx>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+.relCapa .relIdx>ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.relCapa .relIdx li{margin:0}
+.relCapa .relIdx li>.muted{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.relCapa .relIdx>.info{position:absolute;right:16px;bottom:16px}
+.relIdx li:nth-child(4n+2) a{background:rgba(20,184,166,.12);border-color:#115E59;color:#99F6E4}.relIdx li:nth-child(4n+3) a{background:rgba(224,253,255,.12);color:#F0FEFF}.relIdx li:nth-child(4n+4) a{background:rgba(52,211,153,.12);border-color:#065F46;color:#A7F3D0}
+body:not([data-tela=painel]) #ferr .ajudaTopo{display:none}
+/* F-144: Esta coluna é o quê? na arrumação do modelo: duas caixas lado a lado, linhas com "Corrigir" à direita, rodapé com Cancelar e Confirmar */
+#dlgCol{max-width:min(1040px,96vw)}
+#fCol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#fCol>*{grid-column:1/-1;margin-top:0;margin-bottom:0}
+#fCol>.colLista{grid-column:auto;border:1px solid #065F46;background:rgba(52,211,153,.06);border-radius:14px;padding:16px 18px;align-content:start}
+#fCol>.colLista+.colLista{border-color:#6B5A1E;background:rgba(251,191,36,.05)}
+#fCol>.colLista>h4{color:#A7F3D0;margin:0 0 8px}#fCol>.colLista+.colLista>h4{color:#FDE68A}
+#fCol .colLista .colItem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:none;border:0;border-radius:0;padding:6px 0;margin:0;opacity:1}
+#fCol .colLista .colItem>p{margin:0;flex:1 1 0;min-width:150px}#fCol>section[aria-label='Planilha montada'] .tw{max-height:240px!important}#fCol .colLista .colItem>p.muted,#fCol .colLista .colItem>div,#fCol .colLista .colItem>.perg{order:5;flex:1 0 100%}
+#fCol .colLista .colItem>button{height:32px;min-height:32px;padding:0 12px;font-size:12px}
+#fCol>.colTir:has(>p.muted){display:none}
+#fCol>.row:last-child{flex-direction:row-reverse;justify-content:flex-start;border-top:1px solid var(--line);margin:6px -26px -22px;padding:16px 26px;background:rgba(9,19,23,.5)}
+@media(max-width:700px){#fCol{grid-template-columns:minmax(0,1fr)}#fCol>.colLista{grid-column:1/-1}}
+/* F-144: Config em grade de 3 colunas, como no modelo; o que o app tem a mais vai para o fim */
+#config{column-width:auto;columns:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.cfgG{background:linear-gradient(180deg,#17313A,#11262D);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.cfgG>.secao{border:0;background:none;padding:0;margin:0 0 10px;border-radius:0}.cfgG>.secao h2{font-size:18.6px;margin:0}
+.cfgG>.secao p{margin:2px 0 0}
+.cfgG .secao h2 span[aria-hidden]{font-size:0}
+.cfgG .card{background:none;border:0;border-radius:0;padding:0;margin:0 0 12px;box-shadow:none}
+.cfgG .card+.card{border-top:1px solid var(--line);padding-top:12px}
+.cfgG>.card:only-child>h3{font-size:18.6px}
+#cfgAparencia .card>h3,#cfgAparencia .secao p,#cfgRegras .card>h3,#cfgRegras .secao p,#cfgDados .secao p{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+#cfgAparencia .card>.muted:first-of-type,#cfgAparencia .card>h3+.info+.muted{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#cfgAparencia .grid2{grid-template-columns:1fr}
+#cfgRegras .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}#cfgRegras .grid2>label:nth-child(3){grid-column:1/-1}
+#cfgAparencia{position:relative}#cfgRegras{position:relative}
+#cfgAparencia .card,#cfgRegras .card{position:static}#cfgAparencia .card>.info,#cfgRegras .card>.info{position:absolute;top:14px;right:14px}
+@media(max-width:1000px){#config{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#config{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.cqTempoCat,.cqDials,.cq2n3.cq2i1,.cq2n3.cq2i2,.cq2n3.cq2i3,.cq2n2.cqKpis,.cq2n2.cqPe,.cq2n2.cqMes{grid-column:span 12}}
+@media(max-width:700px){
+#composicao{display:flex;flex-direction:column;gap:14px}#composicao .cq{padding:16px}
+.cqKpis .kpi b{font-size:30px}
+.tcRow{grid-template-columns:96px 1fr 44px}
+/* celular: cabeçalho como no Celular.dc.html (marca, GSI, Carregar + Tirar fotos, abas) e a composição própria */
+header.band.top{padding:18px 16px 8px;gap:10px 8px}
+header.top .marca{order:1;width:36px;height:36px}header.top .titulo{order:2;flex:1 1 0}
+.top h1{font-size:20px;letter-spacing:.03em;font-weight:800}
+.subTopo .cli{font-variant-caps:normal;font-size:12px;letter-spacing:0}#dadosTopo{display:none!important}
+header.top .gsi,#ferr,#ferr .cmd{display:contents}
+header.top .gsiSel{order:3;border-radius:999px;font-size:11px}
+header.top .gsiNome{order:4;flex:1 0 100%;text-align:right;font-size:11px;color:var(--muted);margin-top:-6px;font-weight:400}
+header.top>label.pick{order:5;flex:1 1 calc(50% - 4px);height:44px;border-radius:10px;background:#22D3EE;color:#04111F;border-color:#22D3EE;font-size:14px;justify-content:center}
+#ferr #tirarFotos{order:5;flex:1 1 calc(50% - 4px);height:44px;border-radius:10px;font-size:14px;background:var(--campo);color:var(--ink);border-color:var(--campoBorda)}
+header.top nav.tabs{order:6;flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border-radius:12px;background:#10272F;border:0;width:auto}
+header.top nav.tabs button{height:36px;border-radius:9px;font-size:13px}
+header.top .selo{order:20;flex:1 0 100%;text-align:right}
+#ferr nav.clis{order:9;flex:1 0 100%}#ferr .info,#ferr #apagarRecarregar,#ferr #acRow,#ferr #status{order:10}#ferr .ajudaTopo{order:11;flex:1 0 100%}
+#ferr #apagarRecarregar{flex:0 1 auto}
+.cqCelKpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;padding:0!important;background:none!important;border:0!important}
+.kpiCel{position:relative;overflow:hidden;border-radius:12px;border:1px solid #24454F;background:linear-gradient(160deg,#18323B,#11262D);padding:12px;min-width:0}
+.kpiCel::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--topo);box-shadow:0 0 10px var(--topo)}
+.cqCelKpis .kpi b{font-size:26px;color:var(--ink);text-shadow:none}.cqCelKpis .kpi span{font-size:14px}
+.peCel{display:flex;align-items:flex-end;gap:12px;height:120px;border-bottom:1px solid #2B5560}
+.peColC{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.peColC .peB{max-width:none;box-shadow:0 0 14px rgba(34,211,238,.35)}
+.peRotC{gap:12px;padding:0}
+.cqFraseCel{margin:0;font-size:13px;color:var(--sub)}.tcCel{display:flex;flex-direction:column;gap:9px}
+.tcLin{display:flex;flex-direction:column;gap:4px}.tcLinT{display:flex;justify-content:space-between;font-size:12px;font-weight:600}.tcLin .tcTrilha,.tcLin .tcBarra{height:12px;border-radius:0}
+#celTroca{height:32px;min-height:32px;padding:0 10px;border-radius:8px;font-size:12px;color:var(--sub)}
+.faixaAjuda{display:contents}
+.faixaAjuda .bocaPapel{display:flex;flex-direction:column;align-items:stretch;border-radius:14px;border:1px solid #1F5B66;background:linear-gradient(160deg,#0C2630,#081C24);padding:14px;gap:10px;margin-bottom:14px}
+.faixaAjuda .bocaPapel>p:first-of-type{flex-wrap:wrap}.faixaAjuda .bocaPapel>p:first-of-type b{border-radius:999px}
+.faixaAjuda .pergPapel{flex-direction:column;align-items:stretch}.faixaAjuda select{width:100%}
+.faixaAjuda #gerarXlsx{display:flex;width:100%;height:48px;margin:0 0 14px;justify-content:center;align-items:center;border-radius:12px;background:rgba(20,184,166,.15);border:1px solid #14B8A6;color:#CCFBF1;box-shadow:none;font-size:15px;font-weight:700}
+}
 @media print{
 :root{--bg:#fff;--panel:#fff;--ink:#111;--muted:#444;--line:#9db4ba;--sub:#222;--campo:#fff;--campoBorda:#9db4ba;--gelo:#000;--num:#0b6b78;--cartao:#fff}
 body{background-image:none!important}
@@ -305,30 +441,36 @@ h2,h3,h4{color:#0b4a57}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="rxListras" width="7" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="10" fill="#22D3EE"/></pattern><pattern id="rxListrasGelo" width="7" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="10" fill="#E0FDFF"/></pattern></defs></svg>
 <header class="band top">
   <div class="marca" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="1.8"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></div>
-  <h1><span id="logoTopo"></span>Raio X do Relatório <span id="clienteTopo" class="cli"></span></h1>
-  <span class="gsi"><span class="gsiSel">GSI</span>Galindo Soluções Inteligentes</span>
+  <div class="titulo"><h1><span id="logoTopo"></span>Raio X do Relatório</h1><span class="subTopo"><span id="clienteTopo" class="cli"></span><span id="dadosTopo" class="cli"></span></span></div>
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button id="tPainel" class="on" role="tab">Painel</button>
+    <button id="tRel" role="tab">Relatório</button>
+    <button id="tConfig" role="tab">Config</button>
+  </nav>
+  <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label>
+  <span class="gsi"><span class="gsiSel">GSI</span><span class="gsiNome">Galindo Soluções Inteligentes</span></span>
   <div id="seloVersao" class="selo" role="status" aria-live="polite"></div>
-  <p>Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
-  <div class="cmd">
-    <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label><button type="button" id="tirarFotos">Tirar fotos</button>
+  <div id="ferr" class="ferr">
+  <nav class="clis" aria-label="Clientes e contratos">
+    <div class="cliSelW"><button type="button" id="cliSel" aria-haspopup="menu" aria-expanded="false" aria-controls="cliMenu">Cliente ▾</button><div id="cliMenu" role="menu" aria-label="Clientes" hidden></div></div>
+    <div id="cliAbas" role="tablist" aria-label="Clientes"></div>
+  </nav>
+  <div class="cmd"><button type="button" id="tirarFotos">Tirar fotos</button>
     <button type="button" id="apagarRecarregar">Apagar tudo e carregar de novo</button>
-    <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
-  </div>
+    <span id="acRow" class="acBtns" hidden><button type="button" id="btnAcomp">O que acompanhar</button><button type="button" id="btnLay" hidden>Editar layout</button><button type="button" id="btnEntender" hidden>Entender este painel</button></span>
+    <span id="status" class="muted" style="color:#c9d3ee" role="status"></span></div>
+  <p class="muted ajudaTopo">Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
+</div>
 </header>
-<nav class="clis" aria-label="Clientes e contratos">
-  <div class="cliSelW"><button type="button" id="cliSel" aria-haspopup="menu" aria-expanded="false" aria-controls="cliMenu">Cliente ▾</button><div id="cliMenu" role="menu" aria-label="Clientes" hidden></div></div>
-  <div id="cliAbas" role="tablist" aria-label="Clientes"></div>
-</nav>
-<nav class="tabs" role="tablist">
-  <button id="tPainel" class="on" role="tab">Painel</button>
-  <button id="tConfig" role="tab">Config</button>
-</nav>
+
 
 <main>
 <section id="painel" class="band">
   <div id="semDados" class="card vazio">Nenhum relatório carregado ainda. Toque em “Carregar dados” e escolha um arquivo.<div class="row" style="margin-top:10px"><button type="button" id="btnHist0">Histórico de alterações</button></div></div>
   <div id="comDados" hidden>
-    <div class="row acBtns"><button type="button" id="btnAcomp">O que acompanhar</button><button type="button" id="btnLay" hidden>Editar layout</button><button type="button" id="btnEntender" hidden>Entender este painel</button></div>
+    <section id="composicao" aria-label="Resumo do painel"></section>
+    <div id="faixaAjuda" class="faixaAjuda" hidden></div>
+    <div id="kStash" hidden><button class="kpi" id="kTotal"><b>0</b><span>Total de registros</span><em id="kTotalNota"></em></button></div>
     <form id="fPed" class="row acBtns" autocomplete="off"><label class="f pedLab">Peça um indicador<input type="text" id="pedTxt" maxlength="300"></label><button type="submit" class="prim">Pedir</button></form>
     <section id="pedCard" class="card" hidden aria-label="Seu pedido"><div id="pedBox"></div></section>
     <details class="fbox" id="filtros"><summary>Filtros</summary>
@@ -345,7 +487,6 @@ h2,h3,h4{color:#0b4a57}
       </div>
     </details>
     <div class="kpis" id="kpis">
-      <button class="kpi" id="kTotal"><b>0</b><span>Total de registros</span></button>
       <button class="kpi" id="kAnt"><b>—</b><span>Mais antigo</span></button>
       <button class="kpi" id="kNov"><b>—</b><span>Mais novo</span></button>
     </div>
@@ -357,7 +498,7 @@ h2,h3,h4{color:#0b4a57}
     <div id="meusInd" hidden><h2>Meus indicadores</h2><div id="meusGrade" class="grid2"></div></div>
     <div class="card" id="cardRel" style="margin:16px 0"><h3>Relatório</h3>
       <p class="muted">Monta um relatório pronto para ler, ajustar e exportar.</p>
-      <div class="row"><button class="prim" id="gerarXlsx" type="button">Gerar relatório</button></div>
+      <div class="row" id="cardRelLinha"><button class="prim" id="gerarXlsx" type="button">Gerar relatório</button></div>
     </div>
     <div class="card" id="cardHist" style="margin:16px 0"><h3>Histórico de alterações</h3>
       <p class="muted" id="histResumo"></p><div class="row" id="histUlt"></div>
@@ -371,6 +512,7 @@ h2,h3,h4{color:#0b4a57}
 </section>
 
 <section id="config" class="band" hidden>
+  <div class="cfgG" id="cfgAparencia">
   <div class="secao"><h2><span aria-hidden="true">🏢</span> Aparência</h2><p class="muted">Como o seu nome e o seu logo aparecem no topo, na impressão e no Excel.</p></div>
   <div class="card"><h3>Empresa e logo</h3>
     <p class="muted">Aparece no topo, na impressão e na capa do Excel. Fica só neste aparelho.</p>
@@ -380,6 +522,8 @@ h2,h3,h4{color:#0b4a57}
     </div>
     <div class="row" style="margin-top:10px"><label class="btn pick">Escolher logo<input type="file" title=" " id="cfgLogo" accept="image/*"></label><span id="cfgLogoPrev" hidden></span><button id="cfgLogoX">Apagar logo</button></div>
   </div>
+  </div>
+  <div class="cfgG" id="cfgRegras">
   <div class="secao"><h2><span aria-hidden="true">🎯</span> Regras dos números</h2><p class="muted">O que conta como “bom” nos números de tempo.</p></div>
   <div class="card"><h3>Metas</h3>
     <div class="grid2">
@@ -387,7 +531,32 @@ h2,h3,h4{color:#0b4a57}
       <label class="f">Prazo para “dentro do prazo”, em horas (padrão 24)<input type="number" id="cfgPrazo" min="1"></label>
       <label class="f">Outros valores de situação que contam como cancelados, separados por ponto e vírgula (já valem: cancelado, desfeito, estornado, anulado, devolvido)<input type="text" id="cfgCanc" maxlength="200"></label>
     </div>
+    <p class="muted" id="cfgHoje"></p>
   </div>
+  </div>
+  <div class="cfgG" id="cfgAprendeu">
+  <div class="card" id="cardAprendeu"><h3>O que o Raio X aprendeu</h3>
+    <p id="infoFabrica"></p>
+    <p class="muted" id="infoAprendeu"></p>
+    <p class="muted">Fica só neste navegador.</p>
+    <div class="row"><button type="button" id="apagarAprendeu">Apagar o que aprendeu</button><button type="button" id="compAprendeu">Compartilhar aprendizado com a GSI</button></div>
+    <h4>Regras que aprendi</h4>
+    <div id="listaRegras"></div>
+  </div>
+  </div>
+  <div class="cfgG" id="cfgDados">
+  <div class="secao"><h2><span aria-hidden="true">💾</span> Dados deste aparelho</h2><p class="muted">O que o programa guardou aqui, backup e limpeza.</p></div>
+  <div class="card"><h3>Backup e dados deste aparelho</h3>
+    <div class="row"><button id="bkBaixar">Baixar backup</button><button id="bkTodos" hidden>Baixar backup de todos</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button><button id="apagarAparelho">Apagar tudo do aparelho</button></div>
+    <p class="muted" id="infoDados"></p>
+  </div>
+  <div class="card" id="cardExcelPC" hidden><h3>Versão Excel para o PC</h3>
+    <p class="muted">A mesma estrutura do app, como macro do Excel 2016 ou mais novo.</p>
+    <a class="btn prim" href="excel/RaioX_Relatorio.bas" download="RaioX_Relatorio.bas" data-baixar-bas>Baixar versão Excel para o PC</a>
+    <div class="passosBas"></div>
+  </div>
+  </div>
+  <div class="cfgG" id="cfgPedido">
   <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Apelidos para pedir números escrevendo, cálculos seus e palavras iguais.</p></div>
   <div class="card"><h3>Apelidos para o pedido escrito</h3>
     <p class="muted">Palavras que você usa no “Peça um indicador”. Exemplo: o apelido <code>fat</code> significa <code>Valor</code>. Vale para o relatório aberto no Painel.</p>
@@ -406,7 +575,8 @@ h2,h3,h4{color:#0b4a57}
     <p class="muted">Ajuda o programa a achar registros repetidos que foram escritos de jeitos diferentes. Escreva uma regra por linha, assim: <code>av = avenida</code>. Começa vazio.</p>
     <textarea id="cfgSin" spellcheck="false"></textarea>
   </div>
-  <div class="secao"><h2><span aria-hidden="true">💾</span> Dados deste aparelho</h2><p class="muted">O que o programa guardou aqui, backup e limpeza.</p></div>
+  </div>
+  <div class="cfgG" id="cfgRegistro">
   <div class="card" id="cardUnid"><h3>Nome do registro</h3>
     <p class="muted">Como o painel chama cada linha ao contar (ex.: “pedido”, “contrato”). Sai sozinho do título da coluna que identifica; escreva outro se quiser.</p>
     <div id="listaUnid"></div>
@@ -415,22 +585,6 @@ h2,h3,h4{color:#0b4a57}
     <p class="muted">Quando você diz “o que é cada coluna” uma vez, o formato fica lembrado. Esqueça para perguntar de novo.</p>
     <div id="listaFmt"></div>
   </div>
-  <div class="card" id="cardAprendeu"><h3>O que o Raio X aprendeu</h3>
-    <p id="infoFabrica"></p>
-    <p class="muted" id="infoAprendeu"></p>
-    <p class="muted">Fica só neste navegador.</p>
-    <div class="row"><button type="button" id="apagarAprendeu">Apagar o que aprendeu</button><button type="button" id="compAprendeu">Compartilhar aprendizado com a GSI</button></div>
-    <h4>Regras que aprendi</h4>
-    <div id="listaRegras"></div>
-  </div>
-  <div class="card"><h3>Backup e dados deste aparelho</h3>
-    <div class="row"><button id="bkBaixar">Baixar backup</button><button id="bkTodos" hidden>Baixar backup de todos</button><label class="btn pick">Restaurar backup<input type="file" title=" " id="bkArq" accept=".json,application/json"></label><button id="apagarTudo">Apagar todos os dados</button><button id="apagarAparelho">Apagar tudo do aparelho</button></div>
-    <p class="muted" id="infoDados"></p>
-  </div>
-  <div class="card" id="cardExcelPC" hidden><h3>Versão Excel para o PC</h3>
-    <p class="muted">A mesma estrutura do app, como macro do Excel 2016 ou mais novo.</p>
-    <a class="btn prim" href="excel/RaioX_Relatorio.bas" download="RaioX_Relatorio.bas" data-baixar-bas>Baixar versão Excel para o PC</a>
-    <div class="passosBas"></div>
   </div>
 </section>
 <section id="relatorio" class="band" aria-label="Relatório" hidden>
@@ -3472,7 +3626,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "af30aa76e7", VERSAO_DATA = "03/12/2026 05h07";
+const VERSAO = "c886143e26", VERSAO_DATA = "03/12/2026 11h37";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5128,8 +5282,8 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
-  $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
-  if (!cs.length) { if (relAberto) abas('painel'); return; }
+  $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length; $('#acRow').hidden = !cs.length;
+  if (!cs.length) { $('#dadosTopo').textContent = ''; if (relAberto) abas('painel'); return; }
   if (!conjs[F.conjunto]) F.conjunto = cs[0];
   const c = F.conjunto, camposC = camposVis(c);
   fillSel($('#fConj'), cs.map(x => [x, x]), c); $('#lConj').hidden = cs.length < 2;
@@ -5155,13 +5309,19 @@ function render() {
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
   if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else escolhidos.forEach(b => $('#blocosEsc').append(b.desenha(L, c))); }
   const bl = $('#blocos'); bl.textContent = '';
-  const bc = boca(c), qp = quadroPapeis(c, todos); if (qp) bl.append(qp);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias
+  const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
+  const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);
+  { const tp = dsD0.length >= 2 ? (parTempo(dsD0), paresTempo(L, F.tA, F.tB).map(x => x[1])) : [], pc = Core.pctDentro(tp, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;   // Config: "Hoje: 64% dentro do prazo"
+    $('#cfgHoje').textContent = pc == null ? '' : 'Hoje: ' + Math.round(pc) + '% dos ' + unidN(c, 2) + ' dentro do prazo.' + (mt != null && pc < mt ? ' Faltam ' + Math.round(mt - pc) + ' pontos para a meta.' : ''); }
+  const faixa = $('#faixaAjuda'), gx = $('#gerarXlsx'); $('#cardRelLinha').append(gx); faixa.textContent = ''; faixa.hidden = !qp;
+  if (qp) { faixa.append(qp, gx); $('#cardRel').hidden = true; } else $('#cardRel').hidden = false;
+  $('#dadosTopo').textContent = (ORG() ? ' · ' : '') + c + ' · ' + fmtI(L.length) + ' registros';
   if (!escolhidos.length) { const qh = quadroHierarquia(c, todos); if (qh) bl.append(qh); }   // V2.19 E19d: uma categoria dentro da outra
-  if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {
+  if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {   // F-144 ⚖️ D-262: ficam aqui mesmo com o gráfico em pé no alto (a tela tem de ser igual ao Painel do Excel, CA-41/46)
     const g = [...agrupa(L, r => r.v[cat.n])].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, l]) => [k, l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted bocaFrase', text: titCat(bc, cat.n) + ': ' + g[0][0] + ' (' + qtdUn(bc, g[0][1]) + ')' }), el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
   });
-  if (cd && !escolhidos.length) {
+  if (cd && !escolhidos.length) {   // F-144 ⚖️ D-262: idem para "Por mês"
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por mês (' + cd + ')' }, barras(g, (k, l) => abrirJanela('Mês ' + k, l, c))));
   }
@@ -5176,8 +5336,8 @@ function render() {
     const dt = quadroDaParaTirar(c, sv, rels, semV); if (dt) bl.append(dt);
   }
   if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
-    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length && !qp;
-  } else if (escolhidos.length && qp) $('#blocos').hidden = false;
+    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
+  }
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -5201,7 +5361,7 @@ function cartaoTempo(L, c, ds, titulo) {
   const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
-    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)), mostradoresTempo(durs, pct));
+    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)
 }
 // F-144 (tema raio X): três mostradores redondos (no prazo, tempo típico, maior tempo), só desenho; os números são os do cartão
 function mostrador(rotulo, valor, frac, nota) {
@@ -5222,9 +5382,118 @@ function mostrador(rotulo, valor, frac, nota) {
 }
 function mostradoresTempo(durs, pct) {
   if (!durs.length) return null;
-  const mx = Math.max(...durs), md = Core.mediana(durs);
-  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, (cfg.meta === undefined ? 90 : cfg.meta) != null ? 'meta ' + (cfg.meta === undefined ? 90 : cfg.meta) + '%' : 'prazo da Config'),
-    mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio'), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
+  const mx = Math.max(...durs), md = Core.mediana(durs), mt = cfg.meta === undefined ? 90 : cfg.meta, media = durs.reduce((a, b) => a + b, 0) / durs.length;
+  const nota1 = mt == null ? 'prazo da Config' : 'meta ' + mt + '%' + (pct != null && pct < mt ? ' · faltam ' + Math.round(mt - pct) + ' pontos' : pct != null ? ' · meta batida' : '');
+  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, nota1),
+    mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio · média ' + Core.hm(media)), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
+}
+// F-144 (arrumação do modelo, Galindo 03/12/2026): composição do alto do painel, na ordem do modelo (Painel.dc.html), tudo calculado dos dados reais:
+// 1ª fileira: tempo por categoria + 3 mostradores; 2ª: 4 cartões de números, gráfico em pé por categoria, registros por mês; depois a faixa "Preciso da sua ajuda".
+// Sem datas ou sem categoria o bloco correspondente não aparece e a grade se reacomoda (classes cqN no CSS).
+const plurPal = u => /[.\d]$/.test(u) || /\s/.test(u) ? u : /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+const listrasH = gelo => 'repeating-linear-gradient(90deg,' + (gelo ? '#E0FDFF' : '#22D3EE') + ' 0 5px,rgba(0,0,0,0) 5px 7px)';
+const listrasV = cor => 'repeating-linear-gradient(0deg,' + cor + ' 0 6px,rgba(0,0,0,0) 6px 8px)';
+function catPrincipal(L, cats) {   // ⚖️ D-260: a categoria com mais valores diferentes, de 2 a 12 (a "situação" só se não houver outra)
+  let best = null;
+  cats.forEach(k => { const n = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; if (n >= 2 && n <= 12 && (!best || n > best.n || (best.k.t === 'situacao' && k.t !== 'situacao' && n >= 2))) best = { k, n }; });
+  return best && best.k;
+}
+// F-144, celular (390 px, Celular.dc.html): 4 cartões (total, tempo típico, maior tempo, no prazo), barras em pé por mês, tempo por categoria com "Tabela/Gráfico" e a faixa
+let celTabela = false;
+function composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un) {
+  const meses = cd ? [...agrupa(L, r => String(r.v[cd] || '').slice(0, 7))].filter(([k]) => /^\d{4}-\d{2}$/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1) : [], nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+  const kt = $('#kTotal'); $('#kTotalNota').textContent = durs.length ? (durs.length === L.length ? 'com as duas datas' : fmtI(durs.length) + ' com as duas datas') : '';
+  const kp = (rot, val, nota, cor) => el('div', { class: 'kpi kpiTxt kpiCel', style: '--topo:' + cor }, el('b', { text: val }), el('span', { text: rot }), el('em', { text: nota }));
+  kt.style.setProperty('--topo', '#22D3EE'); kt.classList.add('kpiCel');
+  const kpis = el('section', { class: 'cq cqKpis cqCelKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
+  if (durs.length) {
+    const mx = Math.max(...durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;
+    kpis.append(kp('Tempo típico', Core.hm(md), 'média ' + Core.hm(media), '#14B8A6'), kp('Maior tempo', Core.hm(mx), 'o mais demorado', '#38BDF8'), kp('No prazo', pct == null ? '—' : Math.round(pct) + '%', mt != null ? 'meta ' + mt + '%' : 'prazo da Config', '#34D399'));
+  }
+  box.append(kpis);
+  if (meses.length >= 2) {
+    const ms = meses.slice(-6), mx = Math.max(...ms.map(m => m[1].length));
+    box.append(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }),
+      el('div', { class: 'peCel' }, ms.map(m => el('div', { class: 'peColC' }, el('span', { class: 'peN', text: fmtI(m[1].length) }), el('span', { class: 'peB', style: 'height:' + Math.max(4, Math.round(m[1].length / mx * 90)) + 'px;background:' + listrasV('#22D3EE') })))),
+      el('div', { class: 'peRot peRotC' }, ms.map(m => el('span', { text: nm(m[0]) })))));
+  }
+  const por = new Map(); if (cp && durs.length) tempo.forEach(([r, d]) => { const k = r.v[cp.n]; if (k == null || k === '') return; (por.get(k) || por.set(k, []).get(k)).push(d); });
+  const med = [...por].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (med.length) {
+    const dias = med[0][1] >= 48 * 3600000, u = dias ? 86400000 : 3600000, sf = dias ? ' dias' : ' h', mx = med[0][1], corpo = el('div', { class: 'tcCel' });
+    const desenha = () => {
+      corpo.textContent = '';
+      if (celTabela) corpo.append(el('div', { class: 'tw' }, el('table', null, el('thead', null, el('tr', null, el('th', { text: cp.n }), el('th', { text: 'Média', style: 'text-align:right' }), el('th', { text: Un, style: 'text-align:right' }))),
+        el('tbody', null, med.map(([k, m, n]) => el('tr', null, el('td', { text: k }), el('td', { text: f1(m / u), style: 'text-align:right' }), el('td', { text: fmtI(n), style: 'text-align:right' })))))));
+      else med.forEach(([k, m, n], i) => corpo.append(el('div', { class: 'tcLin' }, el('div', { class: 'tcLinT' }, el('span', { text: k }), el('span', null, el('strong', { text: f1(m / u) + sf }), el('span', { class: 'muted', text: ' · ' + fmtI(n) }))),
+        el('div', { class: 'tcTrilha' }, el('div', { class: 'tcBarra', style: 'width:' + (m / mx * 100).toFixed(1) + '%;background:' + listrasH(i === 0) })))));
+    };
+    const bt = el('button', { type: 'button', id: 'celTroca', text: celTabela ? 'Gráfico' : 'Tabela', onclick: () => { celTabela = !celTabela; bt.textContent = celTabela ? 'Gráfico' : 'Tabela'; desenha(); } });
+    desenha();
+    box.append(el('section', { class: 'card cq cqTempoCat', id: 'cardTempoCat', 'aria-label': 'Tempo por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: 'Tempo por ' + cp.n }), bt),
+      el('p', { class: 'cqFraseCel' }, el('span', { text: med[0][0] }), ' demora mais: ' + f1(med[0][1] / u) + sf + '.'), corpo));
+  }
+  return { principal: cp, mes: meses.length >= 2 };
+}
+function composicao(L, c, todos, ds, dsD, cats, cd) {
+  const box = $('#composicao'); $('#kStash').append($('#kTotal')); box.textContent = '';
+  const un = unidN(c, 2), Un = un.charAt(0).toUpperCase() + un.slice(1), cp = catPrincipal(L, cats);
+  const tempo = dsD.length >= 2 ? (parTempo(dsD), paresTempo(L, F.tA, F.tB)) : [], durs = tempo.map(x => x[1]);
+  const cats2 = cats.filter(k => L.some(r => r.v[k.n]));
+  if (matchMedia('(max-width:700px)').matches) return composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un);   // celular: composição do Celular.dc.html
+  const fileira1 = [], fileira2 = [];
+  const grupos = cp ? [...agrupa(L, r => r.v[cp.n])].map(([k, l]) => [k, l.length, l]) : [];
+  // tempo por categoria
+  if (durs.length && cp) {
+    const por = new Map(); tempo.forEach(([r, d]) => { const k = r.v[cp.n]; if (k == null || k === '') return; (por.get(k) || por.set(k, []).get(k)).push(d); });
+    const med = [...por].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]), top = med.slice(0, 6);
+    if (top.length) {
+      const dias = top[0][1] >= 48 * 3600000, u = dias ? 86400000 : 3600000, geral = durs.reduce((a, b) => a + b, 0) / durs.length / u, mx = top[0][1] / u;
+      const linhas = top.map(([k, m], i) => el('div', { class: 'tcRow' }, el('span', { class: 'tcNome', text: k, title: k }), el('div', { class: 'tcTrilha' }, el('div', { class: 'tcBarra' + (i === 0 ? ' gelo' : ''), style: 'width:' + (m / u / mx * 100).toFixed(1) + '%;background:' + listrasH(i === 0) })), el('span', { class: 'tcNum' + (i === 0 ? ' gelo' : ''), text: f1(m / u) })));
+      const dif = top[0][1] / u - geral;
+      fileira1.push(el('section', { class: 'card cq cqTempoCat', id: 'cardTempoCat', 'aria-label': 'Tempo por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: 'Tempo por ' + cp.n }), el('span', { text: 'média em ' + (dias ? 'dias' : 'horas') })),
+        ...linhas, el('p', { class: 'cqFrase' }, el('strong', { text: top[0][0] }), ' demora mais: ' + f1(top[0][1] / u) + (dias ? ' dias' : ' h') + (dif > 0.05 ? ', ' + f1(dif) + ' acima do geral.' : '.'))));
+    }
+  }
+  if (durs.length) {
+    const pct = Core.pctDentro(durs, cfg.prazoH * 3600000);
+    fileira1.push(el('section', { class: 'card cq cqDials', id: 'cardMostradores', 'aria-label': 'Tempo entre ' + F.tA + ' e ' + F.tB }, mostradoresTempo(durs, pct)));
+  }
+  fileira1.forEach(e => box.append(e)); if (fileira1.length === 1) fileira1[0].classList.add('cqTodo');
+  // 2ª fileira: 4 cartões de números
+  const meses = cd ? [...agrupa(L, r => String(r.v[cd] || '').slice(0, 7))].filter(([k]) => /^\d{4}-\d{2}$/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1) : [];
+  const kt = $('#kTotal'); $('#kTotalNota').textContent = durs.length ? (durs.length === L.length ? 'com as duas datas' : fmtI(durs.length) + ' com as duas datas') : '';
+  const kpis = el('section', { class: 'card cq cqKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
+  if (meses.length) {
+    const [k, l] = meses[meses.length - 1], ant = meses[meses.length - 2], nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+    kpis.append(el('div', { class: 'kpi kpiTxt', id: 'kMes' }, el('b', { text: fmtI(l.length) }), el('span', { text: 'Em ' + nm(k) }), el('em', { text: ant ? (l.length > ant[1].length ? '↑ ' : l.length < ant[1].length ? '↓ ' : '= ') + (l.length === ant[1].length ? 'igual a ' : fmtI(Math.abs(l.length - ant[1].length)) + ' contra ') + nm(ant[0]) : 'no mês' })));
+  }
+  cats2.slice(0, 2).forEach((k, i) => {
+    const g = [...agrupa(L, r => r.v[k.n])].map(([v, l]) => [v, l.length]).sort((a, b) => b[1] - a[1]); if (!g.length) return;
+    let nota = g[0][0] + ' lidera (' + fmtI(g[0][1]) + ')';
+    if (i === 1 && g.length >= 3) { let ac = 0, q = 0; for (const x of g) { ac += x[1]; q++; if (ac * 2 >= L.length) break; } nota = q + ' somam ' + Math.round(100 * ac / L.length) + '%'; }
+    kpis.append(el('div', { class: 'kpi kpiTxt' }, el('b', { text: fmtI(g.length) }), el('span', { text: plurPal(k.n) }), el('em', { text: nota })));
+  });
+  fileira2.push(kpis);
+  if (cp && grupos.length) {   // gráfico de barras em pé
+    const top = grupos.sort((a, b) => b[1] - a[1]).slice(0, 6), mx = top[0][1], prim = top.map(g => String(g[0]).split(/\s+/)[0]), igual = new Set(prim).size < prim.length;
+    fileira2.push(el('section', { class: 'card cq cqPe', id: 'cardPe', 'aria-label': Un + ' por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: Un + ' por ' + cp.n }), el('span', { text: fmtI(L.length) + ' ' + un })),
+      el('div', { class: 'pe' }, top.map(([k, n, l], i) => el('button', { type: 'button', class: 'peCol', title: k + ': ' + fmtI(n), onclick: () => abrirJanela(cp.n + ': ' + k, l, c) }, el('span', { class: 'peN', text: fmtI(n) }), el('span', { class: 'peB', style: 'height:' + Math.max(4, Math.round(n / mx * 140)) + 'px;background:' + listrasV(i === 0 ? '#67E8F9' : i % 2 ? '#1E7480' : '#22D3EE') })))),
+      el('div', { class: 'peRot' }, top.map(([k], i) => el('span', { text: igual ? k : prim[i], title: k })))));
+  }
+  if (meses.length >= 2) {   // registros por mês: linha e duas barrinhas de %
+    const ms = meses.slice(-6), ns = ms.map(m => m[1].length), hi = Math.max(...ns), lo = Math.max(0, Math.min(...ns) - (hi - Math.min(...ns)) * 0.4), X = i => ms.length === 1 ? 120 : 30 + 180 * i / (ms.length - 1), Y = n => hi === lo ? 60 : 100 - (n - lo) / (hi - lo) * 70;
+    const linha = 'M' + ms.map((m, i) => n4(X(i)) + ' ' + n4(Y(m[1].length))).join(' L'), nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+    const svg = sv('svg', { viewBox: '0 0 240 120', width: '100%', height: 120, role: 'img', 'aria-label': Un + ' por mês: ' + ms.map(m => nm(m[0]) + ' ' + m[1].length).join(', ') },
+      sv('line', { x1: 10, y1: 100, x2: 230, y2: 100, stroke: '#2B5560' }), sv('path', { d: linha + ' L' + n4(X(ms.length - 1)) + ' 100 L30 100 Z', fill: 'rgba(34,211,238,0.14)' }), sv('path', { d: linha, fill: 'none', stroke: '#22D3EE', 'stroke-width': 2, class: 'brilho' }),
+      ...ms.flatMap((m, i) => [sv('circle', { cx: n4(X(i)), cy: n4(Y(m[1].length)), r: 4, fill: '#E0FDFF' }), svgTxt(String(m[1].length), { x: n4(X(i)), y: n4(Y(m[1].length) - 9), 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 12, 'font-weight': 700, 'font-family': 'Inter,sans-serif' }), svgTxt(nm(m[0]), { x: n4(X(i)), y: 116, 'text-anchor': 'middle', fill: '#7FB3BC', 'font-size': 11, 'font-weight': 500, 'font-family': 'Inter,sans-serif' })]));
+    const pct = durs.length ? Core.pctDentro(durs, cfg.prazoH * 3600000) : null, tr = (rot, v) => el('div', { class: 'trilha' }, el('div', { class: 'trilhaT' }, el('span', { text: rot }), el('strong', { text: Math.round(v) + '%' })), el('div', { class: 'trilhaF' }, el('div', { style: 'width:' + Math.max(0, Math.min(100, v)) + '%' })));
+    fileira2.push(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }), svg,
+      durs.length ? el('div', { class: 'trilhas' }, pct != null ? tr('Dentro do prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct) : null, tr(Un + ' com as duas datas', 100 * durs.length / L.length)) : null));
+  }
+  const n2 = fileira2.length; fileira2.forEach(e => { e.classList.add('cq2n' + n2, 'cq2i' + (fileira2.indexOf(e) + 1)); box.append(e); });
+  return { principal: cp, mes: meses.length >= 2 };
 }
 /* ---------- V2.17 (F-116): toda informação ligada ao registro: unidade (nome do registro), relações e tempos por categoria ---------- */
 // nome do registro: o da Config; senão sai do título da coluna que identifica ("Nota Fiscal" -> "N.F.", "Código do pedido" -> "pedido") ⚖️ D-193
@@ -6820,7 +7089,7 @@ function renderRel() {
   const naLista = ordem.filter(d => !relCfg(c, d.id).oculto);
   const idx = el('section', { class: 'relParte relIdx', 'aria-label': 'O que tem neste relatório' }, el('h3', { text: 'O que tem neste relatório' }),
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
-  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);
+  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); capa.append(idx);   // F-144: o índice vira a fileira de atalhos dentro da capa, como no modelo
   barrasVetor = true;
   try { vis.forEach((d, i) => {
     const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
@@ -6856,7 +7125,7 @@ const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
 function abrirRel() {
   if (!F.conjunto || !conjs[F.conjunto]) return;
-  abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
+  abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; marcaAba('rel'); renderRel(); window.scrollTo(0, 0);
 }
 // PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
 // PDF tirado em modo edição sai igual ao de fora: sai da edição antes de imprimir (M-1 da revisão da E5)
@@ -6888,7 +7157,7 @@ function iniciaRel() {
 /* ---------- Config ---------- */
 const PASSOS = ['Baixe o arquivo RaioX_Relatorio.bas (botão “Baixar versão Excel para o PC”).', 'Abra o Excel (2016 ou mais novo), crie uma pasta de trabalho nova e salve como “Pasta de Trabalho Habilitada para Macro (.xlsm)”.', 'Aperte Alt+F11, vá em Arquivo → Importar arquivo e escolha o RaioX_Relatorio.bas.', 'Volte ao Excel, aperte Alt+F8, escolha a macro Instalar e clique em Executar (se o Excel avisar sobre macros, escolha “Habilitar conteúdo”).'];
 function topo() {
-  $('#clienteTopo').textContent = ORG() ? '· ' + ORG() : '';
+  $('#clienteTopo').textContent = ORG() || '';
   const lt = $('#logoTopo'); lt.hidden = !cfg.logo; lt.textContent = ''; if (cfg.logo) lt.append(el('img', { src: cfg.logo, alt: 'Logo' }));
   const lp = $('#cfgLogoPrev'); lp.textContent = ''; lp.hidden = !cfg.logo; if (cfg.logo) lp.append(el('img', { src: cfg.logo, alt: 'Logo', style: 'height:34px' }));
   $('#cfgLogoX').hidden = !cfg.logo;
@@ -7230,12 +7499,16 @@ function iniciaAjudas() {
   document.querySelectorAll('#config .card > h3').forEach(h => { const d = AJUDAS_CFG[h.textContent.trim()]; if (d && !(h.nextElementSibling && h.nextElementSibling.classList.contains('info'))) h.after(botaoInfo(h.textContent.trim(), { oque: d[0], como: d[1], ex: d[2] })); });
 }
 iniciaAjudas();
-function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tConfig').classList.toggle('on', qual === 'config'); window.scrollTo(0, 0); }
+matchMedia('(max-width:700px)').addEventListener('change', () => { if (F.conjunto && conjs[F.conjunto]) render(); });   // F-144: a composição do celular é outra
+{ const ib = document.querySelector('header.top > .info'); if (ib) $('#ferr .cmd').prepend(ib); }   // F-144: o ⓘ do "Carregar dados" vai para a faixa de ferramentas (o topo fica como no modelo)
+function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; marcaAba(qual); window.scrollTo(0, 0); }
+// F-144 (arrumação do modelo): Painel / Relatório / Config são abas do topo; a faixa de ferramentas (O que acompanhar…) só aparece no Painel
+function marcaAba(qual) { document.body.dataset.tela = qual; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tRel').classList.toggle('on', qual === 'rel'); $('#tConfig').classList.toggle('on', qual === 'config'); ['tPainel', 'tRel', 'tConfig'].forEach(i => $('#' + i).setAttribute('aria-selected', String($('#' + i).classList.contains('on')))); }
 $('#cliSel').onclick = () => cliMenu();
 $('#cliMenu').onkeydown = e => { if (e.key === 'Escape') { cliMenu(false); $('#cliSel').focus(); } };
 document.addEventListener('click', e => { if (!$('#cliMenu').hidden && !e.target.closest('.cliSelW')) cliMenu(false); });
 cliRender();
-$('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
+$('#tRel').onclick = () => { if (!F.conjunto || !conjs[F.conjunto] || !doConj(F.conjunto).length) { toast('Carregue os dados primeiro: o relatório sai deles.'); return; } abrirRel(); }; $('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
 // V2.9 (F-102): "Tirar fotos" — câmera traseira, fila com miniaturas e X, "+ Adicionar foto", "Ler as fotos" e Fechar
 async function tirarFotos() {
   let st = null;

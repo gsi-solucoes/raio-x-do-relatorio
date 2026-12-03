@@ -1653,8 +1653,8 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
-  $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
-  if (!cs.length) { if (relAberto) abas('painel'); return; }
+  $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length; $('#acRow').hidden = !cs.length;
+  if (!cs.length) { $('#dadosTopo').textContent = ''; if (relAberto) abas('painel'); return; }
   if (!conjs[F.conjunto]) F.conjunto = cs[0];
   const c = F.conjunto, camposC = camposVis(c);
   fillSel($('#fConj'), cs.map(x => [x, x]), c); $('#lConj').hidden = cs.length < 2;
@@ -1680,13 +1680,19 @@ function render() {
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
   if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else escolhidos.forEach(b => $('#blocosEsc').append(b.desenha(L, c))); }
   const bl = $('#blocos'); bl.textContent = '';
-  const bc = boca(c), qp = quadroPapeis(c, todos); if (qp) bl.append(qp);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias
+  const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
+  const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);
+  { const tp = dsD0.length >= 2 ? (parTempo(dsD0), paresTempo(L, F.tA, F.tB).map(x => x[1])) : [], pc = Core.pctDentro(tp, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;   // Config: "Hoje: 64% dentro do prazo"
+    $('#cfgHoje').textContent = pc == null ? '' : 'Hoje: ' + Math.round(pc) + '% dos ' + unidN(c, 2) + ' dentro do prazo.' + (mt != null && pc < mt ? ' Faltam ' + Math.round(mt - pc) + ' pontos para a meta.' : ''); }
+  const faixa = $('#faixaAjuda'), gx = $('#gerarXlsx'); $('#cardRelLinha').append(gx); faixa.textContent = ''; faixa.hidden = !qp;
+  if (qp) { faixa.append(qp, gx); $('#cardRel').hidden = true; } else $('#cardRel').hidden = false;
+  $('#dadosTopo').textContent = (ORG() ? ' · ' : '') + c + ' · ' + fmtI(L.length) + ' registros';
   if (!escolhidos.length) { const qh = quadroHierarquia(c, todos); if (qh) bl.append(qh); }   // V2.19 E19d: uma categoria dentro da outra
-  if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {
+  if (!escolhidos.length) cats.slice(0, 3).forEach(cat => {   // F-144 ⚖️ D-262: ficam aqui mesmo com o gráfico em pé no alto (a tela tem de ser igual ao Painel do Excel, CA-41/46)
     const g = [...agrupa(L, r => r.v[cat.n])].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, l]) => [k, l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por ' + cat.n }, el('p', { class: 'muted bocaFrase', text: titCat(bc, cat.n) + ': ' + g[0][0] + ' (' + qtdUn(bc, g[0][1]) + ')' }), el('p', { class: 'muted', text: 'Contando ' + unidN(c, 2) + ' (coluna ' + cat.n + ')' }), barras(g, (k, l) => abrirJanela(cat.n + ': ' + k, l, c))));
   });
-  if (cd && !escolhidos.length) {
+  if (cd && !escolhidos.length) {   // F-144 ⚖️ D-262: idem para "Por mês"
     const g = [...agrupa(L, r => (r.v[cd] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-12).map(([k, l]) => [k.slice(5) + '/' + k.slice(0, 4), l.length, l]);
     if (g.length) bl.append(cartao({ regs: L, nome: 'Por mês (' + cd + ')' }, barras(g, (k, l) => abrirJanela('Mês ' + k, l, c))));
   }
@@ -1701,8 +1707,8 @@ function render() {
     const dt = quadroDaParaTirar(c, sv, rels, semV); if (dt) bl.append(dt);
   }
   if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
-    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length && !qp;
-  } else if (escolhidos.length && qp) $('#blocos').hidden = false;
+    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
+  }
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -1726,7 +1732,7 @@ function cartaoTempo(L, c, ds, titulo) {
   const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
-    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)), mostradoresTempo(durs, pct));
+    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)
 }
 // F-144 (tema raio X): três mostradores redondos (no prazo, tempo típico, maior tempo), só desenho; os números são os do cartão
 function mostrador(rotulo, valor, frac, nota) {
@@ -1747,9 +1753,118 @@ function mostrador(rotulo, valor, frac, nota) {
 }
 function mostradoresTempo(durs, pct) {
   if (!durs.length) return null;
-  const mx = Math.max(...durs), md = Core.mediana(durs);
-  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, (cfg.meta === undefined ? 90 : cfg.meta) != null ? 'meta ' + (cfg.meta === undefined ? 90 : cfg.meta) + '%' : 'prazo da Config'),
-    mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio'), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
+  const mx = Math.max(...durs), md = Core.mediana(durs), mt = cfg.meta === undefined ? 90 : cfg.meta, media = durs.reduce((a, b) => a + b, 0) / durs.length;
+  const nota1 = mt == null ? 'prazo da Config' : 'meta ' + mt + '%' + (pct != null && pct < mt ? ' · faltam ' + Math.round(mt - pct) + ' pontos' : pct != null ? ' · meta batida' : '');
+  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, nota1),
+    mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio · média ' + Core.hm(media)), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
+}
+// F-144 (arrumação do modelo, Galindo 03/12/2026): composição do alto do painel, na ordem do modelo (Painel.dc.html), tudo calculado dos dados reais:
+// 1ª fileira: tempo por categoria + 3 mostradores; 2ª: 4 cartões de números, gráfico em pé por categoria, registros por mês; depois a faixa "Preciso da sua ajuda".
+// Sem datas ou sem categoria o bloco correspondente não aparece e a grade se reacomoda (classes cqN no CSS).
+const plurPal = u => /[.\d]$/.test(u) || /\s/.test(u) ? u : /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+const listrasH = gelo => 'repeating-linear-gradient(90deg,' + (gelo ? '#E0FDFF' : '#22D3EE') + ' 0 5px,rgba(0,0,0,0) 5px 7px)';
+const listrasV = cor => 'repeating-linear-gradient(0deg,' + cor + ' 0 6px,rgba(0,0,0,0) 6px 8px)';
+function catPrincipal(L, cats) {   // ⚖️ D-260: a categoria com mais valores diferentes, de 2 a 12 (a "situação" só se não houver outra)
+  let best = null;
+  cats.forEach(k => { const n = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; if (n >= 2 && n <= 12 && (!best || n > best.n || (best.k.t === 'situacao' && k.t !== 'situacao' && n >= 2))) best = { k, n }; });
+  return best && best.k;
+}
+// F-144, celular (390 px, Celular.dc.html): 4 cartões (total, tempo típico, maior tempo, no prazo), barras em pé por mês, tempo por categoria com "Tabela/Gráfico" e a faixa
+let celTabela = false;
+function composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un) {
+  const meses = cd ? [...agrupa(L, r => String(r.v[cd] || '').slice(0, 7))].filter(([k]) => /^\d{4}-\d{2}$/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1) : [], nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+  const kt = $('#kTotal'); $('#kTotalNota').textContent = durs.length ? (durs.length === L.length ? 'com as duas datas' : fmtI(durs.length) + ' com as duas datas') : '';
+  const kp = (rot, val, nota, cor) => el('div', { class: 'kpi kpiTxt kpiCel', style: '--topo:' + cor }, el('b', { text: val }), el('span', { text: rot }), el('em', { text: nota }));
+  kt.style.setProperty('--topo', '#22D3EE'); kt.classList.add('kpiCel');
+  const kpis = el('section', { class: 'cq cqKpis cqCelKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
+  if (durs.length) {
+    const mx = Math.max(...durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;
+    kpis.append(kp('Tempo típico', Core.hm(md), 'média ' + Core.hm(media), '#14B8A6'), kp('Maior tempo', Core.hm(mx), 'o mais demorado', '#38BDF8'), kp('No prazo', pct == null ? '—' : Math.round(pct) + '%', mt != null ? 'meta ' + mt + '%' : 'prazo da Config', '#34D399'));
+  }
+  box.append(kpis);
+  if (meses.length >= 2) {
+    const ms = meses.slice(-6), mx = Math.max(...ms.map(m => m[1].length));
+    box.append(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }),
+      el('div', { class: 'peCel' }, ms.map(m => el('div', { class: 'peColC' }, el('span', { class: 'peN', text: fmtI(m[1].length) }), el('span', { class: 'peB', style: 'height:' + Math.max(4, Math.round(m[1].length / mx * 90)) + 'px;background:' + listrasV('#22D3EE') })))),
+      el('div', { class: 'peRot peRotC' }, ms.map(m => el('span', { text: nm(m[0]) })))));
+  }
+  const por = new Map(); if (cp && durs.length) tempo.forEach(([r, d]) => { const k = r.v[cp.n]; if (k == null || k === '') return; (por.get(k) || por.set(k, []).get(k)).push(d); });
+  const med = [...por].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (med.length) {
+    const dias = med[0][1] >= 48 * 3600000, u = dias ? 86400000 : 3600000, sf = dias ? ' dias' : ' h', mx = med[0][1], corpo = el('div', { class: 'tcCel' });
+    const desenha = () => {
+      corpo.textContent = '';
+      if (celTabela) corpo.append(el('div', { class: 'tw' }, el('table', null, el('thead', null, el('tr', null, el('th', { text: cp.n }), el('th', { text: 'Média', style: 'text-align:right' }), el('th', { text: Un, style: 'text-align:right' }))),
+        el('tbody', null, med.map(([k, m, n]) => el('tr', null, el('td', { text: k }), el('td', { text: f1(m / u), style: 'text-align:right' }), el('td', { text: fmtI(n), style: 'text-align:right' })))))));
+      else med.forEach(([k, m, n], i) => corpo.append(el('div', { class: 'tcLin' }, el('div', { class: 'tcLinT' }, el('span', { text: k }), el('span', null, el('strong', { text: f1(m / u) + sf }), el('span', { class: 'muted', text: ' · ' + fmtI(n) }))),
+        el('div', { class: 'tcTrilha' }, el('div', { class: 'tcBarra', style: 'width:' + (m / mx * 100).toFixed(1) + '%;background:' + listrasH(i === 0) })))));
+    };
+    const bt = el('button', { type: 'button', id: 'celTroca', text: celTabela ? 'Gráfico' : 'Tabela', onclick: () => { celTabela = !celTabela; bt.textContent = celTabela ? 'Gráfico' : 'Tabela'; desenha(); } });
+    desenha();
+    box.append(el('section', { class: 'card cq cqTempoCat', id: 'cardTempoCat', 'aria-label': 'Tempo por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: 'Tempo por ' + cp.n }), bt),
+      el('p', { class: 'cqFraseCel' }, el('span', { text: med[0][0] }), ' demora mais: ' + f1(med[0][1] / u) + sf + '.'), corpo));
+  }
+  return { principal: cp, mes: meses.length >= 2 };
+}
+function composicao(L, c, todos, ds, dsD, cats, cd) {
+  const box = $('#composicao'); $('#kStash').append($('#kTotal')); box.textContent = '';
+  const un = unidN(c, 2), Un = un.charAt(0).toUpperCase() + un.slice(1), cp = catPrincipal(L, cats);
+  const tempo = dsD.length >= 2 ? (parTempo(dsD), paresTempo(L, F.tA, F.tB)) : [], durs = tempo.map(x => x[1]);
+  const cats2 = cats.filter(k => L.some(r => r.v[k.n]));
+  if (matchMedia('(max-width:700px)').matches) return composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un);   // celular: composição do Celular.dc.html
+  const fileira1 = [], fileira2 = [];
+  const grupos = cp ? [...agrupa(L, r => r.v[cp.n])].map(([k, l]) => [k, l.length, l]) : [];
+  // tempo por categoria
+  if (durs.length && cp) {
+    const por = new Map(); tempo.forEach(([r, d]) => { const k = r.v[cp.n]; if (k == null || k === '') return; (por.get(k) || por.set(k, []).get(k)).push(d); });
+    const med = [...por].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length, v.length]).sort((a, b) => b[1] - a[1]), top = med.slice(0, 6);
+    if (top.length) {
+      const dias = top[0][1] >= 48 * 3600000, u = dias ? 86400000 : 3600000, geral = durs.reduce((a, b) => a + b, 0) / durs.length / u, mx = top[0][1] / u;
+      const linhas = top.map(([k, m], i) => el('div', { class: 'tcRow' }, el('span', { class: 'tcNome', text: k, title: k }), el('div', { class: 'tcTrilha' }, el('div', { class: 'tcBarra' + (i === 0 ? ' gelo' : ''), style: 'width:' + (m / u / mx * 100).toFixed(1) + '%;background:' + listrasH(i === 0) })), el('span', { class: 'tcNum' + (i === 0 ? ' gelo' : ''), text: f1(m / u) })));
+      const dif = top[0][1] / u - geral;
+      fileira1.push(el('section', { class: 'card cq cqTempoCat', id: 'cardTempoCat', 'aria-label': 'Tempo por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: 'Tempo por ' + cp.n }), el('span', { text: 'média em ' + (dias ? 'dias' : 'horas') })),
+        ...linhas, el('p', { class: 'cqFrase' }, el('strong', { text: top[0][0] }), ' demora mais: ' + f1(top[0][1] / u) + (dias ? ' dias' : ' h') + (dif > 0.05 ? ', ' + f1(dif) + ' acima do geral.' : '.'))));
+    }
+  }
+  if (durs.length) {
+    const pct = Core.pctDentro(durs, cfg.prazoH * 3600000);
+    fileira1.push(el('section', { class: 'card cq cqDials', id: 'cardMostradores', 'aria-label': 'Tempo entre ' + F.tA + ' e ' + F.tB }, mostradoresTempo(durs, pct)));
+  }
+  fileira1.forEach(e => box.append(e)); if (fileira1.length === 1) fileira1[0].classList.add('cqTodo');
+  // 2ª fileira: 4 cartões de números
+  const meses = cd ? [...agrupa(L, r => String(r.v[cd] || '').slice(0, 7))].filter(([k]) => /^\d{4}-\d{2}$/.test(k)).sort((a, b) => a[0] < b[0] ? -1 : 1) : [];
+  const kt = $('#kTotal'); $('#kTotalNota').textContent = durs.length ? (durs.length === L.length ? 'com as duas datas' : fmtI(durs.length) + ' com as duas datas') : '';
+  const kpis = el('section', { class: 'card cq cqKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
+  if (meses.length) {
+    const [k, l] = meses[meses.length - 1], ant = meses[meses.length - 2], nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+    kpis.append(el('div', { class: 'kpi kpiTxt', id: 'kMes' }, el('b', { text: fmtI(l.length) }), el('span', { text: 'Em ' + nm(k) }), el('em', { text: ant ? (l.length > ant[1].length ? '↑ ' : l.length < ant[1].length ? '↓ ' : '= ') + (l.length === ant[1].length ? 'igual a ' : fmtI(Math.abs(l.length - ant[1].length)) + ' contra ') + nm(ant[0]) : 'no mês' })));
+  }
+  cats2.slice(0, 2).forEach((k, i) => {
+    const g = [...agrupa(L, r => r.v[k.n])].map(([v, l]) => [v, l.length]).sort((a, b) => b[1] - a[1]); if (!g.length) return;
+    let nota = g[0][0] + ' lidera (' + fmtI(g[0][1]) + ')';
+    if (i === 1 && g.length >= 3) { let ac = 0, q = 0; for (const x of g) { ac += x[1]; q++; if (ac * 2 >= L.length) break; } nota = q + ' somam ' + Math.round(100 * ac / L.length) + '%'; }
+    kpis.append(el('div', { class: 'kpi kpiTxt' }, el('b', { text: fmtI(g.length) }), el('span', { text: plurPal(k.n) }), el('em', { text: nota })));
+  });
+  fileira2.push(kpis);
+  if (cp && grupos.length) {   // gráfico de barras em pé
+    const top = grupos.sort((a, b) => b[1] - a[1]).slice(0, 6), mx = top[0][1], prim = top.map(g => String(g[0]).split(/\s+/)[0]), igual = new Set(prim).size < prim.length;
+    fileira2.push(el('section', { class: 'card cq cqPe', id: 'cardPe', 'aria-label': Un + ' por ' + cp.n }, el('div', { class: 'cqTit' }, el('h3', { text: Un + ' por ' + cp.n }), el('span', { text: fmtI(L.length) + ' ' + un })),
+      el('div', { class: 'pe' }, top.map(([k, n, l], i) => el('button', { type: 'button', class: 'peCol', title: k + ': ' + fmtI(n), onclick: () => abrirJanela(cp.n + ': ' + k, l, c) }, el('span', { class: 'peN', text: fmtI(n) }), el('span', { class: 'peB', style: 'height:' + Math.max(4, Math.round(n / mx * 140)) + 'px;background:' + listrasV(i === 0 ? '#67E8F9' : i % 2 ? '#1E7480' : '#22D3EE') })))),
+      el('div', { class: 'peRot' }, top.map(([k], i) => el('span', { text: igual ? k : prim[i], title: k })))));
+  }
+  if (meses.length >= 2) {   // registros por mês: linha e duas barrinhas de %
+    const ms = meses.slice(-6), ns = ms.map(m => m[1].length), hi = Math.max(...ns), lo = Math.max(0, Math.min(...ns) - (hi - Math.min(...ns)) * 0.4), X = i => ms.length === 1 ? 120 : 30 + 180 * i / (ms.length - 1), Y = n => hi === lo ? 60 : 100 - (n - lo) / (hi - lo) * 70;
+    const linha = 'M' + ms.map((m, i) => n4(X(i)) + ' ' + n4(Y(m[1].length))).join(' L'), nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
+    const svg = sv('svg', { viewBox: '0 0 240 120', width: '100%', height: 120, role: 'img', 'aria-label': Un + ' por mês: ' + ms.map(m => nm(m[0]) + ' ' + m[1].length).join(', ') },
+      sv('line', { x1: 10, y1: 100, x2: 230, y2: 100, stroke: '#2B5560' }), sv('path', { d: linha + ' L' + n4(X(ms.length - 1)) + ' 100 L30 100 Z', fill: 'rgba(34,211,238,0.14)' }), sv('path', { d: linha, fill: 'none', stroke: '#22D3EE', 'stroke-width': 2, class: 'brilho' }),
+      ...ms.flatMap((m, i) => [sv('circle', { cx: n4(X(i)), cy: n4(Y(m[1].length)), r: 4, fill: '#E0FDFF' }), svgTxt(String(m[1].length), { x: n4(X(i)), y: n4(Y(m[1].length) - 9), 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 12, 'font-weight': 700, 'font-family': 'Inter,sans-serif' }), svgTxt(nm(m[0]), { x: n4(X(i)), y: 116, 'text-anchor': 'middle', fill: '#7FB3BC', 'font-size': 11, 'font-weight': 500, 'font-family': 'Inter,sans-serif' })]));
+    const pct = durs.length ? Core.pctDentro(durs, cfg.prazoH * 3600000) : null, tr = (rot, v) => el('div', { class: 'trilha' }, el('div', { class: 'trilhaT' }, el('span', { text: rot }), el('strong', { text: Math.round(v) + '%' })), el('div', { class: 'trilhaF' }, el('div', { style: 'width:' + Math.max(0, Math.min(100, v)) + '%' })));
+    fileira2.push(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }), svg,
+      durs.length ? el('div', { class: 'trilhas' }, pct != null ? tr('Dentro do prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct) : null, tr(Un + ' com as duas datas', 100 * durs.length / L.length)) : null));
+  }
+  const n2 = fileira2.length; fileira2.forEach(e => { e.classList.add('cq2n' + n2, 'cq2i' + (fileira2.indexOf(e) + 1)); box.append(e); });
+  return { principal: cp, mes: meses.length >= 2 };
 }
 /* ---------- V2.17 (F-116): toda informação ligada ao registro: unidade (nome do registro), relações e tempos por categoria ---------- */
 // nome do registro: o da Config; senão sai do título da coluna que identifica ("Nota Fiscal" -> "N.F.", "Código do pedido" -> "pedido") ⚖️ D-193
@@ -3345,7 +3460,7 @@ function renderRel() {
   const naLista = ordem.filter(d => !relCfg(c, d.id).oculto);
   const idx = el('section', { class: 'relParte relIdx', 'aria-label': 'O que tem neste relatório' }, el('h3', { text: 'O que tem neste relatório' }),
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
-  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);
+  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); capa.append(idx);   // F-144: o índice vira a fileira de atalhos dentro da capa, como no modelo
   barrasVetor = true;
   try { vis.forEach((d, i) => {
     const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
@@ -3381,7 +3496,7 @@ const relPartDe = (G, id) => G.partes.find(p => p.id === id);
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
 function abrirRel() {
   if (!F.conjunto || !conjs[F.conjunto]) return;
-  abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; renderRel(); window.scrollTo(0, 0);
+  abas('painel'); relAberto = true; relEd = false; $('#painel').hidden = true; $('#relatorio').hidden = false; marcaAba('rel'); renderRel(); window.scrollTo(0, 0);
 }
 // PDF (9c.9, ⚖️ D-81): sem biblioteca; o título do documento vira o nome sugerido e volta ao normal depois da impressão
 // PDF tirado em modo edição sai igual ao de fora: sai da edição antes de imprimir (M-1 da revisão da E5)
@@ -3413,7 +3528,7 @@ function iniciaRel() {
 /* ---------- Config ---------- */
 const PASSOS = ['Baixe o arquivo RaioX_Relatorio.bas (botão “Baixar versão Excel para o PC”).', 'Abra o Excel (2016 ou mais novo), crie uma pasta de trabalho nova e salve como “Pasta de Trabalho Habilitada para Macro (.xlsm)”.', 'Aperte Alt+F11, vá em Arquivo → Importar arquivo e escolha o RaioX_Relatorio.bas.', 'Volte ao Excel, aperte Alt+F8, escolha a macro Instalar e clique em Executar (se o Excel avisar sobre macros, escolha “Habilitar conteúdo”).'];
 function topo() {
-  $('#clienteTopo').textContent = ORG() ? '· ' + ORG() : '';
+  $('#clienteTopo').textContent = ORG() || '';
   const lt = $('#logoTopo'); lt.hidden = !cfg.logo; lt.textContent = ''; if (cfg.logo) lt.append(el('img', { src: cfg.logo, alt: 'Logo' }));
   const lp = $('#cfgLogoPrev'); lp.textContent = ''; lp.hidden = !cfg.logo; if (cfg.logo) lp.append(el('img', { src: cfg.logo, alt: 'Logo', style: 'height:34px' }));
   $('#cfgLogoX').hidden = !cfg.logo;
@@ -3755,12 +3870,16 @@ function iniciaAjudas() {
   document.querySelectorAll('#config .card > h3').forEach(h => { const d = AJUDAS_CFG[h.textContent.trim()]; if (d && !(h.nextElementSibling && h.nextElementSibling.classList.contains('info'))) h.after(botaoInfo(h.textContent.trim(), { oque: d[0], como: d[1], ex: d[2] })); });
 }
 iniciaAjudas();
-function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tConfig').classList.toggle('on', qual === 'config'); window.scrollTo(0, 0); }
+matchMedia('(max-width:700px)').addEventListener('change', () => { if (F.conjunto && conjs[F.conjunto]) render(); });   // F-144: a composição do celular é outra
+{ const ib = document.querySelector('header.top > .info'); if (ib) $('#ferr .cmd').prepend(ib); }   // F-144: o ⓘ do "Carregar dados" vai para a faixa de ferramentas (o topo fica como no modelo)
+function abas(qual) { relAberto = false; relEd = false; $('#relatorio').hidden = true; $('#painel').hidden = qual !== 'painel'; $('#config').hidden = qual !== 'config'; marcaAba(qual); window.scrollTo(0, 0); }
+// F-144 (arrumação do modelo): Painel / Relatório / Config são abas do topo; a faixa de ferramentas (O que acompanhar…) só aparece no Painel
+function marcaAba(qual) { document.body.dataset.tela = qual; $('#tPainel').classList.toggle('on', qual === 'painel'); $('#tRel').classList.toggle('on', qual === 'rel'); $('#tConfig').classList.toggle('on', qual === 'config'); ['tPainel', 'tRel', 'tConfig'].forEach(i => $('#' + i).setAttribute('aria-selected', String($('#' + i).classList.contains('on')))); }
 $('#cliSel').onclick = () => cliMenu();
 $('#cliMenu').onkeydown = e => { if (e.key === 'Escape') { cliMenu(false); $('#cliSel').focus(); } };
 document.addEventListener('click', e => { if (!$('#cliMenu').hidden && !e.target.closest('.cliSelW')) cliMenu(false); });
 cliRender();
-$('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
+$('#tRel').onclick = () => { if (!F.conjunto || !conjs[F.conjunto] || !doConj(F.conjunto).length) { toast('Carregue os dados primeiro: o relatório sai deles.'); return; } abrirRel(); }; $('#tPainel').onclick = () => abas('painel'); $('#tConfig').onclick = () => { abas('config'); renderAprendeu(); };
 // V2.9 (F-102): "Tirar fotos" — câmera traseira, fila com miniaturas e X, "+ Adicionar foto", "Ler as fotos" e Fechar
 async function tirarFotos() {
   let st = null;
