@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T8LKFBELwAV4AYusWVPrOqIlfafLf0cMYVWKCITOJXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7OGEHInveoIk5XPl1A2UHZgvdieeBFNTcSHjA49mRpY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -208,6 +208,7 @@ details.fbox>summary{min-height:44px;color:var(--sub);font-weight:700;font-size:
 .kpi{text-align:left;align-items:flex-start;justify-content:flex-end;background:var(--campo);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column-reverse;gap:2px;color:var(--ink)}
 .kpi span{font-size:15.7px;line-height:1.2;font-weight:600;letter-spacing:.056em;font-variant-caps:all-small-caps;color:var(--muted)}
 .kpi b{font:500 clamp(28px,4vw,34px)/1.1 var(--sg);color:var(--num);text-shadow:0 0 14px rgba(34,211,238,.45);font-variant-numeric:tabular-nums}
+.kpi:has(>span:first-child),.relNums .kpi{flex-direction:column;justify-content:flex-start}
 .kpi:hover{border-color:#22D3EE}
 .good{color:var(--good)!important}
 /* barras listradas; o maior fica em branco-gelo */
@@ -3471,7 +3472,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "a5e56c8706", VERSAO_DATA = "03/12/2026 05h07";
+const VERSAO = "af30aa76e7", VERSAO_DATA = "03/12/2026 05h07";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);

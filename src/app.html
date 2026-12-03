@@ -204,6 +204,7 @@ details.fbox>summary{min-height:44px;color:var(--sub);font-weight:700;font-size:
 .kpi{text-align:left;align-items:flex-start;justify-content:flex-end;background:var(--campo);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column-reverse;gap:2px;color:var(--ink)}
 .kpi span{font-size:15.7px;line-height:1.2;font-weight:600;letter-spacing:.056em;font-variant-caps:all-small-caps;color:var(--muted)}
 .kpi b{font:500 clamp(28px,4vw,34px)/1.1 var(--sg);color:var(--num);text-shadow:0 0 14px rgba(34,211,238,.45);font-variant-numeric:tabular-nums}
+.kpi:has(>span:first-child),.relNums .kpi{flex-direction:column;justify-content:flex-start}
 .kpi:hover{border-color:#22D3EE}
 .good{color:var(--good)!important}
 /* barras listradas; o maior fica em branco-gelo */
