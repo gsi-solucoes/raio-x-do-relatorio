@@ -127,7 +127,7 @@ def analisar(linhas):
     sozinho = Counter(); acompanhado = Counter(); titulo_ok = Counter()
     ant = []
     for cel in cheias:
-        if not cel: continue
+        if not cel: ant = []; continue   # F-139: linha em branco separa os blocos
         if len(cel) == 1:
             t = cel[0][1]; sozinho[t] += 1
             if not (ant and all(c in rot for _, c in ant)): titulo_ok[t] += 1
@@ -185,10 +185,13 @@ def analisar(linhas):
     # identificador da ficha ("Pedido | 301"), não linha de total (a não ser que o rótulo diga total/soma)
     por_ck = defaultdict(list)
     for d in info:
-        if d['cand_total'] and d['rot'] and len(d['val']) == 1 and tipo(d['val'][0][1]) == 'numero' and not re.search(r'\d[.,]\d', d['val'][0][1]):
+        # F-139: a linha "O.S.: | 3000 | Situação: | Em andamento" tem 2 valores (o número e um texto); o número é o identificador
+        num = [x for x in d['val'] if tipo(x[1]) in ('numero', 'valor')] if d['cand_total'] and d['rot'] else []
+        if len(num) == 1 and tipo(num[0][1]) == 'numero' and not re.search(r'\d[.,]\d', num[0][1]):
+            d['id_num'] = num[0][1]
             por_ck[d['chave']].append(d)
     for ds in por_ck.values():
-        if len(ds) >= 3 and len({d['val'][0][1] for d in ds}) == len(ds) and not re.match(r'(sub ?)?tota|soma', ds[0]['rot'][0][1], re.I):
+        if len(ds) >= 3 and len({d['id_num'] for d in ds}) == len(ds) and not re.match(r'(sub ?)?tota|soma', ds[0]['rot'][0][1], re.I):
             for d in ds: d['cand_total'] = False
     return info, rot
 
