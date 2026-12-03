@@ -927,9 +927,10 @@ async function lerPdf(buf) {   // texto com posição de cada página -> tabela 
 const OCR = { lim: 20, ms: 120000, carga: 30000, envio: 600000, pag: 60000, max: 3000, min: 1600 }, IMGS = ['jpg', 'jpeg', 'png'];
 let ocrW = null, ocrTxt = n => 'Lendo a imagem… ' + n + '%';
 const ocrUrl = p => new URL('vendor/ocr/' + p, location.href).href;
-// V2.8 (F-102, ⚖️ D-106): idioma do documento; os arquivos de idioma vêm no app (vendor/ocr/lang) e o escolhido fica lembrado por cliente
-const OCR_IDIOMAS = ['por', 'eng', 'spa', 'por+eng'];
-const ocrIdioma = () => { const v = store.get('raiox_ocrlang', 'por'); return OCR_IDIOMAS.indexOf(v) >= 0 ? v : 'por'; };
+// F-141 (⚖️ D-63 V2): o idioma da leitura é automático, sem caixa no topo. Hoje só há português (vendor/ocr/lang).
+// Quando houver outros idiomas: tenta o primeiro da lista e, se a leitura sair fraca, tenta os demais.
+const OCR_IDIOMAS = ['por'];
+const ocrIdioma = () => OCR_IDIOMAS[0];
 function toastFim() { const t = $('#toast'); if (/^Lendo a /.test(t.textContent)) t.style.display = 'none'; }
 async function ocrPronto() {   // 1ª vez: injeta tesseract.min.js e cria o leitor; falhou = indisponível (ex.: offline antes do 1º uso)
   if (ocrW) return ocrW;
@@ -1642,7 +1643,6 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
-  { const s0 = $('#ocrIdioma'); if (s0) s0.value = ocrIdioma(); }   // F-102: o idioma do OCR é lembrado por cliente
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
@@ -3743,7 +3743,6 @@ async function tirarFotos() {
   try { document.body.append(d); d.showModal(); } catch (e) { para(); d.remove(); toast('Não consegui abrir a câmera.'); }
 }
 $('#tirarFotos').onclick = tirarFotos;
-{ const s0 = $('#ocrIdioma'); s0.value = ocrIdioma(); s0.onchange = () => store.set('raiox_ocrlang', OCR_IDIOMAS.indexOf(s0.value) >= 0 ? s0.value : 'por'); }
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
 $('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
 $('#fPer').onchange = e => { F.per = e.target.value; render(); };

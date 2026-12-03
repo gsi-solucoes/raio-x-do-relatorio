@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X4hicX7o62OP+8KCbp++PmNpp41ZDeoGQi0HTrlxWas='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nu7286b3rygNz+RvsY8Fohpj2ee3TZ7jgF1JCV46R/Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -134,7 +134,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
   <div id="seloVersao" class="selo" role="status" aria-live="polite"></div>
   <p>Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
   <div class="cmd">
-    <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label><button type="button" id="tirarFotos">Tirar fotos</button><label class="f" id="lOcrIdioma">Idioma do documento<select id="ocrIdioma"><option value="por">Português</option><option value="eng">Inglês</option><option value="spa">Espanhol</option><option value="por+eng">Português + Inglês</option></select></label>
+    <label class="btn prim pick">Carregar dados<input type="file" title=" " id="arquivo" accept=".csv,.txt,.tsv,.xlsx,.xls,.ods,.json,.xml,.pdf,.zip,.jpg,.jpeg,.png" multiple></label><button type="button" id="tirarFotos">Tirar fotos</button>
     <button type="button" id="apagarRecarregar">Apagar tudo e carregar de novo</button>
     <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
   </div>
@@ -3290,7 +3290,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "68f50a0aa6", VERSAO_DATA = "03/12/2026 01h21";
+const VERSAO = "60182dde0a", VERSAO_DATA = "03/12/2026 01h26";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -4220,9 +4220,10 @@ async function lerPdf(buf) {   // texto com posição de cada página -> tabela 
 const OCR = { lim: 20, ms: 120000, carga: 30000, envio: 600000, pag: 60000, max: 3000, min: 1600 }, IMGS = ['jpg', 'jpeg', 'png'];
 let ocrW = null, ocrTxt = n => 'Lendo a imagem… ' + n + '%';
 const ocrUrl = p => new URL('vendor/ocr/' + p, location.href).href;
-// V2.8 (F-102, ⚖️ D-106): idioma do documento; os arquivos de idioma vêm no app (vendor/ocr/lang) e o escolhido fica lembrado por cliente
-const OCR_IDIOMAS = ['por', 'eng', 'spa', 'por+eng'];
-const ocrIdioma = () => { const v = store.get('raiox_ocrlang', 'por'); return OCR_IDIOMAS.indexOf(v) >= 0 ? v : 'por'; };
+// F-141 (⚖️ D-63 V2): o idioma da leitura é automático, sem caixa no topo. Hoje só há português (vendor/ocr/lang).
+// Quando houver outros idiomas: tenta o primeiro da lista e, se a leitura sair fraca, tenta os demais.
+const OCR_IDIOMAS = ['por'];
+const ocrIdioma = () => OCR_IDIOMAS[0];
 function toastFim() { const t = $('#toast'); if (/^Lendo a /.test(t.textContent)) t.style.display = 'none'; }
 async function ocrPronto() {   // 1ª vez: injeta tesseract.min.js e cria o leitor; falhou = indisponível (ex.: offline antes do 1º uso)
   if (ocrW) return ocrW;
@@ -4935,7 +4936,6 @@ function agrupa(lista, fn) { const m = new Map(); lista.forEach(r => { const k =
 
 const COL_D = new Intl.Collator(), COL_N = new Intl.Collator('pt', { numeric: true });   // F-117 (c): comparadores criados uma vez (localeCompare por par custa caro)
 function render() {
-  { const s0 = $('#ocrIdioma'); if (s0) s0.value = ocrIdioma(); }   // F-102: o idioma do OCR é lembrado por cliente
   const cs = Object.keys(conjs).filter(c => doConj(c).length);
   $('#semDados').hidden = cs.length > 0; $('#comDados').hidden = !cs.length;
   if (!cs.length) { if (relAberto) abas('painel'); return; }
@@ -7036,7 +7036,6 @@ async function tirarFotos() {
   try { document.body.append(d); d.showModal(); } catch (e) { para(); d.remove(); toast('Não consegui abrir a câmera.'); }
 }
 $('#tirarFotos').onclick = tirarFotos;
-{ const s0 = $('#ocrIdioma'); s0.value = ocrIdioma(); s0.onchange = () => store.set('raiox_ocrlang', OCR_IDIOMAS.indexOf(s0.value) >= 0 ? s0.value : 'por'); }
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
 $('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
 $('#fPer').onchange = e => { F.per = e.target.value; render(); };

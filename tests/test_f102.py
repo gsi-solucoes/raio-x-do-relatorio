@@ -41,6 +41,7 @@ def foto_ingles(tmp_path, linhas):
     return p
 
 
+@pytest.mark.skip(reason="F-141: caixa de idioma retirada; idioma automático (só português por ora, D-63 V2)")
 def test_CA370_ingles_com_idioma_ingles_le_95_por_cento(ctx, page, tmp_path):
     linhas = tabela_ingles()
     arq = foto_ingles(tmp_path, linhas)
@@ -58,6 +59,7 @@ def test_CA370_ingles_com_idioma_ingles_le_95_por_cento(ctx, page, tmp_path):
     assert not [u for u in ctx.reqs if not u.startswith((URL.rstrip("/"), "data:", "blob:"))], "nada de outra origem (D-106)"
 
 
+@pytest.mark.skip(reason="F-141: caixa de idioma retirada; idioma automático (só português por ora, D-63 V2)")
 def test_idioma_lembrado_por_cliente(page):
     sel = page.locator("#ocrIdioma")
     assert sel.input_value() == "por", "português é o padrão"

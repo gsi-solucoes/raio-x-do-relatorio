@@ -308,7 +308,7 @@ Configurações ⚖️ D-237. Renomear uma coluna no relatório principal não r
 | Vê **Conferir leitura** (foto ao lado) | Marca as células em que o leitor tem dúvida e as que ele corrigiu sozinho (O→0 em código e número) ⚖️ D-60 |
 | Corrige o que estiver errado e toca em **Confirmar** (ou **Descartar**) | Guarda só o que você confirmou |
 
-**Regras e limites:** a primeira vez precisa de internet **uma vez** para o aparelho guardar o leitor (cerca de 9 MB, uma só vez); depois funciona sem internet. Sem tabela na imagem: "Não encontrei uma tabela neste arquivo". Até 20 imagens por vez e 120 segundos por imagem ⚖️ D-62. Só português ⚖️ D-63. Modelo de idioma leve ⚖️ D-61: erra um pouco mais, por isso a conferência é obrigatória.
+**Regras e limites:** a primeira vez precisa de internet **uma vez** para o aparelho guardar o leitor (cerca de 9 MB, uma só vez); depois funciona sem internet. Sem tabela na imagem: "Não encontrei uma tabela neste arquivo". Até 20 imagens por vez e 120 segundos por imagem ⚖️ D-62. Só português ⚖️ D-63 (caixa retirada na F-141). **O idioma é automático (F-141, pedido do Galindo):** não há caixa de idioma no topo; o programa lê em português sem perguntar e, quando houver outros idiomas, tentará português primeiro e os outros se a leitura sair fraca. Modelo de idioma leve ⚖️ D-61: erra um pouco mais, por isso a conferência é obrigatória.
 
 **Idioma do documento (V2.8, F-102):** ao lado de **Carregar dados** fica **Idioma do documento**: Português (padrão), Inglês, Espanhol ou Português + Inglês. O idioma escolhido vale para imagens e PDFs escaneados e fica lembrado por cliente. Os arquivos de cada idioma vêm no próprio programa: nada é baixado de outro lugar ⚖️ D-106.
 
@@ -522,7 +522,7 @@ Regras e limites: o texto só afirma o que os números mostram; sem o fato, a fr
 | D-60 | Foto/OCR | Confusões do leitor (O por 0, I por 1…) são corrigidas sozinhas só em colunas de código e número, mas a célula fica marcada | Reduz erro sem esconder a mudança | Não corrigir sozinho: trivial | Sim | **Fica** (26/11) |
 | D-61 | Foto/OCR | Modelo de idioma leve (1,4 MB) | Rápido e leve no celular | Modelo completo (6,7 MB): tarefa pequena | Sim | **Fica** (26/11) |
 | D-62 | Foto/OCR | Até 20 imagens por vez e 120 s por imagem; fotos do mesmo envio com o mesmo cabeçalho viram uma conferência só | Proteção do aparelho | Mudar os números: trivial | Sim | **Fica** (26/11) |
-| D-63 | Foto/OCR | Só português | Espec. 7 | Outros idiomas: tarefa pequena | Não | **V2** (26/11): ler outros idiomas |
+| D-63 | Foto/OCR | Só português (caixa retirada na F-141; idioma automático) | Espec. 7 | Outros idiomas: tarefa pequena | Não | **V2** (26/11): ler outros idiomas |
 | D-64 | Tela Relatório | O relatório é o do relatório aberto no Painel, com os mesmos filtros; o Excel continua com `Formato` e pode levar todos os relatórios, cada um com o seu relatório (editado ou padrão) | o Painel mostra um relatório por vez | Ajustar: tarefa pequena | Sim | **Fica** (03/12) |
 | D-65 | Tela Relatório | Idade contada até hoje (relógio do aparelho), não até a data mais recente dos dados (diferente de D-10) | o Galindo pediu "a idade agora". Data no futuro sai das faixas e vira achado | Ajustar: tarefa pequena | Sim | **Fica** (03/12) |
 | D-66 | Tela Relatório | Atrasado usa o prazo que já existe na Config (`prazoH`, padrão 24 h), sem campo novo; mostrado em dias quando o prazo é múltiplo de 24 e ≥ 48 h | Especificação 9c.13 | Ajustar: tarefa pequena | Sim | **Fica** (03/12) |
