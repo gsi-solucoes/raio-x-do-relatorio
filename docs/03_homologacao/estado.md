@@ -300,6 +300,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 
 ## F-136 Destravar o aprendizado + Conhecimento de fábrica (03/12/2026)
 - Causa da trava (sala de aula: nota 97,49 desde 01/12; em 02/12, 3 aprovadas em 1.079): (1) no `cerebro.py` (escola) a carga, que só cresce, passava por cima da correção firme da pessoa → oráculo D reprovava ~60% das aulas; (2) o próprio teste D media "antes" sem a pista "visita", que a escola já ensina ("Última Visita" = Outra) → reprovava aula boa.
-- Correção: a resposta firme da pessoa nas mesmas pistas fica acima da melhor da escola (`cerebro.py` e `core.js`, mesma regra) ⚖️ D-244; teste D mede "antes" com as mesmas pistas. Oráculo TUDO OK; 24 aulas locais: o D não reprova mais.
+- Correção: a resposta firme da pessoa nas mesmas pistas fica acima da melhor da escola no `cerebro.py` (escola) ⚖️ D-244; o `core.js` (app) já garantia isso pela memória do uso (provado no test_f136 com o código antigo) e a mesma regra nele piorou o CA312 (perguntas 33 → 62): ficou só na escola; teste D mede "antes" com as mesmas pistas. Oráculo TUDO OK; 24 aulas locais: o D não reprova mais.
 - O que ainda limita: os 10 erros da prova fixa são datas com rótulos que a escola nunca viu (eventos/laboratório: "Serviço Pronto", "Retorno Combinado", "Check-in", "Desembarque", "Data do Pedido de Material"; 2 calados). Subir daqui pede matéria nova no gerador da escola.
 - Config: "Conhecimento de fábrica: versão N (X aulas…)". Testes: `tests/test_f136.py` 4/4.
