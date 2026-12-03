@@ -1741,7 +1741,8 @@ function mostrador(rotulo, valor, frac, nota) {
     sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#22D3EE', 'stroke-width': 10, 'stroke-dasharray': n4(C * f) + ' ' + n4(C), transform: 'rotate(-90 100 100)', class: 'brilho' }),
     sv('line', { x1: 100, y1: 100, x2: n4(100 + 50 * Math.cos(an)), y2: n4(100 + 50 * Math.sin(an)), stroke: '#E0FDFF', 'stroke-width': 2 }),
     sv('circle', { cx: 100, cy: 100, r: 4, fill: '#E0FDFF' }),
-    svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': valor.length > 7 ? 15 : 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }));
+    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 130 + 17 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 14, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
+      : [svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
   return el('div', { class: 'mostradorItem' }, svg, el('span', { class: 'mRot', text: rotulo }), el('span', { class: 'mNota', text: nota }));
 }
 function mostradoresTempo(durs, pct) {

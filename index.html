@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jW5CLdtBvoBLUGwRid+BOgE8jvZ2rRDOYFZADKdXWi4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b419WZyWPpEO3jwo54Ur4DuNW9ha0Nct6HhsMclq/dM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -147,7 +147,7 @@ header.band.top{background:transparent;color:var(--ink);display:flex;flex-wrap:w
 .top h1 img{height:34px;border-radius:6px;background:#fff;padding:2px}
 .cli{display:block;font:400 12px/1.4 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);opacity:1}
 .cmd{margin:0 0 0 auto;margin-top:0}
-.gsi{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--sub)}
+.gsi{order:5;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--sub)}
 .gsiSel{height:24px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;border:1px solid #22D3EE;color:var(--num);font-weight:800;letter-spacing:.1em}
 .selo{color:var(--muted);top:4px;right:var(--gut)}
 #status{color:var(--sub)!important}
@@ -180,8 +180,8 @@ nav.clis{background:transparent;border:0;padding:4px var(--gut)}
 .grid2{gap:14px}.kpis{gap:14px}
 .tw{border-radius:12px;background:#0F2228}
 .mini{border-radius:10px}
-dialog{background:#0F2228;border:1px solid var(--campoBorda);border-radius:18px;box-shadow:0 0 60px rgba(34,211,238,.15);padding:22px 26px}
-dialog::backdrop{background:rgba(2,10,14,.92);background-image:linear-gradient(rgba(34,211,238,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.035) 1px,transparent 1px);background-size:32px 32px}
+dialog{background:radial-gradient(500px 160px at 0% 0%,#0B4A57 0%,rgba(11,74,87,0) 70%),#0F2228;border:1px solid var(--campoBorda);border-radius:18px;box-shadow:0 0 60px rgba(34,211,238,.15);padding:22px 26px}
+dialog::backdrop{background:rgba(2,10,14,.96);background-image:linear-gradient(rgba(34,211,238,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.035) 1px,transparent 1px);background-size:32px 32px}
 dialog>h3:first-child,dialog form>h3:first-child{font:700 22px/1.15 var(--sg);letter-spacing:.04em;color:var(--ink)}
 .jan{background:#0F2228;border-radius:18px;border-color:var(--campoBorda)}
 .jan header{background:radial-gradient(500px 160px at 0% 0%,#0B4A57 0%,rgba(11,74,87,0) 70%);border-bottom:1px solid var(--line);border-radius:18px 18px 0 0;color:var(--ink)}
@@ -191,6 +191,10 @@ details.fbox>summary{min-height:44px;color:var(--sub);font-weight:700;font-size:
 .filters{margin-top:8px}
 .muted{color:var(--muted);font-size:13px}
 .info{background:var(--campo);color:var(--num);border-color:#1E7480}
+/* Config em colunas de cartões, como no modelo; cada seção vira um título que ocupa a linha toda */
+#config{column-width:380px;column-gap:14px}
+#config>.card{break-inside:avoid;margin:0 0 14px}#config>.secao{break-after:avoid;break-inside:avoid;background:none;border:0;border-radius:0;padding:0;margin:4px 0 8px}
+#config>.secao p{margin:2px 0 0 18px}
 /* tamanhos próprios (o botão padrão acima tem 40px) */
 .bar,.kpi,button.codReg{height:auto}.bar{min-height:24px;padding:0}.kpi{min-height:0}
 .info,.tirar{height:26px;min-height:26px;width:26px;min-width:26px;padding:0}.colBt{height:24px;min-height:24px;width:24px;padding:0}
@@ -230,6 +234,7 @@ td{color:#CDEFF3}th,td{border-bottom:1px solid #1A353D}
 .perg button[aria-pressed=true]{outline:2px solid #22D3EE}
 .colItem{background:rgba(52,211,153,.06);border-color:#065F46;border-radius:12px}
 #cfTab input[data-baixa="true"]{background:#10272F;border-color:#22D3EE;color:var(--ink)}
+#colPlan th{border-bottom:2px solid #22D3EE}#colPlan th:nth-child(6n+2),#colPlan th:nth-child(6n+3){border-bottom-color:#14B8A6}#colPlan th:nth-child(6n+4){border-bottom-color:#E0FDFF}#colPlan th:nth-child(6n+5){border-bottom-color:#34D399}#colPlan th:nth-child(6n+6){border-bottom-color:#38BDF8}
 /* Preciso da sua ajuda: único âmbar */
 .perg,.aviso{border-color:#6B5A1E}
 .perg h4,.perg .pq{color:#FDE68A}
@@ -267,9 +272,14 @@ footer{color:var(--muted);font-size:12px}
 #dock,#toast,#prog{background:#0F2228;color:var(--ink);border:1px solid var(--line)}
 .jan.max{border-radius:0}
 @media(max-width:700px){
-.band{padding:10px 16px 28px}header.band.top{padding:16px 16px 8px}nav.tabs{margin-left:16px;max-width:calc(100% - 32px)}
-.cmd{margin:0;flex:1 0 100%}.cmd .btn,.cmd button{flex:1 1 45%;height:48px;font-size:15px}.cmd #apagarRecarregar{flex:1 0 100%;height:40px;font-size:13px}
-.gsi{margin-left:auto}
+.band{padding:10px 16px 28px}header.band.top{padding:16px 16px 8px;gap:10px}
+.gsi{order:0;margin-left:auto;font-size:11px}.selo{position:static;order:8;flex:1 0 100%;text-align:right;font-size:11px}
+.cmd{margin:0;flex:1 0 100%}.cmd>.btn,.cmd>button:not(.info){flex:1 1 40%;height:48px;font-size:15px;border-radius:12px;justify-content:center}.cmd #apagarRecarregar{flex:1 0 100%;height:40px;font-size:13px}
+.top .prim,.top .prim:hover{background:#22D3EE;border-color:#22D3EE;color:#04111F;box-shadow:none}
+nav.tabs{margin:6px 16px 0;max-width:none;width:auto}nav.tabs button{flex:1}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi b{font-size:21px;overflow-wrap:normal}.top h1{flex:1 1 0}
+.kpis .kpi{border-top:3px solid #22D3EE}.kpis .kpi:nth-child(2){border-top-color:#38BDF8}.kpis .kpi:nth-child(3){border-top-color:#14B8A6}
+.card,.relParte{padding:16px}
 dialog{padding:16px}
 }
 @media print{
@@ -291,6 +301,7 @@ h2,h3,h4{color:#0b4a57}
 <header class="band top">
   <div class="marca" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="1.8"><path d="M3 12h4l2-5 4 10 2-5h6"></path></svg></div>
   <h1><span id="logoTopo"></span>Raio X do Relatório <span id="clienteTopo" class="cli"></span></h1>
+  <span class="gsi"><span class="gsiSel">GSI</span>Galindo Soluções Inteligentes</span>
   <div id="seloVersao" class="selo" role="status" aria-live="polite"></div>
   <p>Traga os dados de um relatório (planilha, CSV, JSON, XML, zip, PDF ou foto), veja os números e gere o Excel. Tudo no seu aparelho, sem enviar nada para a internet.</p>
   <div class="cmd">
@@ -298,7 +309,6 @@ h2,h3,h4{color:#0b4a57}
     <button type="button" id="apagarRecarregar">Apagar tudo e carregar de novo</button>
     <span id="status" class="muted" style="color:#c9d3ee" role="status"></span>
   </div>
-  <span class="gsi"><span class="gsiSel">GSI</span>Galindo Soluções Inteligentes</span>
 </header>
 <nav class="clis" aria-label="Clientes e contratos">
   <div class="cliSelW"><button type="button" id="cliSel" aria-haspopup="menu" aria-expanded="false" aria-controls="cliMenu">Cliente ▾</button><div id="cliMenu" role="menu" aria-label="Clientes" hidden></div></div>
@@ -3457,7 +3467,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "219a045b93", VERSAO_DATA = "03/12/2026 04h51";
+const VERSAO = "ed31e1f91f", VERSAO_DATA = "03/12/2026 04h56";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5201,7 +5211,8 @@ function mostrador(rotulo, valor, frac, nota) {
     sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#22D3EE', 'stroke-width': 10, 'stroke-dasharray': n4(C * f) + ' ' + n4(C), transform: 'rotate(-90 100 100)', class: 'brilho' }),
     sv('line', { x1: 100, y1: 100, x2: n4(100 + 50 * Math.cos(an)), y2: n4(100 + 50 * Math.sin(an)), stroke: '#E0FDFF', 'stroke-width': 2 }),
     sv('circle', { cx: 100, cy: 100, r: 4, fill: '#E0FDFF' }),
-    svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': valor.length > 7 ? 15 : 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }));
+    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 130 + 17 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 14, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
+      : [svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
   return el('div', { class: 'mostradorItem' }, svg, el('span', { class: 'mRot', text: rotulo }), el('span', { class: 'mNota', text: nota }));
 }
 function mostradoresTempo(durs, pct) {
