@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do Raio X</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B24}
+a{color:#22D3EE}a:hover{color:#67E8F9}
+select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EEF2FF; background: radial-gradient(1200px 500px at 15% -10%, #1B1F6B 0%, rgba(27,31,107,0) 60%), radial-gradient(900px 500px at 100% 0%, #3B0F5C 0%, rgba(59,15,92,0) 55%), #070B24; min-height: 100vh">
+
+  <header style="max-width: 1320px; margin: 0 auto; padding: 22px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+    <div style="display: flex; align-items: center; gap: 14px; flex: 1 1 340px; min-width: 0">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #22D3EE, #8B5CF6); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(34,211,238,0.45)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#070B24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+        <div style="font-size: 22px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase">Raio X do Relatório</div>
+        <div style="font-size: 13px; color: #9AA6D9">Compras · Cliente Teste · pedidos</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <span style="height: 32px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid #2B3A80; background: rgba(16,23,74,0.7)">
+        <span style="height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; background: linear-gradient(90deg, #22D3EE, #8B5CF6); color: #04111F; font-size: 12px; font-weight: 800; letter-spacing: 0.06em">GSI</span>
+        <span style="font-size: 12px; font-weight: 600; color: #C7D0F5">Galindo Soluções Inteligentes</span>
+      </span>
+      <span style="font-size: 12px; color: #9AA6D9; display: flex; align-items: center; gap: 6px">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #34D399; box-shadow: 0 0 10px #34D399"></span>Versão mais recente
+      </span>
+      <button style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #2B3A80; background: #10174A; color: #EEF2FF; font: 600 14px Inter, sans-serif; cursor: pointer">Tirar fotos</button>
+      <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: linear-gradient(90deg, #06B6D4, #3B82F6); color: #04111F; font: 700 14px Inter, sans-serif; cursor: pointer; box-shadow: 0 0 20px rgba(6,182,212,0.4)">Carregar dados</button>
+    </div>
+  </header>
+
+  <nav aria-label="Seções" style="max-width: 1320px; margin: 0 auto; padding: 14px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+    <a href="#" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; background: #22D3EE; color: #04111F; font-size: 14px; font-weight: 700; text-decoration: none">Painel</a>
+    <a href="#" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; border: 1px solid #2B3A80; color: #C7D0F5; font-size: 14px; font-weight: 600; text-decoration: none">Relatório</a>
+    <a href="#" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; border: 1px solid #2B3A80; color: #C7D0F5; font-size: 14px; font-weight: 600; text-decoration: none">Config</a>
+    <div style="flex: 1 1 auto"></div>
+    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9AA6D9">Período
+      <select style="height: 36px; padding: 0 10px; border: 1px solid #2B3A80; border-radius: 8px; background: #10174A; color: #EEF2FF; font: 500 13px Inter, sans-serif"><option>Tudo</option><option>Este mês</option></select>
+    </label>
+    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9AA6D9">Comprador
+      <select style="height: 36px; padding: 0 10px; border: 1px solid #2B3A80; border-radius: 8px; background: #10174A; color: #EEF2FF; font: 500 13px Inter, sans-serif"><option>Todos</option></select>
+    </label>
+    <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #8B5CF6; background: rgba(139,92,246,0.15); color: #E9DDFF; font: 600 13px Inter, sans-serif; cursor: pointer">Gerar relatório</button>
+  </nav>
+
+  <main style="max-width: 1320px; margin: 0 auto; padding: 18px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px">
+      <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+        <div style="position: relative; overflow: hidden; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; gap: 14px">
+          <div style="position: absolute; left: 0; right: 0; top: 0; height: 3px; background: {{ k.cor }}; box-shadow: 0 0 14px {{ k.cor }}"></div>
+          <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <div style="font-size: 12px; color: #9AA6D9; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em">{{ k.rotulo }}</div>
+            <div style="display: flex; align-items: baseline; gap: 6px">
+              <span style="font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">{{ k.valor }}</span>
+              <span style="font-size: 15px; font-weight: 600; color: #9AA6D9">{{ k.unidade }}</span>
+            </div>
+            <div style="font-size: 12px; color: #9AA6D9">{{ k.nota }}</div>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 3px; height: 40px">
+            <sc-for list="{{ k.mini }}" as="m" hint-placeholder-count="6">
+              <div style="width: 6px; height: {{ m.h }}; border-radius: 2px; background: {{ k.cor }}; opacity: {{ m.o }}"></div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px">
+
+      <section style="grid-column: span 2; min-width: 0; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700">Pedidos por mês</h2>
+          <span style="font-size: 12px; color: #9AA6D9">pela data do pedido</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #C7D0F5">Outubro teve mais pedidos: <strong style="color: #EEF2FF">52</strong>.</p>
+        <div style="display: flex; align-items: flex-end; gap: 18px; height: 180px; padding: 0 6px; border-bottom: 1px solid #2B3A80">
+          <sc-for list="{{ meses }}" as="m" hint-placeholder-count="3">
+            <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%">
+              <span style="font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums">{{ m.n }}</span>
+              <div style="width: 100%; max-width: 72px; height: {{ m.h }}; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #22D3EE 0%, #2563EB 100%); box-shadow: 0 0 18px rgba(34,211,238,0.35)"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; gap: 18px; padding: 0 6px">
+          <sc-for list="{{ meses }}" as="m" hint-placeholder-count="3">
+            <span style="flex: 1 1 0; text-align: center; font-size: 12px; color: #9AA6D9">{{ m.nome }}</span>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="min-width: 0; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; align-items: center">
+        <h2 style="align-self: stretch; margin: 0; font-size: 15px; font-weight: 700">Entregues em até 15 dias</h2>
+        <div style="position: relative; width: 220px; height: 120px; overflow: hidden; margin-top: 8px">
+          <div style="position: absolute; left: 0; top: 0; width: 220px; height: 220px; border-radius: 50%; background: {{ gauge }}"></div>
+          <div style="position: absolute; left: 32px; top: 32px; width: 156px; height: 156px; border-radius: 50%; background: #10174A"></div>
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums">64%</div>
+        </div>
+        <div style="font-size: 13px; color: #C7D0F5; text-align: center">meta de 90% · faltam <strong style="color: #F472B6">26 pontos</strong></div>
+      </section>
+
+      <section style="min-width: 0; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 700">Pedidos por Fornecedor</h2>
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+          <div style="position: relative; width: 130px; height: 130px; border-radius: 50%; background: {{ rosca }}; flex: 0 0 auto">
+            <div style="position: absolute; inset: 24px; border-radius: 50%; background: #10174A; display: flex; flex-direction: column; align-items: center; justify-content: center">
+              <span style="font-size: 22px; font-weight: 800">139</span>
+              <span style="font-size: 11px; color: #9AA6D9">pedidos</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 120px">
+            <sc-for list="{{ fatias }}" as="f" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+                <span style="width: 10px; height: 10px; border-radius: 3px; background: {{ f.cor }}; flex: 0 0 auto"></span>
+                <span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #C7D0F5">{{ f.nome }}</span>
+                <strong style="font-variant-numeric: tabular-nums">{{ f.n }}</strong>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px">
+      <sc-for list="{{ quadros }}" as="q" hint-placeholder-count="2">
+        <section style="min-width: 0; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+            <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
+              <h2 style="margin: 0; font-size: 15px; font-weight: 700">{{ q.titulo }}</h2>
+              <span style="font-size: 12px; color: #9AA6D9">tempo até resolver, em dias</span>
+            </div>
+            <button onClick="{{ q.trocar }}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2B3A80; background: #10174A; color: #C7D0F5; font: 600 12px Inter, sans-serif; cursor: pointer">{{ q.botao }}</button>
+          </div>
+          <p style="margin: 0; font-size: 14px; color: #C7D0F5">{{ q.frase }}</p>
+          <sc-if value="{{ q.grafico }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{ q.linhas }}" as="l" hint-placeholder-count="5">
+                <div style="display: grid; grid-template-columns: minmax(100px, 140px) minmax(0, 1fr) 92px; align-items: center; gap: 10px">
+                  <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.nome }}</span>
+                  <div style="position: relative; height: 14px; border-radius: 7px; background: #1A2360">
+                    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ l.wMedia }}; border-radius: 7px; background: {{ l.cor }}; box-shadow: 0 0 12px {{ l.brilho }}"></div>
+                  </div>
+                  <span style="font-size: 13px; text-align: right; font-variant-numeric: tabular-nums"><strong>{{ l.media }}</strong> <span style="color: #9AA6D9">· {{ l.n }}</span></span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ q.tabela }}" hint-placeholder-val="{{ false }}">
+            <div style="overflow-x: auto; border: 1px solid #23306B; border-radius: 10px">
+              <table style="width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums">
+                <thead>
+                  <tr style="background: #10174A; text-align: left; color: #9AA6D9">
+                    <th style="padding: 9px 12px; font-weight: 600">{{ q.coluna }}</th>
+                    <th style="padding: 9px 12px; font-weight: 600; text-align: right">Média</th>
+                    <th style="padding: 9px 12px; font-weight: 600; text-align: right">Valor do meio</th>
+                    <th style="padding: 9px 12px; font-weight: 600; text-align: right">Maior</th>
+                    <th style="padding: 9px 12px; font-weight: 600; text-align: right">Pedidos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{ q.linhas }}" as="l" hint-placeholder-count="5">
+                    <tr style="border-top: 1px solid #23306B">
+                      <td style="padding: 9px 12px; font-weight: 600">{{ l.nome }}</td>
+                      <td style="padding: 9px 12px; text-align: right">{{ l.media }}</td>
+                      <td style="padding: 9px 12px; text-align: right">{{ l.mediana }}</td>
+                      <td style="padding: 9px 12px; text-align: right">{{ l.maior }}</td>
+                      <td style="padding: 9px 12px; text-align: right">{{ l.n }}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </sc-if>
+        </section>
+      </sc-for>
+
+      <section style="min-width: 0; background: linear-gradient(160deg, #141C52 0%, #0E1440 100%); border: 1px solid #23306B; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 3px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700">Tempo médio por mês</h2>
+          <span style="font-size: 12px; color: #9AA6D9">tempo até resolver, em dias</span>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #C7D0F5">Caiu de <strong style="color: #EEF2FF">13,8</strong> para <strong style="color: #34D399">13,0 dias</strong>.</p>
+        <svg viewBox="0 0 320 150" style="width: 100%; height: auto" role="img" aria-label="Tempo médio por mês: setembro 13,8 dias, outubro 12,9, novembro 13,0">
+          <defs>
+            <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D946EF" stop-opacity="0.55"></stop><stop offset="1" stop-color="#D946EF" stop-opacity="0"></stop></linearGradient>
+          </defs>
+          <line x1="0" y1="130" x2="320" y2="130" stroke="#2B3A80"></line>
+          <path d="{{ area }}" fill="url(#area)"></path>
+          <path d="{{ linha }}" fill="none" stroke="#E879F9" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+          <sc-for list="{{ pontos }}" as="p" hint-placeholder-count="3">
+            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="5" fill="#070B24" stroke="#F0ABFC" stroke-width="2.5"></circle>
+            <text x="{{ p.x }}" y="{{ p.ty }}" fill="#EEF2FF" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter, sans-serif">{{ p.v }}</text>
+            <text x="{{ p.x }}" y="147" fill="#9AA6D9" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">{{ p.m }}</text>
+          </sc-for>
+        </svg>
+      </section>
+    </div>
+
+    <section style="background: linear-gradient(160deg, #1A1550 0%, #120F3A 100%); border: 1px solid #4C2C8F; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: #FBBF24; color: #241500; font-size: 12px; font-weight: 800">Preciso da sua ajuda</span>
+        <h2 style="margin: 0; font-size: 15px; font-weight: 700">O que é cada categoria</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #C7D0F5; line-height: 1.5">Tenho 71% de certeza de que cada linha é um <strong style="color: #EEF2FF">pedido de compra</strong>. Responda uma vez e os títulos passam a falar a língua do relatório.</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+        <sc-for list="{{ perguntas }}" as="p" hint-placeholder-count="3">
+          <div style="border: 1px solid {{ p.borda }}; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #0E1440">
+            <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600">“{{ p.coluna }}” é quem, onde ou o quê?
+              <select onChange="{{ p.escolher }}" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 500 14px Inter, sans-serif">
+                <option value="">Escolha…</option>
+                <option value="quem compra">quem compra (comprou)</option>
+                <option value="quem vende">quem vende (vendeu)</option>
+                <option value="onde">onde</option>
+                <option value="o quê">o quê</option>
+              </select>
+            </label>
+            <div style="font-size: 12px; color: #9AA6D9; line-height: 1.45">{{ p.efeito }}</div>
+            <button onClick="{{ p.responder }}" disabled="{{ p.travado }}" style="align-self: flex-start; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: {{ p.corBotao }}; color: {{ p.corTexto }}; font: 700 14px Inter, sans-serif; cursor: pointer">{{ p.rotuloBotao }}</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tabela: {}, resp: {}, feito: {} }; }
+  renderVals() {
+    const d = (x) => x.toFixed(1).replace('.', ',') + ' dias';
+    const di = (x) => (Number.isInteger(x) ? x : x.toFixed(1).replace('.', ',')) + ' dias';
+    const mini = (vs) => { const t = Math.max(...vs); return vs.map((v, i) => ({ h: Math.round(v / t * 40) + 'px', o: i === vs.length - 1 ? 1 : 0.45 })); };
+    const neon = ['#22D3EE', '#8B5CF6', '#D946EF', '#34D399', '#3B82F6', '#F472B6'];
+    const fazer = (id, titulo, coluna, dados, cor) => {
+      const top = Math.max(...dados.map(r => r[1]));
+      const ord = [...dados].sort((a, b) => b[1] - a[1]);
+      const tab = !!this.state.tabela[id];
+      return {
+        titulo, coluna, grafico: !tab, tabela: tab,
+        botao: tab ? 'Ver como gráfico' : 'Ver como tabela',
+        frase: ord[0][0] + ' demora mais: ' + d(ord[0][1]) + ' em média.',
+        trocar: () => this.setState({ tabela: { ...this.state.tabela, [id]: !tab } }),
+        linhas: ord.map((r, i) => ({ nome: r[0], media: d(r[1]), mediana: di(r[2]), maior: di(r[3]), n: r[4],
+          wMedia: (r[1] / top * 100).toFixed(1) + '%', cor: i === 0 ? 'linear-gradient(90deg, #DB2777, #F472B6)' : cor, brilho: i === 0 ? 'rgba(244,114,182,0.5)' : 'rgba(34,211,238,0.25)' }))
+      };
+    };
+    const fornec = [['Delta Insumos', 27], ['Gama Distribuidora', 26], ['Sigma Peças', 26], ['Beta Materiais', 23], ['Alfa Suprimentos', 22], ['Ômega Atacado', 15]];
+    let acc = 0;
+    const stops = fornec.map((f, i) => { const a = acc / 139 * 100; acc += f[1]; return neon[i] + ' ' + a.toFixed(2) + '% ' + (acc / 139 * 100).toFixed(2) + '%'; });
+    const tm = [['set', 13.8], ['out', 12.9], ['nov', 13.0]];
+    const X = [40, 160, 280], y = (v) => 130 - (v - 12) / 2.2 * 100;
+    const pts = tm.map((t, i) => ({ x: X[i], y: y(t[1]).toFixed(1), ty: (y(t[1]) - 12).toFixed(1), v: t[1].toFixed(1).replace('.', ','), m: t[0] }));
+    const linha = 'M' + pts.map(p => p.x + ' ' + p.y).join(' L');
+    const efeitos = { Comprador: ['Hoje: “Tempo por Comprador”.', 'Fica: “Comprador que mais comprou”.'], Fornecedor: ['Hoje: “Tempo por Fornecedor”.', 'Fica: “Fornecedor que mais vendeu”.'], Setor: ['Hoje: “Tempo por Setor”.', 'Fica: “Setor que mais pediu”.'] };
+    return {
+      kpis: [
+        { rotulo: 'Pedidos', valor: '139', unidade: '', nota: 'com as duas datas', cor: '#22D3EE', mini: mini([41, 52, 46]) },
+        { rotulo: 'Tempo típico', valor: '13', unidade: 'dias', nota: 'valor do meio · média 13,2', cor: '#8B5CF6', mini: mini([13.8, 12.9, 13.0]) },
+        { rotulo: 'Maior tempo', valor: '25', unidade: 'dias', nota: 'o pedido que mais demorou', cor: '#D946EF', mini: mini([25, 24, 22]) },
+        { rotulo: 'Quem participa', valor: '5 · 6', unidade: '', nota: 'compradores · fornecedores', cor: '#34D399', mini: mini([5, 6]) }
+      ],
+      meses: [{ nome: 'set/2026', n: 41 }, { nome: 'out/2026', n: 52 }, { nome: 'nov/2026', n: 46 }].map(m => ({ ...m, h: Math.round(m.n / 52 * 130) + 'px' })),
+      gauge: 'conic-gradient(from 270deg, #22D3EE 0% 32%, #1A2360 32% 50%, transparent 50% 100%)',
+      rosca: 'conic-gradient(' + stops.join(', ') + ')',
+      fatias: fornec.map((f, i) => ({ nome: f[0], n: f[1], cor: neon[i] })),
+      quadros: [
+        fazer('c', 'Tempo por Comprador', 'Comprador', [['Diego Teste', 14.1, 13, 25, 35], ['Elisa Teste', 13.1, 12, 25, 31], ['Ana Teste', 13.0, 14, 25, 29], ['Carla Teste', 12.9, 14, 22, 25], ['Bruno Teste', 12.5, 13, 22, 19]], 'linear-gradient(90deg, #0891B2, #22D3EE)'),
+        fazer('f', 'Tempo por Fornecedor', 'Fornecedor', [['Delta Insumos', 11.7, 11, 22, 27], ['Gama Distribuidora', 14.6, 14.5, 24, 26], ['Sigma Peças', 14.9, 16.5, 25, 26], ['Beta Materiais', 13.0, 13, 23, 23], ['Alfa Suprimentos', 13.2, 12, 25, 22], ['Ômega Atacado', 11.0, 12, 25, 15]], 'linear-gradient(90deg, #6D28D9, #A78BFA)')
+      ],
+      pontos: pts, linha, area: linha + ' L280 130 L40 130 Z',
+      perguntas: ['Comprador', 'Fornecedor', 'Setor'].map(c => {
+        const r = this.state.resp[c] || '', ok = !!this.state.feito[c];
+        return { coluna: c, efeito: ok ? 'Guardado: “' + c + '” = ' + r + '.' : (r ? efeitos[c][1] : efeitos[c][0]),
+          travado: !r || ok, corBotao: ok ? '#34D399' : (r ? '#22D3EE' : '#2B3A80'), corTexto: (ok || r) ? '#04111F' : '#9AA6D9',
+          rotuloBotao: ok ? 'Respondido' : 'Responder', borda: ok ? '#34D399' : '#2B3A80',
+          escolher: (e) => this.setState({ resp: { ...this.state.resp, [c]: e.target.value } }),
+          responder: () => this.setState({ feito: { ...this.state.feito, [c]: true } }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

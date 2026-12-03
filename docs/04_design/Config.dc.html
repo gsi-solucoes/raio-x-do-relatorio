@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Config do Raio X</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B24}
+a{color:#22D3EE}a:hover{color:#67E8F9}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #EEF2FF; background: radial-gradient(900px 400px at 0% 0%, #1B1F6B 0%, rgba(27,31,107,0) 60%), #070B24; min-height: 100vh">
+  <nav aria-label="Seções" style="max-width: 1120px; margin: 0 auto; padding: 22px 24px 0; display: flex; flex-wrap: wrap; gap: 8px">
+    <a href="Main.dc.html" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; border: 1px solid #2B3A80; color: #C7D0F5; font-size: 14px; font-weight: 600; text-decoration: none">Painel</a>
+    <a href="Relatorio.dc.html" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; border: 1px solid #2B3A80; color: #C7D0F5; font-size: 14px; font-weight: 600; text-decoration: none">Relatório</a>
+    <a href="#" style="height: 36px; padding: 0 16px; display: flex; align-items: center; border-radius: 999px; background: #22D3EE; color: #04111F; font-size: 14px; font-weight: 700; text-decoration: none">Config</a>
+    <div style="flex: 1 1 auto"></div>
+    <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #C7D0F5">
+      <span style="height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; background: linear-gradient(90deg, #22D3EE, #8B5CF6); color: #04111F; font-weight: 800; letter-spacing: 0.06em">GSI</span>Galindo Soluções Inteligentes
+    </span>
+  </nav>
+
+  <main style="max-width: 1120px; margin: 0 auto; padding: 20px 24px 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px">
+
+    <section style="border-radius: 16px; border: 1px solid #23306B; background: linear-gradient(160deg, #141C52, #0E1440); padding: 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 10px; height: 10px; border-radius: 3px; background: #22D3EE; box-shadow: 0 0 10px #22D3EE"></span>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Aparência</h2>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #9AA6D9; font-weight: 600">Cliente
+        <input value="Cliente Teste" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 500 15px Inter, sans-serif">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #9AA6D9; font-weight: 600">Área
+        <input value="Compras" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 500 15px Inter, sans-serif">
+      </label>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 64px; height: 64px; border-radius: 12px; border: 1px dashed #2B3A80; display: flex; align-items: center; justify-content: center; color: #9AA6D9; font-size: 11px">logo</div>
+        <button style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #2B3A80; background: #10174A; color: #EEF2FF; font: 600 14px Inter, sans-serif; cursor: pointer">Escolher logo</button>
+      </div>
+    </section>
+
+    <section style="border-radius: 16px; border: 1px solid #23306B; background: linear-gradient(160deg, #141C52, #0E1440); padding: 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 10px; height: 10px; border-radius: 3px; background: #8B5CF6; box-shadow: 0 0 10px #8B5CF6"></span>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Regras dos números</h2>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #9AA6D9; font-weight: 600">Meta
+          <input value="90%" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 600 15px Inter, sans-serif">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #9AA6D9; font-weight: 600">Dentro do prazo
+          <input value="15 dias" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 600 15px Inter, sans-serif">
+        </label>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #C7D0F5">Hoje: <strong style="color: #F9A8D4">64%</strong> dos pedidos dentro do prazo. Faltam 26 pontos para a meta.</p>
+    </section>
+
+    <section style="border-radius: 16px; border: 1px solid #23306B; background: linear-gradient(160deg, #141C52, #0E1440); padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 10px; height: 10px; border-radius: 3px; background: #D946EF; box-shadow: 0 0 10px #D946EF"></span>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">O que o Raio X aprendeu</h2>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="font-size: 30px; font-weight: 800; color: #F0ABFC; text-shadow: 0 0 16px rgba(217,70,239,0.5)">12</span>
+        <span style="font-size: 13px; color: #C7D0F5">regras deste cliente · conhecimento de fábrica: versão 96</span>
+      </div>
+      <sc-for list="{{ regras }}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #10174A; font-size: 13px">
+          <span style="flex: 1 1 auto">{{ r.t }}</span>
+          <span style="font-size: 11px; font-weight: 700; color: {{ r.cor }}">{{ r.forca }}</span>
+          <button style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #2B3A80; background: transparent; color: #C7D0F5; font: 600 12px Inter, sans-serif; cursor: pointer">Apagar</button>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="border-radius: 16px; border: 1px solid #23306B; background: linear-gradient(160deg, #141C52, #0E1440); padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 10px; height: 10px; border-radius: 3px; background: #34D399; box-shadow: 0 0 10px #34D399"></span>
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Dados deste aparelho</h2>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #C7D0F5">Tudo fica só neste navegador. Para levar a outro aparelho, use o backup.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #34D399; background: rgba(52,211,153,0.12); color: #A7F3D0; font: 700 14px Inter, sans-serif; cursor: pointer">Baixar backup</button>
+        <button style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #2B3A80; background: #10174A; color: #EEF2FF; font: 600 14px Inter, sans-serif; cursor: pointer">Restaurar</button>
+        <button style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #9F1239; background: rgba(244,63,94,0.1); color: #FDA4AF; font: 700 14px Inter, sans-serif; cursor: pointer">Apagar todos os dados</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      regras: [
+        { t: '“Comprador” = quem compra', forca: 'FIRME · você respondeu', cor: '#6EE7B7' },
+        { t: '“Data de entrega” = Encerramento', forca: 'FIRME · 6 acertos', cor: '#6EE7B7' },
+        { t: '“Setor” = onde', forca: 'PROVISÓRIA', cor: '#FDE68A' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
