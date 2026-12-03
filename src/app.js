@@ -3337,7 +3337,7 @@ function renderRel() {
   const cd = campoData(c), datas = cd ? L.map(r => r.v[cd]).filter(Boolean).sort() : [], tituloOrig = 'Relatório ' + c, tituloRel = (g0 && g0.titulo) || tituloOrig;
   const capa = el('section', { class: 'relCapa', 'aria-label': 'Capa' }, ORG() ? el('p', { class: 'pq', text: ORG() }) : null, el('h2', { text: tituloRel }),
     el('p', { text: periodoCapa(datas) }), el('p', { text: 'Filtros: ' + filtrosResumo() }), el('p', { text: 'Gerado em: ' + agoraTxt() }), el('p', { text: 'Fonte: ' + c + ' (' + fmtI(L.length) + ' registros)' }),
-    cfg.logo ? el('img', { src: cfg.logo, alt: 'Logo' }) : null);
+    cfg.logo ? el('img', { src: cfg.logo, alt: 'Logo' }) : null, el('span', { class: 'gsi' }, el('span', { class: 'gsiSel', text: 'GSI' }), 'Galindo Soluções Inteligentes'));   // F-144: marca no topo da capa
   if (ed) { const inp = el('input', { type: 'text', maxlength: REL_LIM.titulo }); inp.value = g0 ? g0.titulo : ''; inp.placeholder = tituloOrig; inp.oninput = () => mut(G => { G.titulo = inp.value.slice(0, REL_LIM.titulo); }, false); capa.append(el('label', { class: 'f' }, 'Título do relatório', inp)); }
   corpo.append(capa);
   const vis = ordem.filter(d => ed || !relCfg(c, d.id).oculto), tit = d => relCfg(c, d.id).titulo || d.tit, ids = new Map(vis.map((d, i) => [d.id, 'rel-p' + (i + 1)]));
