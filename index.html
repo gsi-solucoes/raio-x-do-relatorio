@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-h9IANLtJij07u+e0k4UgSLVmJvloEODg1fU0wgPiPoM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qcEs81zWem97ImY//GCmmtuUv9PyinbLWk6LLx4sh9Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a4a">
@@ -239,6 +239,7 @@ nav.clis{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(-
     <div id="listaFmt"></div>
   </div>
   <div class="card" id="cardAprendeu"><h3>O que o Raio X aprendeu</h3>
+    <p id="infoFabrica"></p>
     <p class="muted" id="infoAprendeu"></p>
     <p class="muted">Fica só neste navegador.</p>
     <div class="row"><button type="button" id="apagarAprendeu">Apagar o que aprendeu</button><button type="button" id="compAprendeu">Compartilhar aprendizado com a GSI</button></div>
@@ -1959,6 +1960,7 @@ var Core = (function () {
 
   /* ----- CÉREBRO: neurônios → ligações (carga de fora + uso) → raciocínio → senso crítico → boca ----- */
   var cerebro = (function () {
+    var FIRME_MIN = 1.0, FIRME_TETO = 3.0;   // F-136: correção firme da pessoa passa à frente da escola
     var PESO_REGRA = 4.0, PESO_RAIZ = 1.0, PROVISORIO = 0.3, CONF_REGRA = { 'alta': 1.0, 'média': 0.6, 'baixa': 0.3 };
     var SOZINHO = 'Já identifiquei sozinho', AJUDA = 'Preciso da sua ajuda', ID = 'Código (identifica o registro)';
     var F = formula, L = null, memEmbutida, memZero;
@@ -2173,6 +2175,14 @@ var Core = (function () {
     function lembrar(mem, uso, parte, sinais) {   // só o que serve para estas pistas
       var lv = livro(), cands = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS, fs = Object.keys(sinais), placar = new Map();
       cands.forEach(function (c) { var s = 0; fs.forEach(function (f) { s += sinais[f] * peso(mem, uso, parte, f, c); }); placar.set(c, s); });
+      // F-136 (⚖️ D-244, igual ao cerebro.py): resposta FIRME da pessoa nestas pistas fica acima da melhor da escola (margem até FIRME_TETO)
+      var firme = new Map();
+      fs.forEach(function (f) { var sv = sinais[f]; if (!(sv > 0) || uso.aprendi.get(f)) return; var us = uso[parte].get(f); if (!us) return;
+        us.forEach(function (u, c) { if (u[1] && u[0] > 0 && placar.has(c)) firme.set(c, (firme.get(c) || 0) + sv * u[0]); }); });
+      if (firme.size) {
+        var cb = null, vb = -Infinity; firme.forEach(function (v, c) { if (v > vb || (v === vb && c > cb)) { vb = v; cb = c; } });
+        if (vb >= FIRME_MIN) { var mo = -Infinity; placar.forEach(function (w, c) { if (c !== cb && w > mo) mo = w; }); if (mo === -Infinity) mo = 0; placar.set(cb, Math.max(placar.get(cb), mo + Math.min(vb, FIRME_TETO))); }
+      }
       return placar;
     }
 
@@ -3176,7 +3186,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "db27a61ddb", VERSAO_DATA = "02/12/2026 20h39";
+const VERSAO = "994fe5b08a", VERSAO_DATA = "02/12/2026 21h26";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -6573,6 +6583,8 @@ function compartilharAprendizado() {
   d.oncancel = () => d.remove(); document.body.append(d); d.showModal();
 }
 function renderAprendeu() {
+  { const k = Core.cerebro.carga(), x = $('#infoFabrica');   // V2.10 (F-136): a versão da carga que veio da sala de aula
+    if (x) x.textContent = k && k.embutida ? 'Conhecimento de fábrica: versão ' + k.versao + ' (' + Number(k.aulas || 0).toLocaleString('pt-BR') + ' aulas na sala de aula da GSI)' : 'Conhecimento de fábrica: só o básico (sem aulas)'; }
   const uso = Core.memoria.uso(), r = Core.cerebro.resumo(uso), regras = Core.cerebro.regrasCriadas(uso), l = $('#listaRegras');
   const n = (k, um, varios) => k + ' ' + (k === 1 ? um : varios);
   $('#infoAprendeu').textContent = r.respostas || r.pistas || regras.length ? 'Aprendi com ' + n(r.respostas, 'resposta sua', 'respostas suas') + ': ' + n(r.pistas, 'palavra de rótulo', 'palavras de rótulo') + ' e ' + n(regras.length, 'regra criada', 'regras criadas') + '.' : 'Ainda não aprendi nada com o seu uso.';

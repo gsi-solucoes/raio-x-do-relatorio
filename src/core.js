@@ -1668,6 +1668,7 @@ var Core = (function () {
 
   /* ----- CÉREBRO: neurônios → ligações (carga de fora + uso) → raciocínio → senso crítico → boca ----- */
   var cerebro = (function () {
+    var FIRME_MIN = 1.0, FIRME_TETO = 3.0;   // F-136: correção firme da pessoa passa à frente da escola
     var PESO_REGRA = 4.0, PESO_RAIZ = 1.0, PROVISORIO = 0.3, CONF_REGRA = { 'alta': 1.0, 'média': 0.6, 'baixa': 0.3 };
     var SOZINHO = 'Já identifiquei sozinho', AJUDA = 'Preciso da sua ajuda', ID = 'Código (identifica o registro)';
     var F = formula, L = null, memEmbutida, memZero;
@@ -1882,6 +1883,14 @@ var Core = (function () {
     function lembrar(mem, uso, parte, sinais) {   // só o que serve para estas pistas
       var lv = livro(), cands = parte === 'tipo' ? lv.TIPOS : lv.PAPEIS, fs = Object.keys(sinais), placar = new Map();
       cands.forEach(function (c) { var s = 0; fs.forEach(function (f) { s += sinais[f] * peso(mem, uso, parte, f, c); }); placar.set(c, s); });
+      // F-136 (⚖️ D-244, igual ao cerebro.py): resposta FIRME da pessoa nestas pistas fica acima da melhor da escola (margem até FIRME_TETO)
+      var firme = new Map();
+      fs.forEach(function (f) { var sv = sinais[f]; if (!(sv > 0) || uso.aprendi.get(f)) return; var us = uso[parte].get(f); if (!us) return;
+        us.forEach(function (u, c) { if (u[1] && u[0] > 0 && placar.has(c)) firme.set(c, (firme.get(c) || 0) + sv * u[0]); }); });
+      if (firme.size) {
+        var cb = null, vb = -Infinity; firme.forEach(function (v, c) { if (v > vb || (v === vb && c > cb)) { vb = v; cb = c; } });
+        if (vb >= FIRME_MIN) { var mo = -Infinity; placar.forEach(function (w, c) { if (c !== cb && w > mo) mo = w; }); if (mo === -Infinity) mo = 0; placar.set(cb, Math.max(placar.get(cb), mo + Math.min(vb, FIRME_TETO))); }
+      }
       return placar;
     }
 
