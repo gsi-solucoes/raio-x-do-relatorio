@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Esta coluna é o quê?</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B24}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #22D3EE;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1100px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #EEF2FF; background: rgba(3,5,20,0.88); display: flex; align-items: flex-start; justify-content: center; padding: 40px">
+  <div role="dialog" aria-label="Esta coluna é o quê?" style="width: 1040px; border-radius: 18px; border: 1px solid #2B3A80; background: #0B1033; box-shadow: 0 0 60px rgba(34,211,238,0.15); display: flex; flex-direction: column; overflow: hidden">
+
+    <div style="padding: 22px 26px 18px; border-bottom: 1px solid #23306B; display: flex; flex-direction: column; gap: 6px; background: radial-gradient(500px 160px at 0% 0%, #1E3A8A 0%, rgba(30,58,138,0) 70%)">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <h1 style="margin: 0; font-size: 22px; font-weight: 800">Esta coluna é o quê?</h1>
+        <span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: rgba(34,211,238,0.14); border: 1px solid #155E75; color: #A5F3FC; font-size: 12px; font-weight: 700">pedidos.csv</span>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #C7D0F5">Confira como os dados vão entrar. Você só faz isso uma vez por formato.</p>
+    </div>
+
+    <div style="padding: 20px 26px; display: flex; flex-direction: column; gap: 18px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #9AA6D9">Nome do relatório
+        <input value="pedidos" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 600 15px Inter, sans-serif">
+      </label>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700">Planilha montada</h2>
+          <span style="font-size: 12px; color: #9AA6D9">10 primeiras de 139 linhas</span>
+        </div>
+        <div style="overflow-x: auto; border: 1px solid #23306B; border-radius: 12px">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+            <thead>
+              <tr style="background: #10174A">
+                <sc-for list="{{ cols }}" as="c" hint-placeholder-count="6">
+                  <th style="padding: 10px 12px; text-align: left; font-weight: 700; white-space: nowrap; border-bottom: 2px solid {{ c.cor }}">
+                    <span style="display: inline-flex; align-items: center; gap: 8px">{{ c.nome }}
+                      <button aria-label="Tirar a coluna" style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid #2B3A80; background: transparent; color: #9AA6D9; font: 700 12px Inter, sans-serif; cursor: pointer; padding: 0">×</button>
+                    </span>
+                  </th>
+                </sc-for>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{ linhas }}" as="l" hint-placeholder-count="4">
+                <tr style="border-top: 1px solid #1A2360">
+                  <sc-for list="{{ l.v }}" as="v" hint-placeholder-count="6">
+                    <td style="padding: 9px 12px; color: #DCE2FA; white-space: nowrap; font-variant-numeric: tabular-nums">{{ v.t }}</td>
+                  </sc-for>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <div style="border: 1px solid #065F46; border-radius: 12px; background: rgba(52,211,153,0.06); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #A7F3D0">Já identifiquei sozinho (4)</h2>
+          <sc-for list="{{ sozinho }}" as="s" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: #34D399; box-shadow: 0 0 8px #34D399; flex: 0 0 auto"></span>
+              <span style="flex: 1 1 auto"><strong>{{ s.nome }}</strong> <span style="color: #9AA6D9">= {{ s.tipo }}</span></span>
+              <button style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #2B3A80; background: transparent; color: #C7D0F5; font: 600 12px Inter, sans-serif; cursor: pointer">Corrigir</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="border: 1px solid #78350F; border-radius: 12px; background: rgba(251,191,36,0.06); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #FDE68A">Preciso da sua ajuda (1)</h2>
+          <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+            <span><strong>Setor</strong> parece <strong>Categoria</strong>, porque repete muito e são palavras curtas. Confere?</span>
+            <select onChange="{{ escolher }}" style="height: 44px; padding: 0 12px; border: 1px solid #2B3A80; border-radius: 10px; background: #10174A; color: #EEF2FF; font: 500 14px Inter, sans-serif">
+              <option value="">Escolha…</option>
+              <option value="Categoria">Sim, é Categoria</option>
+              <option value="Texto">Não, é Texto</option>
+              <option value="Código">Não, é Código</option>
+            </select>
+          </label>
+          <span style="font-size: 12px; color: #9AA6D9">{{ aviso }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding: 16px 26px; border-top: 1px solid #23306B; display: flex; justify-content: flex-end; gap: 10px; background: #0A0E2E">
+      <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #2B3A80; background: transparent; color: #C7D0F5; font: 600 14px Inter, sans-serif; cursor: pointer">Cancelar</button>
+      <button disabled="{{ travado }}" style="height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: {{ corConfirmar }}; color: {{ corTexto }}; font: 700 14px Inter, sans-serif; cursor: pointer">Confirmar</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { setor: '' }; }
+  renderVals() {
+    const ok = !!this.state.setor;
+    const cores = ['#22D3EE', '#8B5CF6', '#8B5CF6', '#F472B6', '#34D399', '#FBBF24'];
+    const nomes = ['Nº do pedido', 'Data do pedido', 'Data de entrega', 'Comprador', 'Fornecedor', 'Setor'];
+    const dados = [
+      ['5000', '29/09/2026 17:33', '09/10/2026 10:04', 'Diego Teste', 'Delta Insumos', 'Manutenção'],
+      ['5001', '10/10/2026 11:10', '19/10/2026 01:53', 'Carla Teste', 'Sigma Peças', 'Obras'],
+      ['5002', '11/10/2026 08:42', '25/10/2026 00:39', 'Ana Teste', 'Gama Distribuidora', 'Manutenção'],
+      ['5003', '10/10/2026 08:15', '18/10/2026 15:23', 'Elisa Teste', 'Beta Materiais', 'Limpeza'],
+      ['5004', '02/09/2026 15:55', '12/09/2026 07:14', 'Bruno Teste', 'Alfa Suprimentos', 'Obras']
+    ];
+    return {
+      cols: nomes.map((n, i) => ({ nome: n, cor: cores[i] })),
+      linhas: dados.map(r => ({ v: r.map(t => ({ t })) })),
+      sozinho: [
+        { nome: 'Nº do pedido', tipo: 'Código (identifica o pedido)' },
+        { nome: 'Data do pedido', tipo: 'Data · Abertura / pedido' },
+        { nome: 'Data de entrega', tipo: 'Data · Encerramento' },
+        { nome: 'Fornecedor', tipo: 'Categoria · quem vende' }
+      ],
+      escolher: (e) => this.setState({ setor: e.target.value }),
+      aviso: ok ? 'Pronto: Setor entra como ' + this.state.setor + '.' : 'Responda para liberar o Confirmar.',
+      travado: !ok,
+      corConfirmar: ok ? 'linear-gradient(90deg, #06B6D4, #3B82F6)' : '#2B3A80',
+      corTexto: ok ? '#04111F' : '#9AA6D9'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -9,58 +9,58 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#070B24}
+body{margin:0;background:#091317}
 a{color:#22D3EE}a:hover{color:#67E8F9}
 button:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2px}
 </style>
 </helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #EEF2FF; background: #070B24; min-height: 100vh">
+<div style="font-family: Inter, system-ui, sans-serif; color: #E8FBFD; background-color: #091317; background-image: linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px); background-size: 32px 32px; min-height: 100vh">
 
-  <div style="position: sticky; top: 0; z-index: 2; background: rgba(7,11,36,0.92); border-bottom: 1px solid #23306B">
+  <div style="position: sticky; top: 0; z-index: 2; background: rgba(9,19,23,0.92); border-bottom: 1px solid #24454F">
     <div style="max-width: 1120px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
-      <a href="Main.dc.html" style="height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border-radius: 10px; border: 1px solid #2B3A80; color: #C7D0F5; font-size: 14px; font-weight: 600; text-decoration: none">← Voltar ao painel</a>
+      <a href="RaioX2-Painel.dc.html" style="height: 40px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border-radius: 10px; border: 1px solid #2B5560; color: #B4DDE3; font-size: 14px; font-weight: 600; text-decoration: none">← Voltar ao painel</a>
       <div style="flex: 1 1 auto"></div>
-      <button style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2B3A80; background: #10174A; color: #EEF2FF; font: 600 14px Inter, sans-serif; cursor: pointer">Editar relatório</button>
-      <button onClick="{{ abrirExportar }}" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: linear-gradient(90deg, #06B6D4, #3B82F6); color: #04111F; font: 700 14px Inter, sans-serif; cursor: pointer">Exportar arquivo</button>
+      <button style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2B5560; background: #10272F; color: #E8FBFD; font: 600 14px Inter, sans-serif; cursor: pointer">Editar relatório</button>
+      <button onClick="{{ abrirExportar }}" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #22D3EE; color: #04111F; font: 700 14px Inter, sans-serif; cursor: pointer">Exportar arquivo</button>
     </div>
     <sc-if value="{{ exportar }}" hint-placeholder-val="{{ false }}">
       <div style="max-width: 1120px; margin: 0 auto; padding: 0 24px 12px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap">
         <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #34D399; background: rgba(52,211,153,0.12); color: #A7F3D0; font: 700 14px Inter, sans-serif; cursor: pointer">Excel (.xlsx)</button>
-        <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #F472B6; background: rgba(244,114,182,0.12); color: #FBCFE8; font: 700 14px Inter, sans-serif; cursor: pointer">PDF</button>
+        <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #E0FDFF; background: rgba(224,253,255,0.12); color: #F0FEFF; font: 700 14px Inter, sans-serif; cursor: pointer">PDF</button>
       </div>
     </sc-if>
   </div>
 
   <main style="max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 22px">
 
-    <section style="position: relative; overflow: hidden; border-radius: 18px; border: 1px solid #2B3A80; background: radial-gradient(700px 300px at 0% 0%, #1E3A8A 0%, rgba(30,58,138,0) 70%), radial-gradient(600px 300px at 100% 100%, #6B21A8 0%, rgba(107,33,168,0) 70%), #0B1033; padding: 36px 36px 30px; display: flex; flex-direction: column; gap: 14px">
+    <section style="position: relative; overflow: hidden; border-radius: 18px; border: 1px solid #2B5560; background: radial-gradient(700px 300px at 0% 0%, #0B4A57 0%, rgba(11,74,87,0) 70%), radial-gradient(600px 300px at 100% 100%, #0A3A44 0%, rgba(10,58,68,0) 70%), #0F2228; padding: 36px 36px 30px; display: flex; flex-direction: column; gap: 14px">
       <div style="position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, rgba(34,211,238,0), #22D3EE, rgba(34,211,238,0)); box-shadow: 0 0 18px #22D3EE"></div>
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
         <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #67E8F9">Compras · Cliente Teste</div>
-        <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #C7D0F5">
-          <span style="height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; background: linear-gradient(90deg, #22D3EE, #8B5CF6); color: #04111F; font-weight: 800; letter-spacing: 0.06em">GSI</span>Galindo Soluções Inteligentes
+        <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #B4DDE3">
+          <span style="height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid #22D3EE; color: #67E8F9; font-weight: 800; letter-spacing: 0.1em">GSI</span>Galindo Soluções Inteligentes
         </span>
       </div>
-      <h1 style="margin: 0; font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Relatório de pedidos</h1>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: #C7D0F5">
-        <span>Período: <strong style="color: #EEF2FF">set/2026 a nov/2026</strong></span>
-        <span>Filtros: <strong style="color: #EEF2FF">nenhum</strong></span>
-        <span>Fonte: <strong style="color: #EEF2FF">pedidos · 139 registros</strong></span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 42px; line-height: 1.1; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase">Relatório de pedidos</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: #B4DDE3">
+        <span>Período: <strong style="color: #E8FBFD">set/2026 a nov/2026</strong></span>
+        <span>Filtros: <strong style="color: #E8FBFD">nenhum</strong></span>
+        <span>Fonte: <strong style="color: #E8FBFD">pedidos · 139 registros</strong></span>
       </div>
       <nav aria-label="Índice" style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px">
-        <a href="#resumo" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(34,211,238,0.12); border: 1px solid #155E75; color: #A5F3FC; font-size: 13px; font-weight: 600; text-decoration: none">Resumo</a>
-        <a href="#numeros" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(139,92,246,0.12); border: 1px solid #5B21B6; color: #DDD6FE; font-size: 13px; font-weight: 600; text-decoration: none">Números principais</a>
-        <a href="#achados" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(244,114,182,0.12); border: 1px solid #9D174D; color: #FBCFE8; font-size: 13px; font-weight: 600; text-decoration: none">O que o Raio X encontrou</a>
+        <a href="#resumo" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(34,211,238,0.12); border: 1px solid #1E7480; color: #A5F3FC; font-size: 13px; font-weight: 600; text-decoration: none">Resumo</a>
+        <a href="#numeros" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(20,184,166,0.12); border: 1px solid #115E59; color: #99F6E4; font-size: 13px; font-weight: 600; text-decoration: none">Números principais</a>
+        <a href="#achados" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(224,253,255,0.12); border: 1px solid #1E7480; color: #F0FEFF; font-size: 13px; font-weight: 600; text-decoration: none">O que o Raio X encontrou</a>
         <a href="#quem" style="height: 32px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; background: rgba(52,211,153,0.12); border: 1px solid #065F46; color: #A7F3D0; font-size: 13px; font-weight: 600; text-decoration: none">Quem concentra</a>
       </nav>
     </section>
 
-    <section id="resumo" style="border-radius: 16px; border: 1px solid #2B3A80; background: linear-gradient(160deg, #141C52, #0E1440); padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
-      <h2 style="margin: 0; font-size: 18px; font-weight: 700">Resumo</h2>
+    <section id="resumo" style="border-radius: 16px; border: 1px solid #2B5560; background: linear-gradient(160deg, #18323B, #11262D); padding: 22px 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B4DDE3">Resumo</h2>
       <sc-for list="{{ resumo }}" as="r" hint-placeholder-count="4">
-        <div style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.55; color: #DCE2FA">
+        <div style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.55; color: #CDEFF3">
           <span style="flex: 0 0 auto; margin-top: 8px; width: 8px; height: 8px; border-radius: 50%; background: {{ r.cor }}; box-shadow: 0 0 10px {{ r.cor }}"></span>
           <span>{{ r.t }}</span>
         </div>
@@ -68,14 +68,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2p
     </section>
 
     <section id="numeros" style="display: flex; flex-direction: column; gap: 12px">
-      <h2 style="margin: 0; font-size: 18px; font-weight: 700">Números principais</h2>
+      <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B4DDE3">Números principais</h2>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
         <sc-for list="{{ numeros }}" as="n" hint-placeholder-count="4">
-          <div style="border-radius: 14px; border: 1px solid #23306B; background: linear-gradient(160deg, #141C52, #0E1440); padding: 18px; display: flex; flex-direction: column; gap: 6px">
-            <div style="font-size: 12px; font-weight: 600; color: #9AA6D9; text-transform: uppercase; letter-spacing: 0.06em">{{ n.rotulo }}</div>
-            <div style="font-size: 34px; font-weight: 800; color: {{ n.cor }}; text-shadow: 0 0 18px {{ n.brilho }}; font-variant-numeric: tabular-nums">{{ n.valor }}</div>
-            <div style="font-size: 13px; color: #C7D0F5">{{ n.comparacao }}</div>
-            <div style="font-size: 12px; color: #9AA6D9">{{ n.conta }}</div>
+          <div style="border-radius: 14px; border: 1px solid #24454F; background: linear-gradient(160deg, #18323B, #11262D); padding: 18px; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 12px; font-weight: 600; color: #7FB3BC; text-transform: uppercase; letter-spacing: 0.06em">{{ n.rotulo }}</div>
+            <div style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 500; color: {{ n.cor }}; text-shadow: 0 0 18px {{ n.brilho }}; font-variant-numeric: tabular-nums">{{ n.valor }}</div>
+            <div style="font-size: 13px; color: #B4DDE3">{{ n.comparacao }}</div>
+            <div style="font-size: 12px; color: #7FB3BC">{{ n.conta }}</div>
           </div>
         </sc-for>
       </div>
@@ -83,12 +83,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2p
 
     <section id="achados" style="display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-        <h2 style="margin: 0; font-size: 18px; font-weight: 700">O que o Raio X encontrou</h2>
-        <span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #F472B6; color: #2A0617; font-size: 12px; font-weight: 800">3 achados</span>
+        <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B4DDE3">O que o Raio X encontrou</h2>
+        <span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #E0FDFF; color: #04111F; font-size: 12px; font-weight: 800">3 achados</span>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px">
         <sc-for list="{{ achados }}" as="a" hint-placeholder-count="3">
-          <article style="position: relative; overflow: hidden; border-radius: 14px; border: 1px solid {{ a.borda }}; background: #0E1440; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px">
+          <article style="position: relative; overflow: hidden; border-radius: 14px; border: 1px solid {{ a.borda }}; background: #11262D; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px">
             <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: {{ a.cor }}; box-shadow: 0 0 14px {{ a.cor }}"></div>
             <div style="font-size: 12px; font-weight: 700; color: {{ a.cor }}; text-transform: uppercase; letter-spacing: 0.08em">{{ a.tipo }}</div>
             <p style="margin: 0; font-size: 15px; line-height: 1.5">{{ a.frase }}</p>
@@ -98,31 +98,31 @@ button:focus-visible,a:focus-visible{outline:3px solid #22D3EE;outline-offset:2p
       </div>
     </section>
 
-    <section id="quem" style="border-radius: 16px; border: 1px solid #2B3A80; background: linear-gradient(160deg, #141C52, #0E1440); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+    <section id="quem" style="border-radius: 16px; border: 1px solid #2B5560; background: linear-gradient(160deg, #18323B, #11262D); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
         <div style="display: flex; flex-direction: column; gap: 4px">
-          <h2 style="margin: 0; font-size: 18px; font-weight: 700">Comprador que mais comprou</h2>
-          <span style="font-size: 13px; color: #9AA6D9">Contando 139 pedidos · coluna Comprador</span>
+          <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B4DDE3">Comprador que mais comprou</h2>
+          <span style="font-size: 13px; color: #7FB3BC">Contando 139 pedidos · coluna Comprador</span>
         </div>
-        <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2B3A80; background: #10174A; color: #C7D0F5; font: 600 13px Inter, sans-serif; cursor: pointer">Ver como tabela</button>
+        <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2B5560; background: #10272F; color: #B4DDE3; font: 600 13px Inter, sans-serif; cursor: pointer">Ver como tabela</button>
       </div>
-      <p style="margin: 0; font-size: 15px; color: #DCE2FA"><strong style="color: #EEF2FF">Diego Teste</strong> fez 35 pedidos (25%). Três compradores fazem 68% dos pedidos.</p>
-      <div style="display: flex; align-items: flex-end; gap: 16px; height: 200px; border-bottom: 1px solid #2B3A80; padding: 0 8px">
+      <p style="margin: 0; font-size: 15px; color: #CDEFF3"><strong style="color: #E8FBFD">Diego Teste</strong> fez 35 pedidos (25%). Três compradores fazem 68% dos pedidos.</p>
+      <div style="display: flex; align-items: flex-end; gap: 16px; height: 200px; border-bottom: 1px solid #2B5560; padding: 0 8px">
         <sc-for list="{{ colunas }}" as="c" hint-placeholder-count="5">
           <div style="flex: 1 1 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px">
             <span style="font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">{{ c.n }}</span>
-            <div style="width: 100%; max-width: 80px; height: {{ c.h }}; border-radius: 8px 8px 0 0; background: {{ c.cor }}; box-shadow: 0 0 20px {{ c.brilho }}"></div>
+            <div style="width: 100%; max-width: 80px; height: {{ c.h }}; background: {{ c.cor }}; box-shadow: 0 0 20px {{ c.brilho }}"></div>
           </div>
         </sc-for>
       </div>
       <div style="display: flex; gap: 16px; padding: 0 8px">
         <sc-for list="{{ colunas }}" as="c" hint-placeholder-count="5">
-          <span style="flex: 1 1 0; text-align: center; font-size: 12px; color: #C7D0F5">{{ c.nome }}</span>
+          <span style="flex: 1 1 0; text-align: center; font-size: 12px; color: #B4DDE3">{{ c.nome }}</span>
         </sc-for>
       </div>
     </section>
 
-    <footer style="font-size: 12px; color: #9AA6D9; text-align: center; padding: 8px 0 16px">Gerado pelo Raio X do Relatório · GSI · Galindo Soluções Inteligentes · tudo calculado neste aparelho</footer>
+    <footer style="font-size: 12px; color: #7FB3BC; text-align: center; padding: 8px 0 16px">Gerado pelo Raio X do Relatório · GSI · Galindo Soluções Inteligentes · tudo calculado neste aparelho</footer>
   </main>
 </div>
 </x-dc>
@@ -136,24 +136,24 @@ class Component extends DCLogic {
       abrirExportar: () => this.setState({ exportar: !this.state.exportar }),
       resumo: [
         { cor: '#22D3EE', t: 'Foram 139 pedidos de setembro a novembro de 2026; outubro foi o mês com mais pedidos (52).' },
-        { cor: '#8B5CF6', t: 'Um pedido leva, tipicamente, 13 dias até a entrega; o que mais demorou levou 25 dias.' },
-        { cor: '#F472B6', t: 'Sigma Peças é o fornecedor mais lento: 14,9 dias em média, quase 2 dias acima do geral.' },
+        { cor: '#14B8A6', t: 'Um pedido leva, tipicamente, 13 dias até a entrega; o que mais demorou levou 25 dias.' },
+        { cor: '#E0FDFF', t: 'Sigma Peças é o fornecedor mais lento: 14,9 dias em média, quase 2 dias acima do geral.' },
         { cor: '#34D399', t: 'Diego Teste é o comprador com mais pedidos (35), um em cada quatro.' }
       ],
       numeros: [
         { rotulo: 'Pedidos', valor: '139', cor: '#67E8F9', brilho: 'rgba(34,211,238,0.5)', comparacao: '↓ 6 em nov contra out (46 · 52)', conta: 'contagem de pedidos com as duas datas' },
-        { rotulo: 'Tempo típico até resolver', valor: '13 dias', cor: '#C4B5FD', brilho: 'rgba(139,92,246,0.5)', comparacao: '↑ 0,1 dia em nov contra out', conta: 'valor do meio · média 13,2 dias' },
-        { rotulo: 'Entregues em até 15 dias', valor: '64%', cor: '#F9A8D4', brilho: 'rgba(244,114,182,0.5)', comparacao: 'meta de 90% · faltam 26 pontos', conta: 'prazo da Config' },
+        { rotulo: 'Tempo típico até resolver', valor: '13 dias', cor: '#5EEAD4', brilho: 'rgba(20,184,166,0.5)', comparacao: '↑ 0,1 dia em nov contra out', conta: 'valor do meio · média 13,2 dias' },
+        { rotulo: 'Entregues em até 15 dias', valor: '64%', cor: '#F0FEFF', brilho: 'rgba(224,253,255,0.5)', comparacao: 'meta de 90% · faltam 26 pontos', conta: 'prazo da Config' },
         { rotulo: 'Maior tempo', valor: '25 dias', cor: '#6EE7B7', brilho: 'rgba(52,211,153,0.5)', comparacao: 'o pedido que mais demorou', conta: 'maior tempo até resolver' }
       ],
       achados: [
-        { tipo: 'Fora da curva', cor: '#F472B6', borda: '#831843', frase: '4 pedidos levaram mais de 24 dias, quase o dobro do tempo típico.' },
+        { tipo: 'Fora da curva', cor: '#E0FDFF', borda: '#3F8F99', frase: '4 pedidos levaram mais de 24 dias, quase o dobro do tempo típico.' },
         { tipo: 'Concentração', cor: '#FBBF24', borda: '#78350F', frase: 'Três fornecedores recebem 57% dos pedidos: Delta Insumos, Gama Distribuidora e Sigma Peças.' },
-        { tipo: 'Mudança brusca', cor: '#22D3EE', borda: '#155E75', frase: 'Outubro teve 27% mais pedidos que setembro (52 contra 41).' }
+        { tipo: 'Mudança brusca', cor: '#22D3EE', borda: '#1E7480', frase: 'Outubro teve 27% mais pedidos que setembro (52 contra 41).' }
       ],
       colunas: comp.map((c, i) => ({ nome: c[0], n: c[1], h: Math.round(c[1] / 35 * 150) + 'px',
-        cor: i === 0 ? 'linear-gradient(180deg, #F472B6, #9D174D)' : 'linear-gradient(180deg, #22D3EE, #1D4ED8)',
-        brilho: i === 0 ? 'rgba(244,114,182,0.4)' : 'rgba(34,211,238,0.25)' }))
+        cor: i === 0 ? 'repeating-linear-gradient(0deg, #E0FDFF 0 6px, rgba(0,0,0,0) 6px 8px)' : 'repeating-linear-gradient(0deg, #22D3EE 0 6px, rgba(0,0,0,0) 6px 8px)',
+        brilho: i === 0 ? 'rgba(224,253,255,0.4)' : 'rgba(34,211,238,0.25)' }))
     };
   }
 }
