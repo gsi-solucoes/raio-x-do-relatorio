@@ -925,23 +925,24 @@ async function lerPdf(buf) {   // texto com posição de cada página -> tabela 
 }
 /* ---- OCR no aparelho (etapa 7c): imagem e PDF escaneado; só arquivos de vendor/ocr/, nunca rede externa ---- */
 const OCR = { lim: 20, ms: 120000, carga: 30000, envio: 600000, pag: 60000, max: 3000, min: 1600 }, IMGS = ['jpg', 'jpeg', 'png'];
-let ocrW = null, ocrTxt = n => 'Lendo a imagem… ' + n + '%';
+let ocrWs = {}, ocrTxt = n => 'Lendo a imagem… ' + n + '%';
 const ocrUrl = p => new URL('vendor/ocr/' + p, location.href).href;
-// F-141 (⚖️ D-63 V2): o idioma da leitura é automático, sem caixa no topo. Hoje só há português (vendor/ocr/lang).
-// Quando houver outros idiomas: tenta o primeiro da lista e, se a leitura sair fraca, tenta os demais.
-const OCR_IDIOMAS = ['por'];
+// F-141 (⚖️ D-63 V2, ⚖️ D-251): o idioma da leitura é automático, sem caixa no topo. Lê em português; se a leitura sair fraca
+// (confiança média das palavras abaixo de 75, o mesmo limiar que já marca célula duvidosa), lê de novo em inglês e fica com a melhor.
+const OCR_IDIOMAS = ['por', 'eng'], OCR_FRACA = 75;
 const ocrIdioma = () => OCR_IDIOMAS[0];
+const ocrMedia = ws => { const v = ws.filter(q => q.t.trim()); return v.length ? v.reduce((a, q) => a + q.c, 0) / v.length : 0; };
 function toastFim() { const t = $('#toast'); if (/^Lendo a /.test(t.textContent)) t.style.display = 'none'; }
-async function ocrPronto() {   // 1ª vez: injeta tesseract.min.js e cria o leitor; falhou = indisponível (ex.: offline antes do 1º uso)
-  if (ocrW) return ocrW;
+async function ocrPronto(lg) {   // 1ª vez: injeta tesseract.min.js e cria o leitor; falhou = indisponível (ex.: offline antes do 1º uso)
+  lg = lg || ocrIdioma(); if (ocrWs[lg]) return ocrWs[lg];
   try {
     if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ocrUrl('tesseract.min.js'); sc.onload = ok; sc.onerror = () => no(new Error('script')); document.head.append(sc); });
     const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
     const quem = { w: null }, espera = new Promise((_, no) => setTimeout(() => { if (!quem.w) no(new Error('leitor')); }, OCR.carga));   // arquivo do leitor que não chega (404, queda de rede): desiste em 30 s
-    const w = await Promise.race([Tesseract.createWorker(ocrIdioma(), 1, { workerPath: ocrUrl('worker.min.js'), corePath: ocrUrl('core/tesseract-core-' + (simd ? 'simd-' : '') + 'lstm.wasm.js'), langPath: ocrUrl('lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none', logger: m => { if (m.status === 'recognizing text') toast(ocrTxt(Math.round(m.progress * 100))); } }), espera]); quem.w = w;
-    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); ocrW = w;
-  } catch (e) { ocrW = null; throw 'indisp'; }
-  return ocrW;
+    const w = await Promise.race([Tesseract.createWorker(lg, 1, { workerPath: ocrUrl('worker.min.js'), corePath: ocrUrl('core/tesseract-core-' + (simd ? 'simd-' : '') + 'lstm.wasm.js'), langPath: ocrUrl('lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none', logger: m => { if (m.status === 'recognizing text') toast(ocrTxt(Math.round(m.progress * 100))); } }), espera]); quem.w = w;
+    await w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); ocrWs[lg] = w;
+  } catch (e) { delete ocrWs[lg]; throw 'indisp'; }
+  return ocrWs[lg];
 }
 function ocrPartes(x) {   // limpa e reparte uma palavra do leitor: letras repetidas por cima umas das outras, palavras coladas ("ZetaFerragens")
   const bb = x.bbox, h = bb.y1 - bb.y0, sy = [];
@@ -962,10 +963,16 @@ function ocrPartes(x) {   // limpa e reparte uma palavra do leitor: letras repet
   });
   return out;
 }
-async function ocrLer(cv, ms) {   // canvas -> palavras [{t, x0, y0, x1, y1, c}]; passou de 120 s: abandona (worker.terminate)
+async function ocrLer(cv, ms) {   // F-141: português primeiro; leitura fraca -> inglês; fica a melhor
+  const t0 = Date.now(), a = await ocrLerEm(cv, ms, OCR_IDIOMAS[0]);
+  if (ocrMedia(a) >= OCR_FRACA || Date.now() - t0 > (ms || OCR.ms) / 3) return a;   // leitura já lenta (imagem enorme): não dobra o tempo
+  let b; try { b = await ocrLerEm(cv, ms, OCR_IDIOMAS[1]); } catch (e) { return a; }   // inglês indisponível: fica com a leitura em português
+  return ocrMedia(b) > ocrMedia(a) ? b : a;
+}
+async function ocrLerEm(cv, ms, lg) {   // canvas -> palavras [{t, x0, y0, x1, y1, c}]; passou de 120 s: abandona (worker.terminate)
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); if (!blob) throw 'img';
-  const w = await ocrPronto(); let tempo;
-  const lim = new Promise((_, no) => { tempo = setTimeout(() => { try { w.terminate(); } catch (e) { /* já parou */ } ocrW = null; no('tempo'); }, ms || OCR.ms); });
+  const w = await ocrPronto(lg); let tempo;
+  const lim = new Promise((_, no) => { tempo = setTimeout(() => { try { w.terminate(); } catch (e) { /* já parou */ } delete ocrWs[lg]; no('tempo'); }, ms || OCR.ms); });
   try {
     const r = await Promise.race([w.recognize(blob, {}, { blocks: true }), lim]), ws = [];
     (r.data.blocks || []).forEach(b => b.paragraphs.forEach(pa => pa.lines.forEach(l => l.words.forEach(x => ocrPartes(x).forEach(q => ws.push(q))))));
@@ -1061,7 +1068,7 @@ async function lerImagens(fila) {   // R-133: mesmo cabeçalho = uma janela; dev
         toast('Não consegui ler ' + it.nome + '.');
       }
     }
-  } finally { if (ocrW) { try { ocrW.terminate(); } catch (e) { /* já parou */ } ocrW = null; } toastFim(); }
+  } finally { for (const k in ocrWs) { try { ocrWs[k].terminate(); } catch (e) { /* já parou */ } } ocrWs = {}; toastFim(); }
   for (const g of gr.values()) { const rows = await conferir(g.nomes.join(', '), g.rows, g.baixas, g.imgs); if (!rows) continue; const r = await processar(g.nomes.join(', '), semExt(g.nomes[0]), rows); if (r) res.push(r); }
   return res;
 }

@@ -41,11 +41,10 @@ def foto_ingles(tmp_path, linhas):
     return p
 
 
-@pytest.mark.skip(reason="F-141: caixa de idioma retirada; idioma automático (só português por ora, D-63 V2)")
 def test_CA370_ingles_com_idioma_ingles_le_95_por_cento(ctx, page, tmp_path):
+    # ajustado na F-141 (idioma automático): nada é escolhido na tela; o app escolhe o idioma sozinho (português primeiro; o inglês entra se sair fraco, ver test_f141)
     linhas = tabela_ingles()
     arq = foto_ingles(tmp_path, linhas)
-    page.locator("#ocrIdioma").select_option("eng")
     enviar(page, arq)
     d = esperar_conf(page, LONGO)
     mostrar_tudo(d)
@@ -55,18 +54,15 @@ def test_CA370_ingles_com_idioma_ingles_le_95_por_cento(ctx, page, tmp_path):
     ok = sum(g.get(f"Linha {i}, {c}") == v for i, row in enumerate(linhas, 1) for c, v in zip(CAB, row))
     total = len(linhas) * len(CAB)
     assert ok / total >= 0.95, (ok, total)
-    assert any(u.endswith("/vendor/ocr/lang/eng.traineddata.gz") for u in ctx.reqs), "o idioma inglês vem do próprio app"
     assert not [u for u in ctx.reqs if not u.startswith((URL.rstrip("/"), "data:", "blob:"))], "nada de outra origem (D-106)"
 
 
-@pytest.mark.skip(reason="F-141: caixa de idioma retirada; idioma automático (só português por ora, D-63 V2)")
-def test_idioma_lembrado_por_cliente(page):
-    sel = page.locator("#ocrIdioma")
-    assert sel.input_value() == "por", "português é o padrão"
-    assert [o.strip() for o in sel.locator("option").all_inner_texts()] == ["Português", "Inglês", "Espanhol", "Português + Inglês"]
-    sel.select_option("spa")
-    page.reload(); page.wait_for_timeout(1000)
-    assert page.locator("#ocrIdioma").input_value() == "spa"
+def test_idioma_lembrado_por_cliente(ctx, page):
+    # ajustado na F-141 (idioma automático): foto em português continua em "por", sem segunda leitura em inglês
+    enviar(page, pathlib.Path(__file__).parent / "dados" / "vendas_foto_1.jpg")
+    esperar_conf(page, LONGO)
+    assert any(u.endswith("/vendor/ocr/lang/por.traineddata.gz") for u in ctx.reqs)
+    assert not any(u.endswith("/vendor/ocr/lang/eng.traineddata.gz") for u in ctx.reqs), "leitura boa em português não lê de novo"
 
 
 # ---------------- câmera ----------------
