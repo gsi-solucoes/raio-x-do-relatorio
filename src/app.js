@@ -1773,11 +1773,12 @@ function quadroPapeis(c, todos) {
   const card = el('div', { class: 'card bloco bocaPapel', role: 'group', 'aria-label': 'Papel das categorias' }, el('h3', { text: 'O que é cada categoria' }),
     el('p', null, el('b', { text: AJU }), ' (certeza ' + Math.round(100 * Math.max(b.cr.certeza, 0)) + '% de que ' + (b.cr.firme ? 'são ' + b.cr.plural : 'cada linha é um tipo de registro conhecido') + ')'));
   qs.forEach(p => {
-    const sel = el('select', { 'aria-label': 'Papel de ' + p.n }, p.opcoes.map((o, i) => el('option', { value: String(i), text: o.rot })));
+    // F-143: sem sugestão de verdade (o cérebro não deu papel nenhum), a pergunta abre em "escolha…", não na 1ª opção da lista
+    const vazia = !p.papel, sel = el('select', { 'aria-label': 'Papel de ' + p.n }, (vazia ? [el('option', { value: '', text: 'escolha…' })] : []).concat(p.opcoes.map((o, i) => el('option', { value: String(i), text: o.rot }))));
     const prev = el('p', { class: 'muted conclusaoPapel' }), med = medidaDe(b, num ? num.n : null);
-    const atual = () => { const o = p.opcoes[+sel.value]; prev.textContent = 'Hoje o título fica “' + Core.cerebro.frase(p, med) + '”; com essa resposta fica “' + Core.cerebro.frase({ n: p.n, cena: o.c, papel: o.p === 'nenhum' ? null : o.p, certeza: 1, confirmado: true }, med) + '”.'; };
+    const atual = () => { if (sel.value === '') { prev.textContent = 'Hoje o título fica “' + Core.cerebro.frase(p, med) + '”; escolha uma resposta para ver como fica.'; return; } const o = p.opcoes[+sel.value]; prev.textContent = 'Hoje o título fica “' + Core.cerebro.frase(p, med) + '”; com essa resposta fica “' + Core.cerebro.frase({ n: p.n, cena: o.c, papel: o.p === 'nenhum' ? null : o.p, certeza: 1, confirmado: true }, med) + '”.'; };
     sel.onchange = atual; atual();
-    card.append(el('div', { class: 'pergPapel' }, el('p', { text: p.pergunta }), sel, ' ', el('button', { type: 'button', text: 'Responder', onclick: () => { const o = p.opcoes[+sel.value]; respondePapel(c, p.n, o.c, o.p); } }), prev));
+    card.append(el('div', { class: 'pergPapel' }, el('p', { text: p.pergunta }), sel, ' ', el('button', { type: 'button', text: 'Responder', onclick: () => { if (sel.value === '') { sel.focus(); return; } const o = p.opcoes[+sel.value]; respondePapel(c, p.n, o.c, o.p); } }), prev));
   });
   return card;
 }
@@ -1966,6 +1967,9 @@ const semCanc = (L, f) => { const sit = sitDe(L); if (!sit || jeitoDe(L, f) === 
 function canceladosDe(L, f) { const sit = sitDe(L); if (!sit) return { n: 0, soma: 0 }; const m = cancMarc(), cl = L.filter(r => Core.cancelado(r.v[sit], m)); return { n: cl.length, soma: cl.reduce((a, r) => a + (Core.numero(r.v[f]) || 0), 0) }; }
 const rotCanc = (L, f) => { const c = canceladosDe(L, f); return c.n ? 'Cancelados: ' + fmtI(c.n) + ', ' + (/(valor|total|receita|custo|venda|pago|r\$)/i.test(Core.norm(f) + ' ' + f) ? 'R$ ' : '') + fmtN(c.soma) + ' (fora das contas acima)' : null; };
 const numeros = (L, f) => semCanc(L, f).map(r => Core.numero(r.v[f])).filter(n => n != null);
+// F-143 (⚖️ D-253): o destaque ("Maior soma", "% por Situação") de uma coluna de situação não cai em Cancelado/Cancelada quando há outra
+// situação; o gráfico e as contas seguem com todas. m = lista ordenada [[nome, ...], ...]
+const destaque = (m, k) => (k && k.t === 'situacao' && m.find(x => !Core.cancelado(x[0], cancMarc()))) || m[0];
 const ordenaGrupos = m => [...m].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'pt'));
 // top 10 + "Outros" (itens: [nome, lista])
 function top10(gr, valor) {
@@ -2032,10 +2036,10 @@ function catalogo(c, soIds) {
         : [kpiBtn('Soma: ', v.length ? fmtN(d.soma) : '—', '', ab), kpiBtn('Média: ', v.length ? fmtN(d.soma / v.length) : '—', '', ab), kpiBtn('Mediana: ', v.length ? fmtN(Core.mediana(v)) : '—', '', ab)];
       return cartao({ regs: L, nome: nm }, ...kp, ...(cc ? [el('p', { class: 'muted', text: cc })] : [])); } }); });
   ns.filter(k => Core.jeitoSomar(k.n, todos.slice(0, 200).map(r => r.v[k.n])) !== 'nunca').forEach(k => cs.forEach(g => out.push({ id: 'numcat' + SEP + k.n + SEP + g.n, grupo: 'graf', nome: k.n + ' por ' + g.n, oque: 'quanto ' + k.n + ' soma em cada ' + g.n + ' (os 10 maiores; o resto em Outros)', conta: 'soma do campo ' + k.n + ', separada por ' + g.n, campos: k.n + ', ' + g.n,
-    ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return m.length ? 'Maior soma: ' + m[0][0] + ' (' + fmtN(m[0][2]) + ')' : null; },
+    ex: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); const d = destaque(m, g); return m.length ? 'Maior soma: ' + d[0] + ' (' + fmtN(d[2]) + ')' : null; },
     graf: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]); return { itens: top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => { const y = [x[0], x[1], x[2], fmtN(x[1])]; y.outros = x.outros; y.nv = numeros(x[2], k.n).length; return y; }), fmt: fmtN, abrir: (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l) }; },
     desenha: L => { const m = ordenaGrupos(agrupa(L.filter(r => Core.numero(r.v[k.n]) != null), r => r.v[g.n])).map(([n, l]) => [n, l, numeros(l, k.n).reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]);
-      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, ...(m.length ? [bocaP(titCat(bc, g.n, k.n) + ': ' + m[0][0] + ' (' + fmtDin(k.n, m[0][2]) + ')')] : []), barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
+      return cartao({ regs: L, nome: k.n + ' por ' + g.n }, ...(m.length ? [bocaP(titCat(bc, g.n, k.n) + ': ' + destaque(m, g)[0] + ' (' + fmtDin(k.n, destaque(m, g)[2]) + ')')] : []), barras(top10(m.map(x => [x[0], x[1]]), l => numeros(l, k.n).reduce((a, b) => a + b, 0)).map(x => [x[0], x[1], x[2], fmtN(x[1])]), (n, l) => abrir(k.n + ' por ' + g.n + ': ' + n, l))); } })));
   ds.forEach(k => out.push({ id: 'mes' + SEP + k.n, grupo: 'graf', nome: 'Evolução por mês (' + k.n + ')', oque: 'quantos registros há em cada mês', conta: 'registros por mês do campo ' + k.n, campos: k.n, dataCampo: k.n,
     ex: L => { const g = [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1)); return g.length ? 'Mês com mais registros: ' + fmtM(g[0][0]) + ' (' + fmtI(g[0][1].length) + ')' : null; },
     graf: L => ({ itens: [...agrupa(L, r => (r.v[k.n] || '').slice(0, 7))].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, l]) => [fmtM(m), l.length, l]), abrir: (m, l) => abrir('Mês ' + m, l) }),
@@ -2045,7 +2049,7 @@ function catalogo(c, soIds) {
     ex: L => { const p = parTempo(ds), it = paresTempo(L, p[0], p[1]); return it.length ? 'Mediana: ' + Core.hm(Core.mediana(it.map(x => x[1]))) : null; },
     gauge: L => gaugeTempo(L, c, ds), desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
   ss.forEach(k => out.push({ id: 'sit' + SEP + k.n, grupo: 'num', nome: '% por ' + k.n, oque: 'a parte de cada ' + k.n + ' no total', conta: 'percentual de registros por ' + k.n, campos: k.n,
-    ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0); return g.length ? g[0][0] + ': ' + fmtP(100 * g[0][1].length / n) : null; },
+    ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0), d = destaque(g, k); return g.length ? d[0] + ': ' + fmtP(100 * d[1].length / n) : null; },
     graf: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0); return { itens: g.map(([v, l]) => [v, l.length, l, fmtP(100 * l.length / n)]), abrir: (v, l) => abrir(k.n + ': ' + v, l) }; },
     gauge: L => { const conc = L.filter(r => !emAberto(r, k.n)); return { pct: L.length ? 100 * conc.length / L.length : null, rot: 'Concluídos', lista: conc, abrir: () => abrir(k.n + ': Concluídos', conc) }; },
     desenha: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0);

@@ -103,6 +103,7 @@ var Core = (function () {
   function hm(ms) {
     if (ms == null || isNaN(ms)) return '—';
     var m = Math.round(ms / 60000), h = Math.floor(m / 60), mi = m % 60;
+    if (m > 48 * 60) return Math.round(m / 1440) + ' dias';   // F-143: acima de 48 h, em dias (317 h = "13 dias"); até 48 h, em horas
     return h ? h + ' h ' + (mi < 10 ? '0' : '') + mi + ' min' : mi + ' min';
   }
   function mediana(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
@@ -2672,7 +2673,8 @@ var Core = (function () {
       if (r && sc[r.c] != null && r.p !== 'nenhum') { sc[r.c] += 3; pis[r.c].push('"' + col.n + '": ' + perguntaDe(r.c, r.p) + ' (resposta sua)'); return; }
       if (duv[i]) {
         if (fase === 1) return;
-        if (tema && duv[i].indexOf(tema) < 0 && cabeEm(tema, col)) { sc[tema] += 0.5; pis[tema].push('tema da tabela: "' + col.n + '" tem papel n' + C[tema].artigo + ' ' + C[tema].nome); return; }
+        if (col.t === 'data' || col.t === 'hora') { if (tema && duv[i].indexOf(tema) < 0) return; }   // F-143: data com raiz de outra cena ("Data de entrega" numa compra) fica fora
+        else if (tema && duv[i].indexOf(tema) < 0 && cabeEm(tema, col)) { sc[tema] += 0.5; pis[tema].push('tema da tabela: "' + col.n + '" tem papel n' + C[tema].artigo + ' ' + C[tema].nome); return; }
       }
       nomes.forEach(function (k) { if (bateC(ts, C[k].pistas)) { sc[k] += 2; pis[k].push('rótulo: "' + col.n + '"'); } });
       var ms = [];
@@ -2686,8 +2688,11 @@ var Core = (function () {
   function cena(colunas, opcoes) {
     opcoes = opcoes || {}; var C = livroC().cs, nomes = Object.keys(C).filter(function (k) { return k !== 'registro'; }), cols = colsC(colunas);
     var duv = cols.map(function (col) {
-      if (col.t === 'numero' || col.t === 'data' || respostaDe(col.n, opcoes)) return null;
+      if (col.t === 'numero' || respostaDe(col.n, opcoes)) return null;
       var ts = tokC(col.n), ks = nomes.filter(function (k) { return bateC(ts, C[k].pistas); });
+      // F-143 (⚖️ D-254): a data com raiz de uma cena ("Data de entrega", "Data do pagamento") (e a sua Hora) é um momento da linha, não o assunto:
+      // também é duvidosa e só conta se o tema (a tabela sem as duvidosas) for a mesma cena ou não houver tema
+      if (col.t === 'data' || col.t === 'hora') return ks.length ? ks : null;
       return ks.length && nomes.some(function (j) { return ks.indexOf(j) < 0 && cabeEm(j, col); }) ? ks : null;
     });
     var tema = null;

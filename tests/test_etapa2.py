@@ -182,7 +182,10 @@ def test_CA21_exemplos_iguais_ao_oraculo_vendas(page):
     t = exemplo(page, "% por Situação")
     m = re.search(r"(\S.*?): ([\d.]+,\d)%", t.replace("% por Situação", "", 1))
     assert m, t
-    lid, mx = lideres(r["Situação"] for r in VENDAS)
+    # F-143 (⚖️ D-253): o destaque pula a situação cancelada quando há outra; o percentual continua sobre todos os registros
+    canc = re.compile(r"cancel|desfeit|estorn|anulad|devolv", re.I)
+    sits = [r["Situação"] for r in VENDAS]
+    lid, mx = lideres(x for x in sits if not canc.search(x)) if any(not canc.search(x) for x in sits) else lideres(sits)
     assert m.group(1).strip() in lid and abs(num(m.group(2)) - 100 * mx / len(VENDAS)) <= 0.051, (t, lid, mx)
 
 
