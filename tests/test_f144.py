@@ -104,11 +104,8 @@ def test_prints_do_modelo(browser, tela):
     c.close()
 
 
-@pytest.mark.parametrize("tela", TELAS)
-@pytest.mark.parametrize("larg,sufixo", [(1360, ""), (390, "-celular")])
+@pytest.mark.parametrize("tela,larg,sufixo", [(t, l, x) for t in TELAS for l, x in [(1360, ""), (390, "-celular")] if not (t == "celular" and l == 1360)])   # a tela Celular só existe em 390 px
 def test_prints_do_app(browser, tela, larg, sufixo):
-    if tela == "celular" and larg == 1360:
-        pytest.skip("a tela Celular só existe em 390 px")
     c, pg = novo(browser, larg)
     monta(pg, tela)
     if tela == "colunas":
@@ -233,7 +230,7 @@ def test_arrumacao_relatorio_e_aba(painel):
     pg.locator("#tRel").click()
     pg.wait_for_timeout(800)
     assert pg.locator("#relatorio").is_visible() and "on" in pg.locator("#tRel").get_attribute("class")
-    assert pg.locator(".relCapa .relIdx a").count() >= 3                      # atalhos dentro da capa, como no modelo
+    assert pg.locator(".relCapa + .relIdx a").count() >= 3                  # atalhos logo abaixo da capa, coladas nela no visual
     assert pg.locator("#relatorio").bounding_box()["width"] <= 1170
     pg.get_by_role("button", name="Voltar ao painel", exact=True).click()
     assert pg.locator("#painel").is_visible()

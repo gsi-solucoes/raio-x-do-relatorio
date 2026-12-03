@@ -197,6 +197,7 @@ def build_em_copia(tmp, mexer_carga=None, mexer_livro=None):
     dst = os.path.join(tmp, 'r')
     shutil.copytree(os.path.join(RAIZ, 'src'), os.path.join(dst, 'src'))
     shutil.copy(os.path.join(RAIZ, 'build.py'), dst)
+    shutil.copytree(os.path.join(RAIZ, 'fontes'), os.path.join(dst, 'fontes'))   # F-144: o build embute as fontes
     for nome, mexer in (('memoria_carga.json', mexer_carga), ('livro_de_conceitos.json', mexer_livro)):
         if mexer:
             cam = os.path.join(dst, 'src', nome)

@@ -1453,7 +1453,7 @@ const histTabela = (cols, linhas) => el('table', null, el('thead', null, el('tr'
 // janela flutuante simples (mesmo jeito das janelas de registros)
 function janelaSimples(titulo) {
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' });
-  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; const nav = document.querySelector('nav.tabs'), y0 = Math.max(70, nav ? nav.getBoundingClientRect().bottom + 8 : 0);   // abre abaixo das abas: cliente e Painel/Config continuam ao alcance
+  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; const nav = document.querySelector('header.top'), y0 = Math.max(70, nav ? nav.getBoundingClientRect().bottom + 8 : 0);   // abre abaixo do topo e da 2ª faixa (F-144): cliente e Painel/Relatório/Config continuam ao alcance
   j.style.top = Math.min(y0 + (nJan % 8) * 28, Math.max(70, window.innerHeight - 200)) + 'px'; nJan++;
   j.append(el('header', null, el('b', { text: titulo }), el('button', { type: 'button', 'aria-label': 'Fechar', text: '×', onclick: () => j.remove() })), corpo);
   j.addEventListener('pointerdown', () => { j.style.zIndex = 20 + (++abrirJanela.z || (abrirJanela.z = 1)); });
@@ -1753,7 +1753,7 @@ function mostrador(rotulo, valor, frac, nota) {
 }
 function mostradoresTempo(durs, pct) {
   if (!durs.length) return null;
-  const mx = Math.max(...durs), md = Core.mediana(durs), mt = cfg.meta === undefined ? 90 : cfg.meta, media = durs.reduce((a, b) => a + b, 0) / durs.length;
+  const mx = maxA(durs), md = Core.mediana(durs), mt = cfg.meta === undefined ? 90 : cfg.meta, media = durs.reduce((a, b) => a + b, 0) / durs.length;
   const nota1 = mt == null ? 'prazo da Config' : 'meta ' + mt + '%' + (pct != null && pct < mt ? ' · faltam ' + Math.round(mt - pct) + ' pontos' : pct != null ? ' · meta batida' : '');
   return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, nota1),
     mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio · média ' + Core.hm(media)), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
@@ -1761,6 +1761,7 @@ function mostradoresTempo(durs, pct) {
 // F-144 (arrumação do modelo, Galindo 03/12/2026): composição do alto do painel, na ordem do modelo (Painel.dc.html), tudo calculado dos dados reais:
 // 1ª fileira: tempo por categoria + 3 mostradores; 2ª: 4 cartões de números, gráfico em pé por categoria, registros por mês; depois a faixa "Preciso da sua ajuda".
 // Sem datas ou sem categoria o bloco correspondente não aparece e a grade se reacomoda (classes cqN no CSS).
+const maxA = a => a.reduce((x, y) => y > x ? y : x, -Infinity), minA = a => a.reduce((x, y) => y < x ? y : x, Infinity);   // sem spread (F-89)
 const plurPal = u => /[.\d]$/.test(u) || /\s/.test(u) ? u : /[aeiouáéíóúâêôãõ]$/i.test(u) ? u + 's' : /[rzs]$/i.test(u) ? u + 'es' : /l$/i.test(u) ? u.slice(0, -1) + 'is' : /m$/i.test(u) ? u.slice(0, -1) + 'ns' : u;
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
 const listrasH = gelo => 'repeating-linear-gradient(90deg,' + (gelo ? '#E0FDFF' : '#22D3EE') + ' 0 5px,rgba(0,0,0,0) 5px 7px)';
@@ -1779,12 +1780,12 @@ function composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un) {
   kt.style.setProperty('--topo', '#22D3EE'); kt.classList.add('kpiCel');
   const kpis = el('section', { class: 'cq cqKpis cqCelKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
   if (durs.length) {
-    const mx = Math.max(...durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;
+    const mx = maxA(durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;
     kpis.append(kp('Tempo típico', Core.hm(md), 'média ' + Core.hm(media), '#14B8A6'), kp('Maior tempo', Core.hm(mx), 'o mais demorado', '#38BDF8'), kp('No prazo', pct == null ? '—' : Math.round(pct) + '%', mt != null ? 'meta ' + mt + '%' : 'prazo da Config', '#34D399'));
   }
   box.append(kpis);
   if (meses.length >= 2) {
-    const ms = meses.slice(-6), mx = Math.max(...ms.map(m => m[1].length));
+    const ms = meses.slice(-6), mx = maxA(ms.map(m => m[1].length));
     box.append(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }),
       el('div', { class: 'peCel' }, ms.map(m => el('div', { class: 'peColC' }, el('span', { class: 'peN', text: fmtI(m[1].length) }), el('span', { class: 'peB', style: 'height:' + Math.max(4, Math.round(m[1].length / mx * 90)) + 'px;background:' + listrasV('#22D3EE') })))),
       el('div', { class: 'peRot peRotC' }, ms.map(m => el('span', { text: nm(m[0]) })))));
@@ -1829,7 +1830,7 @@ function composicao(L, c, todos, ds, dsD, cats, cd) {
   }
   if (durs.length) {
     const pct = Core.pctDentro(durs, cfg.prazoH * 3600000);
-    fileira1.push(el('section', { class: 'card cq cqDials', id: 'cardMostradores', 'aria-label': 'Tempo entre ' + F.tA + ' e ' + F.tB }, mostradoresTempo(durs, pct)));
+    fileira1.push(el('section', { class: 'card cq cqDials', id: 'cardMostradores', 'aria-label': 'Mostradores de ' + F.tA + ' a ' + F.tB }, mostradoresTempo(durs, pct)));
   }
   fileira1.forEach(e => box.append(e)); if (fileira1.length === 1) fileira1[0].classList.add('cqTodo');
   // 2ª fileira: 4 cartões de números
@@ -1854,7 +1855,7 @@ function composicao(L, c, todos, ds, dsD, cats, cd) {
       el('div', { class: 'peRot' }, top.map(([k], i) => el('span', { text: igual ? k : prim[i], title: k })))));
   }
   if (meses.length >= 2) {   // registros por mês: linha e duas barrinhas de %
-    const ms = meses.slice(-6), ns = ms.map(m => m[1].length), hi = Math.max(...ns), lo = Math.max(0, Math.min(...ns) - (hi - Math.min(...ns)) * 0.4), X = i => ms.length === 1 ? 120 : 30 + 180 * i / (ms.length - 1), Y = n => hi === lo ? 60 : 100 - (n - lo) / (hi - lo) * 70;
+    const ms = meses.slice(-6), ns = ms.map(m => m[1].length), hi = maxA(ns), lo = Math.max(0, minA(ns) - (hi - minA(ns)) * 0.4), X = i => ms.length === 1 ? 120 : 30 + 180 * i / (ms.length - 1), Y = n => hi === lo ? 60 : 100 - (n - lo) / (hi - lo) * 70;
     const linha = 'M' + ms.map((m, i) => n4(X(i)) + ' ' + n4(Y(m[1].length))).join(' L'), nm = k => MESES[+k.slice(5, 7) - 1].slice(0, 3);
     const svg = sv('svg', { viewBox: '0 0 240 120', width: '100%', height: 120, role: 'img', 'aria-label': Un + ' por mês: ' + ms.map(m => nm(m[0]) + ' ' + m[1].length).join(', ') },
       sv('line', { x1: 10, y1: 100, x2: 230, y2: 100, stroke: '#2B5560' }), sv('path', { d: linha + ' L' + n4(X(ms.length - 1)) + ' 100 L30 100 Z', fill: 'rgba(34,211,238,0.14)' }), sv('path', { d: linha, fill: 'none', stroke: '#22D3EE', 'stroke-width': 2, class: 'brilho' }),
@@ -2813,7 +2814,7 @@ function abrirJanela(titulo, lista, c, reg, campos0) {   // reg: janela de um re
   const campos = campos0 || camposVis(c), cats = campos.filter(x => x.t === 'categoria' || x.t === 'situacao').slice(0, 2), sel = {}, todas = {}; let lim = 200;
   const filtrada = (exc) => lista.filter(r => cats.every(k => k === exc || !sel[k.n] || !sel[k.n].size || sel[k.n].has(r.v[k.n])));
   const j = el('div', { class: 'jan', role: 'dialog', 'aria-label': titulo }), corpo = el('div', { class: 'corpo' }), info = el('p', { class: 'muted' });
-  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (70 + (nJan % 8) * 28) + 'px'; nJan++;
+  const w = Math.min(720, window.innerWidth * 0.96); j.style.left = Math.max(4, Math.min(20 + (nJan % 8) * 28, window.innerWidth - w - 4)) + 'px'; j.style.top = (Math.max(70, (document.querySelector('header.top') || document.body).getBoundingClientRect().bottom + 8) + (nJan % 8) * 28) + 'px'; nJan++;
   const tit = el('b', { text: titulo + ' (' + lista.length + ')' });
   const dock = el('button', { type: 'button', text: titulo, onclick: () => { j.style.display = ''; dock.remove(); } });
   const hd = el('header', null, tit, botaoInfo('Janela de registros', { oque: 'Lista os registros por trás do número em que você tocou.', como: '_ guarda a janela no rodapé; □ ocupa a tela toda (toque de novo para voltar); × fecha. Arraste o título para mudar de lugar.', ex: 'Tocar em “Sul” abre só os registros do Sul.' }),
@@ -3460,7 +3461,7 @@ function renderRel() {
   const naLista = ordem.filter(d => !relCfg(c, d.id).oculto);
   const idx = el('section', { class: 'relParte relIdx', 'aria-label': 'O que tem neste relatório' }, el('h3', { text: 'O que tem neste relatório' }),
     el('ul', null, naLista.map(d => el('li', null, el('a', { href: '#' + (ids.get(d.id) || 'rel-como'), text: tit(d) }), ' ', el('span', { class: 'muted', text: d.frase }))), el('li', null, el('a', { href: '#rel-como', text: 'Como ler este relatório' }), ' ', el('span', { class: 'muted', text: 'Como cada parte foi calculada.' }))));
-  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); capa.append(idx);   // F-144: o índice vira a fileira de atalhos dentro da capa, como no modelo
+  idx.prepend(botaoInfo('O que tem neste relatório', { oque: 'A lista das partes deste relatório, com um atalho para cada uma.', como: 'Toque no nome da parte para ir até ela.', ex: '' })); corpo.append(idx);   // F-144: o índice segue logo depois da capa (no CSS parece a fileira de atalhos da capa; no PDF a capa fica sozinha)
   barrasVetor = true;
   try { vis.forEach((d, i) => {
     const cf = relCfg(c, d.id), pos = ordem.indexOf(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';

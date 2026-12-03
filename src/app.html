@@ -293,8 +293,8 @@ header.top .gsi{order:5}.selo{order:6}
 header.top .gsi,header.top>label.pick{margin:0}
 #ferr{order:9;flex:1 0 100%;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 #ferr nav.clis{padding:0;flex:0 1 auto}#ferr .cmd{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#ferr button{height:32px;min-height:32px;padding:0 12px;font-size:12px;font-weight:600;background:transparent;color:var(--sub);border-color:var(--line)}
-#ferr button.info{width:26px;min-width:26px;height:26px;min-height:26px;padding:0}
+#ferr .cmd button,#ferr #cliSel{height:32px;min-height:32px;padding:0 12px;font-size:12px;font-weight:600;background:transparent;color:var(--sub);border-color:var(--line)}   /* as abas de cliente (.cliAba) ficam com a cor própria de cada uma */
+#ferr .cmd button.info{width:26px;min-width:26px;height:26px;min-height:26px;padding:0}
 #ferr #acRow{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}#ferr #acRow[hidden]{display:none}
 body[data-tela=config] #acRow,body[data-tela=rel] #acRow{display:none}
 #ferr .ajudaTopo{flex:1 0 100%;margin:0;font-size:12px}
@@ -346,13 +346,14 @@ button[hidden]+.info{display:none}
 .relCapa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.relCapa>h2,.relCapa>.pq,.relCapa>label.f,.relCapa>img{flex:1 0 100%}
 .relCapa>.pq{order:-2;margin:0;font-size:17px;letter-spacing:.14em;color:var(--num)}.relCapa>h2{order:-1;margin:0}
 .relCapa>p{margin:0;font-size:14px}
-.relCapa .relIdx{flex:1 0 100%;background:none;border:0;border-radius:0;padding:6px 0 0;margin:0;position:static}
-.relCapa .relIdx>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
-.relCapa .relIdx>ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.relCapa .relIdx li{margin:0}
-.relCapa .relIdx li>.muted{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.relCapa .relIdx>.info{position:absolute;right:16px;bottom:16px}
+.relIdx{background:#0F2228;border:1px solid var(--campoBorda);border-radius:0 0 18px 18px;padding:0 36px 30px;position:relative}
+.relIdx>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+.relIdx>ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.relIdx li{margin:0}
+.relIdx li>.muted{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.relIdx>.info{position:absolute;right:16px;bottom:16px}
+@media screen{.relCapa:has(+.relIdx){border-bottom:0;border-radius:18px 18px 0 0}.relCapa+.relIdx{margin-top:-22px;border-top:0}}
 .relIdx li:nth-child(4n+2) a{background:rgba(20,184,166,.12);border-color:#115E59;color:#99F6E4}.relIdx li:nth-child(4n+3) a{background:rgba(224,253,255,.12);color:#F0FEFF}.relIdx li:nth-child(4n+4) a{background:rgba(52,211,153,.12);border-color:#065F46;color:#A7F3D0}
-body:not([data-tela=painel]) #ferr .ajudaTopo{display:none}
+body[data-tela=config] #ferr .ajudaTopo,body[data-tela=rel] #ferr .ajudaTopo{display:none}
 /* F-144: Esta coluna é o quê? na arrumação do modelo: duas caixas lado a lado, linhas com "Corrigir" à direita, rodapé com Cancelar e Confirmar */
 #dlgCol{max-width:min(1040px,96vw)}
 #fCol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -431,6 +432,7 @@ li.achado>b{color:#0b6b78}li.achado::before{background:#22D3EE;box-shadow:none}
 h2,h3,h4{color:#0b4a57}
 .relGraf2 .a i{background:#22D3EE}.relGraf2 .b i{background:#0b6b78}
 }
+@media print{.relIdx>h3{position:static;width:auto;height:auto;overflow:visible;clip:auto}.relIdx li>.muted{position:static;width:auto;height:auto;overflow:visible;clip:auto}.relIdx>ul{display:block}.relIdx{border-radius:12px;padding:14px 16px}}
 </style>
 </head>
 <body>
