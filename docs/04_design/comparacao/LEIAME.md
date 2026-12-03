@@ -1,8 +1,9 @@
-# Comparação app x modelo (F-144)
-Prints gerados por `tests/test_f144.py`: `<tela>-modelo.png` (modelo rodado por `tests/f144_modelo.js`), `<tela>-app.png` (1360 px) e `<tela>-app-celular.png` (390 px); `celular-app.png` é o Painel em 390 px.
-Diferenças mantidas de propósito (o comportamento do app não muda):
-- Painel: o app mostra blocos que a pessoa escolhe (dados reais da planilha), não a composição fixa do modelo; os mostradores ficam no cartão "Tempo entre datas"; barras em pé só no gráfico de colunas do relatório.
-- Abas: só Painel e Config (o app não tem aba Relatório); ficam numa faixa abaixo do topo, não dentro dele.
-- Barras horizontais sem a "trilha" de fundo do modelo (o app usa uma barra de largura proporcional por botão).
-- Config: cartões do app em 3 colunas, mas com mais cartões do que o modelo.
-- Colunas: a janela do app tem mais seções (colunas tiradas, "Não pertence?").
+# Comparação app x modelo (F-144, arrumação do modelo)
+Prints gerados por `tests/test_f144.py` com o relatório fictício de compras do modelo (139 pedidos, 6 fornecedores, 5 compradores, set a nov; `gera_pedidos()` no teste): `<tela>-modelo.png` (modelo rodado por `tests/f144_modelo.js`), `<tela>-app.png` (1360 px) e `<tela>-app-celular.png` (390 px); `celular-app.png` é o Painel em 390 px. Só a 1ª tela (viewport), menos o Relatório (página inteira).
+O que bate: topo (marca, abas, Carregar dados, GSI), 1ª e 2ª fileiras do Painel, faixa âmbar, Painel no celular (4 cartões, barras por mês, tempo por categoria com Tabela/Gráfico, faixa, Gerar relatório), largura e barra do Relatório, grade da Config, duas caixas da janela de colunas.
+Diferenças que ficam (conteúdo que vem dos dados ou do que o app tem a mais, ver D-260 a D-264 no POP):
+- Todas as telas: a 2ª faixa (Cliente, Tirar fotos, Apagar tudo e carregar de novo, O que acompanhar, ⓘ, status e texto de ajuda), que o modelo não tem; no celular ela vem depois das abas.
+- Painel: o 1º cartão diz "Total de registros" (o modelo diz "Pedidos"); a pergunta da faixa âmbar vem do cérebro ("Nestes registros, “Comprador” é quem...") e aparecem todas as perguntas abertas; "Por <categoria>" e "Por mês" seguem na lista de baixo (D-262); os números saem dos dados gerados (parecidos, não iguais).
+- Relatório: as partes são as do app (resumo executivo numerado, números principais, achados, tabelas, gráficos horizontais); o modelo tem só 4 partes e gráfico de barras em pé.
+- Colunas: o texto de abertura é o do app (mais longo) e as listas trazem "Não pertence?"; o modelo mostra 5 linhas de planilha, o app 10 (com rolagem).
+- Config: títulos de cartão e rótulos longos do app; "O que o Raio X aprendeu" mostra o resumo do app e não a lista de regras com Apagar do modelo; o que o app tem a mais está depois da 1ª fileira.
