@@ -891,7 +891,7 @@ var Core = (function () {
       // R6 título de bloco
       var sozinho = new Cont(), acompanhado = new Cont(), tituloOk = new Cont(), ant = [];
       cheias.forEach(function (cel) {
-        if (!cel.length) return;
+        if (!cel.length) { ant = []; return; }                                                         // F-139: linha em branco separa os blocos
         if (cel.length === 1) {
           var t = cel[0][1]; sozinho.add(t);
           if (!(ant.length && ant.every(function (x) { return rot.has(x[1]); }))) tituloOk.add(t);
@@ -961,13 +961,16 @@ var Core = (function () {
       // identificador da ficha ("Pedido | 301"), não linha de total (a não ser que o rótulo diga total/soma)
       var porCk = new Map();
       info.forEach(function (d) {
-        if (d.cand_total && d.rot.length && d.val.length === 1 && d.val[0][2] === 'numero' && !R_DEC.test(d.val[0][1])) {
+        // F-139: a linha "O.S.: | 3000 | Situação: | Em andamento" tem 2 valores (o número e um texto); o número é o identificador
+        var num = d.cand_total && d.rot.length ? d.val.filter(function (x) { return x[2] === 'numero' || x[2] === 'valor'; }) : [];
+        if (num.length === 1 && num[0][2] === 'numero' && !R_DEC.test(num[0][1])) {
+          d.idNum = num[0][1];
           if (!porCk.has(d.ck)) porCk.set(d.ck, []);
           porCk.get(d.ck).push(d);
         }
       });
       porCk.forEach(function (ds) {
-        if (ds.length >= 3 && new Set(ds.map(function (d) { return d.val[0][1]; })).size === ds.length && !/^(sub ?)?tota|^soma/i.test(ds[0].rot[0][1]))
+        if (ds.length >= 3 && new Set(ds.map(function (d) { return d.idNum; })).size === ds.length && !/^(sub ?)?tota|^soma/i.test(ds[0].rot[0][1]))
           ds.forEach(function (d) { d.cand_total = false; });
       });
       return { info: info, rot: rot };

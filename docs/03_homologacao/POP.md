@@ -127,6 +127,8 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 
 **Regras e limites:** os quadros de tempo e de unidade são do painel padrão (sem "O que acompanhar" escolhido); o relatório e a versão Excel ainda usam os nomes de antes (pendência anotada). O nome do registro entra no backup.
 
+**Ficha com tabelinha dentro (F-139):** na ficha de O.S. cada bloco tem rótulos com valor ao lado (O.S., Situação, Solicitante, Abertura, Encerramento) e uma tabelinha de linhas de trabalho (Técnico, Início, Fim, Serviço). A planilha tem **1 linha por O.S.** (a O.S. é o código), os rótulos viram colunas e as linhas de trabalho vão para o relatório "· linhas", com o "Tempo trabalhado" ⚖️ D-250.
+
 ### P-r. A 2ª volta do cérebro: data e hora, papel das datas e nome do intervalo (V2.18 — F-119)
 **Para que serve:** o Raio X olha cada registro **inteiro** (a O.S. como um todo) depois de saber o que é cada coluna, descobre
 o papel de cada data e dá nome ao **tempo entre elas** ("Tempo de atendimento"), não às datas.
@@ -678,3 +680,4 @@ Regras e limites: o texto só afirma o que os números mostram; sem o fato, a fr
 | D-247 | P-l: relatório com mais escrita (F-138) | "Os 10 mais antigos em aberto", "Tempo entre duas datas", "Do seu painel" e "Registros" não ganham parágrafo novo | Já são lista ou tabela com texto próprio | Escrever também nelas: tarefa pequena | Sim | |
 | D-248 | P-l: relatório com mais escrita (F-138) | A versão Excel para o PC (macro .bas) ainda não escreve os parágrafos; o Excel exportado pelo app leva todos | Regra da V2.19: a macro não se mexe na V2 (vai para a V3) | Levar para a macro agora: tarefa própria | Sim | |
 | D-249 | P-l: relatório com mais escrita (F-138) | O parágrafo não se edita à parte; para dizer outra coisa, a pessoa usa a "Observação" da parte | O texto acompanha os números quando o filtro muda | Deixar editar: tarefa pequena, com o aviso "confira se os números ainda valem" | Sim | |
+| D-250 | P-c/P-r: ficha com tabelinha dentro (F-139) | Ficha em que cada bloco tem rótulos com valor ao lado ("O.S.: 3000 · Situação: Em andamento") e, no meio, uma tabelinha de linhas de trabalho: o número do rótulo (que muda de ficha para ficha) é o código do registro, mesmo que a linha traga também um texto; o título do bloco ("ORDEM DE SERVIÇO") depois de uma linha em branco é título, não valor. Sai 1 linha por O.S. e o trabalho vai ao "· linhas" | Antes a ficha de O.S. virava uma linha por linha de trabalho, com "ORDEM DE SERVIÇO" no Técnico e sem O.S./Situação/Solicitante/Abertura | Pedir ao Galindo para marcar o código na tela | Sim | |
