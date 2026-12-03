@@ -77,6 +77,7 @@ Ordem de uso: abrir e configurar (P-a, P-b), carregar e dizer o que é cada colu
 | Você faz | O programa faz |
 |---|---|
 | (logo depois de carregar um relatório novo) | Abre sozinho **O que você quer acompanhar?**: só os indicadores que dá para calcular com os seus campos, cada um com o resultado real como exemplo (ex.: "Total de registros — 500 registros", "% por Situação — Cancelado: 28,4%") |
+| Toca em **Marcar todas** ou **Desmarcar todas** (no topo da lista) | Liga ou desliga todas as caixas de uma vez; com tudo marcado, **Confirmar** leva todos os itens ao painel (F-140) |
 | Marca os que quer (nada vem marcado ⚖️ D-07) e toca em **Confirmar** | Cria um bloco por indicador: primeiro os números, depois os gráficos, a lista **Registros** sempre no fim; e abre **Seu painel** |
 | Confirma sem marcar nada | "Marque pelo menos um indicador." |
 | Toca em **Cancelar** | Mantém o painel padrão (todos os blocos automáticos) e não salva nada |

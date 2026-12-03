@@ -2104,6 +2104,9 @@ function janelaAcomp(c, alvoCli) {
     });
     $('#acompOk').onclick = () => { if (alvoCli && CLI !== alvoCli) { toast('O cliente aberto mudou; a escolha foi descartada.'); d.close('cancela'); return; } if (!sel.length) { erro.textContent = 'Marque pelo menos um indicador.'; return; } acomp[c] = sel.slice(); salvaAcomp(); if (layouts[c]) { layouts[c] = layGet(c); salvaLay(); } d.close('ok'); };
     $('#acompCancela').onclick = () => d.close('cancela');
+    const marcaTodas = v => { sel.length = 0; ul.querySelectorAll('input[type=checkbox]').forEach((cx, i) => { cx.checked = v; if (v) sel.push(cat[i].id); }); erro.textContent = ''; };
+    $('#acompTodas').onclick = () => marcaTodas(true);
+    $('#acompNenhuma').onclick = () => marcaTodas(false);
     d.onclose = () => { const salvou = d.returnValue === 'ok'; d.returnValue = ''; if (salvou) { render(); abrirPainel(c); } ok(salvou); };
     d.showModal();
   });
