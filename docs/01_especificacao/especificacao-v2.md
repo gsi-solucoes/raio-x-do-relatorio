@@ -693,7 +693,7 @@ pelo título do quadro, que já vem do papel (sem papel, nada de verbo, como no 
 - CA-431 (núcleo, honestidade): `Core.cerebro.escrita` devolve '' sem os fatos; nenhuma frase traz verbo de cena que não
   venha do título; os modelos vêm do livro (`frases_do_relatorio`) e ensinar outro modelo no livro muda o texto.
 
-## V2.21 Montar indicador arrastando colunas (Galindo, 04/12/2026; F-152) — RASCUNHO 2, esperando o "é isso" dele
+## V2.21 Montar indicador arrastando colunas (Galindo, 04/12/2026; F-152) — APROVADA ("ok" do Galindo, 04/12/2026)
 
 **O que ele disse (1ª vez):** "a pessoa já tem as colunas, então ela mostra as colunas que quer que interajam. [...] A coluna 1 é a de abertura, a coluna 2 é a do primeiro atendimento. Aí ainda pode colocar o nome que quer dar."
 
