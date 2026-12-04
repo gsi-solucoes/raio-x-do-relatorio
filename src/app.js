@@ -1712,6 +1712,8 @@ function render() {
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
 
+  { const per = periodoTxt(L, cd), un2 = unidN(c, 2);   // F-154 (e): todo bloco diz período e quantos registros entraram
+    [...bl.children].forEach(b => { if (b.classList.contains('card') && !b.querySelector('.quemMede')) b.append(linhaMede(fmtI(L.length) + ' ' + un2 + (per ? ' · ' + per + ' (pela coluna ' + cd + ')' : ''))); }); }
   const campos = camposC, vis = L.slice().sort((a, b) => cd ? COL_D.compare(b.v[cd] || '', a.v[cd] || '') : COL_N.compare(a.codigo, b.codigo));
   const tw = $('#tabReg'), sx = tw.scrollLeft; tw.textContent = ''; const abreR = r => abrirRegistro(r, c); abreR.hc = histCods(c); tw.append(tabelaReg(c, campos, vis.slice(0, mostrar), abreR)); tw.scrollLeft = sx;
   const tir = conjs[c].campos.filter(k => k.x); $('#regTiradas').hidden = !tir.length; $('#regTiradas').textContent = 'Mostrar colunas tiradas (' + tir.length + ')'; $('#regTiradas').title = tir.map(k => k.n).join(', '); $('#regTiradas').onclick = () => mostrarTiradas(c);
@@ -1765,7 +1767,7 @@ function cartaoTempo(L, c, ds, titulo) {
   const un = unidN(c, 2), cd = F.tA;
   const sitTxt = sit ? ' · situações: ' + (F.tSit === 'abertas' ? 'só abertas' : F.tSit === 'fechadas' ? 'só fechadas' : 'todas') : '';
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb), el('p', { class: 'quemMede' }, el('b', { text: nomeTempo() }), ' (de ' + F.tA + ' até ' + F.tB + ')'),
-    botoes, selSit,
+    botoes, selSit, el('label', { class: 'f' }, 'Nome deste tempo ', (() => { const x = el('input', { type: 'text', maxlength: '60', 'aria-label': 'Nome deste tempo', value: nomeTempo() }); x.onchange = () => { F.tNome = F.tNome || {}; F.tNome[F.tA + '>' + F.tB] = x.value.trim().slice(0, 60) || undefined; render(); }; return x; })()),
     linhaMede('mediana do ' + nomeTempo() + ', por registro · ' + fmtI(durs.length) + ' ' + un + ' com as duas datas' + sitTxt + (periodoTxt(itens.map(x => x[0]), cd) ? ' · ' + periodoTxt(itens.map(x => x[0]), cd) + ' (pela coluna ' + cd + ')' : '')),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), !temPrazo() ? null : el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
     corpo);   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)

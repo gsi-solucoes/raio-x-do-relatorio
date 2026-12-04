@@ -47,3 +47,19 @@ def test_d_quadro_de_tempo_tem_seletor(pg):
         pg.wait_for_timeout(300)
         assert "mediana" in pg.locator("#cartaoTempo").inner_text().lower()
     assert pg.locator("#cartaoTempo select[aria-label*='Situação']").count() == 1
+
+
+def test_f154_renomear_o_tempo_e_blocos_com_periodo(pg):
+    carregar(pg, "chamados.csv")
+    abrir_painel(pg)
+    pg.wait_for_timeout(500)
+    campo = pg.get_by_label("Nome deste tempo")
+    campo.fill("espera até concluir")
+    campo.press("Enter")
+    pg.wait_for_timeout(500)
+    assert "espera até concluir" in pg.locator("#cartaoTempo").inner_text()
+    assert "espera até concluir" in pg.locator("#composicao").inner_text()
+    blocos = pg.locator("#comDados .card:not(#cartaoTempo)")
+    assert blocos.count() >= 1
+    sem = [i for i in range(blocos.count()) if blocos.nth(i).locator(".quemMede").count() == 0 and blocos.nth(i).is_visible() and blocos.nth(i).locator("h3").count() and "repetidos" not in blocos.nth(i).inner_text().lower() and blocos.nth(i).get_attribute("id") not in ("cardRel", "cardHist")]
+    assert not sem, sem

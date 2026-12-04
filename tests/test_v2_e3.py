@@ -284,6 +284,7 @@ def arquivo_datas_em_ordem(tmp_path):
 
 def contradizer(page, tmp_path):
     abrir(page, arquivo_datas_em_ordem(tmp_path))
+    responder(item_de(page, "Beta"), "Fim do serviço / executado")   # F-154: com a carga v123 a Beta nasce "Previsão"; o teste fixa o papel da outra data
     it = item_de(page, "Alfa")
     responder(it, "Encerramento / baixa")
     return it
