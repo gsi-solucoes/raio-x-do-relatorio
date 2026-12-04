@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jgR9qGcYiXaHiIkEgI99Z6UMWtoXTBl2yVkZ6Vvbu+M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mNq4LuiHhr7Y6NOUXRZsYxVH9jtkGV+j+5ET3apv1+A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -3654,7 +3654,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "5342bb07f3", VERSAO_DATA = "04/12/2026 01h54";
+const VERSAO = "7a5945de48", VERSAO_DATA = "04/12/2026 02h21";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5335,7 +5335,7 @@ function render() {
   const meusB = blocosMeus(c); $('#btnEntender').hidden = !(escolhidos.length || meusB.length); $('#blocosEsc').textContent = '';
   $('#meusInd').hidden = !meusB.length; $('#meusGrade').textContent = ''; meusB.forEach(b => $('#meusGrade').append(b.desenha(L, c)));
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
-  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else blocosLay(c, layGet(c)).forEach(x => $('#blocosEsc').append(x.b.desenha(L, c))); }
+  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else { const au = idsAuto(c); (au.length ? blocosLay(c, layGet(c)).map(x => x.b) : escolhidos).forEach(b => $('#blocosEsc').append(b.desenha(L, c))); } }   // sem quadro de tempo, não monta o catálogo de novo (busca rápida)
   const bl = $('#blocos'); bl.textContent = '';
   const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
   const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);

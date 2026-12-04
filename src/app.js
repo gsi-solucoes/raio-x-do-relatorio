@@ -1678,7 +1678,7 @@ function render() {
   const meusB = blocosMeus(c); $('#btnEntender').hidden = !(escolhidos.length || meusB.length); $('#blocosEsc').textContent = '';
   $('#meusInd').hidden = !meusB.length; $('#meusGrade').textContent = ''; meusB.forEach(b => $('#meusGrade').append(b.desenha(L, c)));
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
-  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else blocosLay(c, layGet(c)).forEach(x => $('#blocosEsc').append(x.b.desenha(L, c))); }
+  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else { const au = idsAuto(c); (au.length ? blocosLay(c, layGet(c)).map(x => x.b) : escolhidos).forEach(b => $('#blocosEsc').append(b.desenha(L, c))); } }   // sem quadro de tempo, não monta o catálogo de novo (busca rápida)
   const bl = $('#blocos'); bl.textContent = '';
   const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
   const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);
