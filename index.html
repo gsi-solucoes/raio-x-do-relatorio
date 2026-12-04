@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oIxBZ/cv7z6AVAhpBS3JnfbX5u7iaEVA7XDku+4Xuyw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ujosc32ePagEHi7SOFMrg+RYABQ9SJmz7W8s9KvgGug='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -308,7 +308,7 @@ body[data-tela=config] #acRow,body[data-tela=rel] #acRow{display:none}
 #composicao .cq{margin:0;min-width:0;padding:18px;display:flex;flex-direction:column;gap:10px}
 .cqTempoCat{grid-column:span 4}.cqDials{grid-column:span 8;display:block!important}.cqTodo{grid-column:span 12!important}
 .cqTit{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.cqTit h3{margin:0}.cqTit span{font-size:11px;color:var(--muted)}
-.quemMede{margin:6px 0 0;font-size:12px;line-height:1.35}.tVis{flex-wrap:wrap;gap:6px;margin:6px 0}.tVis button.on{background:#22D3EE;color:#062A33}
+.pecas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.peca{padding:6px 10px;border-radius:14px;border:1px solid #2B5560;background:#10252B;color:#E0FDFF;cursor:grab}.peca.on{background:#22D3EE;color:#062A33}.casas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.casa{min-width:120px;min-height:34px;padding:6px 10px;border:2px dashed #2B5560;border-radius:10px}.casa.cheia{border-style:solid;border-color:#22D3EE}.opcMonta{display:block;width:100%;text-align:left;margin:6px 0}.opcMonta.on{outline:2px solid #22D3EE}.quemMede{margin:6px 0 0;font-size:12px;line-height:1.35}.tVis{flex-wrap:wrap;gap:6px;margin:6px 0}.tVis button.on{background:#22D3EE;color:#062A33}
 .tcRow{display:grid;grid-template-columns:118px 1fr 52px;align-items:center;gap:10px}
 .tcNome{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcTrilha{height:14px;background:rgba(34,211,238,.06);border-radius:2px}.tcBarra{height:14px;box-shadow:0 0 12px rgba(34,211,238,.25)}.tcBarra.gelo{box-shadow:0 0 12px rgba(224,253,255,.45)}
@@ -592,6 +592,10 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
     <p class="muted">No Painel, o campo <b>“Peça um indicador”</b> entende pedidos escritos, como “soma de valor por fornecedor”. Se você chama uma coluna por outro nome no dia a dia, ensine aqui. <b>Exemplo:</b> em Apelido escreva <code>fat</code> e em Significa escolha <code>Valor</code>; daí em diante, pedir “fat por cliente” dá a soma de Valor por cliente. Vale para o relatório aberto.</p>
     <div class="row"><label class="f">Apelido<input type="text" id="sinAp" maxlength="100"></label><label class="f">Significa<select id="sinSig"></select></label><button type="button" id="sinAdd">Adicionar sinônimo</button></div>
     <div id="listaSin" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="montador"><h3>Montar indicador</h3>
+    <p class="muted">Sem fórmula: toque nas colunas que quer relacionar (ou arraste para as casas), veja as opções já com o número de verdade, escolha uma, dê um nome e salve. O indicador aparece no “O que acompanhar”, no Painel, no Relatório e no Excel.</p>
+    <div id="montaBox"></div>
   </div>
   <div class="card"><h3>Meus cálculos</h3>
     <p class="muted">Crie um número que o painel não traz pronto, como numa calculadora que usa as colunas do relatório. <b>Exemplos:</b> “Ticket médio” = <code>soma(Valor) / quantidade()</code>; “Cancelados” = <code>quantidade(Situação = cancelado)</code>. Dê um nome, escreva a fórmula, confira a prévia e salve: a conta vira um indicador que você pode escolher no “O que acompanhar”.</p><p class="muted"><small>O que dá para usar: <code>+ - * /</code>, parênteses, <code>quantidade()</code>, <code>soma(coluna)</code>, <code>media(coluna)</code>, <code>mediana(coluna)</code>, <code>dias(data1, data2)</code> e <code>distintos(coluna)</code>.</small></p>
@@ -3656,7 +3660,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "ba0984bd90", VERSAO_DATA = "04/12/2026 19h09";
+const VERSAO = "9e5d935bc5", VERSAO_DATA = "04/12/2026 20h16";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -6517,6 +6521,64 @@ function renderSin() {
   ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: k + ' = ' + m[k] }), el('button', { type: 'button', text: 'Remover', onclick: () => { const n = sinMap(); delete n[k]; store.set('raiox_sin', n); renderSin(); } }))));
 }
 
+/* F-152 (V2.21): montar indicador sem fórmula. Peças = colunas; duas casas; o app propõe as opções pelo tipo das peças, já com o número; nome editável; salva como conta (vira indicador). */
+const MONTA = { a: null, b: null, op: null, nome: '' };
+function opcoesMonta(c, ka, kb) {
+  const q = n => '"' + n + '"', o = [];
+  const ta = ka && ka.t, tb = kb && kb.t, num = t => t === 'numero', cat = t => t === 'categoria' || t === 'situacao' || t === 'texto' || t === 'codigo';
+  if (ka && kb) {
+    if (ta === 'data' && tb === 'data') o.push({ id: 'tempo', txt: 'Tempo médio entre as duas datas (em dias)', formula: 'dias(' + q(ka.n) + ', ' + q(kb.n) + ')', nome: nomePar(ka.n, kb.n) });
+    else if (num(ta) && num(tb)) {
+      o.push({ id: 'dif', txt: 'Diferença: soma de ' + ka.n + ' menos soma de ' + kb.n, formula: 'soma(' + q(ka.n) + ') - soma(' + q(kb.n) + ')', nome: 'diferença entre ' + ka.n + ' e ' + kb.n });
+      o.push({ id: 'soma', txt: 'Soma dos dois', formula: 'soma(' + q(ka.n) + ') + soma(' + q(kb.n) + ')', nome: ka.n + ' mais ' + kb.n });
+      o.push({ id: 'razao', txt: 'Quanto ' + ka.n + ' é de ' + kb.n + ' (razão)', formula: 'soma(' + q(ka.n) + ') / soma(' + q(kb.n) + ')', nome: ka.n + ' por ' + kb.n });
+    }
+  } else if (ka) {
+    if (num(ta)) { o.push({ id: 'soma1', txt: 'Soma de ' + ka.n, formula: 'soma(' + q(ka.n) + ')', nome: 'soma de ' + ka.n }, { id: 'media1', txt: 'Média de ' + ka.n, formula: 'media(' + q(ka.n) + ')', nome: 'média de ' + ka.n }, { id: 'tip1', txt: 'Valor típico de ' + ka.n, formula: 'mediana(' + q(ka.n) + ')', nome: 'valor típico de ' + ka.n }); }
+    else if (cat(ta)) o.push({ id: 'dist1', txt: 'Quantos valores diferentes há em ' + ka.n, formula: 'distintos(' + q(ka.n) + ')', nome: 'valores diferentes de ' + ka.n }, { id: 'qtd1', txt: 'Quantidade de registros', formula: 'quantidade()', nome: 'quantidade de registros' });
+  }
+  const f = ok => ok;
+  return o.map(x => { const fx = compilaConta(c, x.formula); return Object.assign(x, { ok: fx.ok, valor: fx.ok ? Core.avaliaFormula(fx.ast, filtrar(c), (r, k) => r.v[k]) : null }); }).filter(x => f(x.ok));
+}
+function renderMontador() {
+  const box = $('#montaBox'); if (!box) return; box.textContent = '';
+  const c = F.conjunto; if (!c || !conjs[c]) { box.append(el('p', { class: 'muted', text: 'Carregue um relatório primeiro.' })); return; }
+  const campos = camposVis(c).filter(k => k.t !== 'ignorar'), por = n => campos.find(k => k.n === n) || null;
+  if (MONTA.a && !por(MONTA.a)) MONTA.a = null; if (MONTA.b && !por(MONTA.b)) MONTA.b = null;
+  const poe = n => { if (MONTA.a === n) MONTA.a = null; else if (MONTA.b === n) MONTA.b = null; else if (!MONTA.a) MONTA.a = n; else if (!MONTA.b) MONTA.b = n; else MONTA.b = n; MONTA.op = null; MONTA.nome = ''; renderMontador(); };
+  box.append(el('p', { text: 'Escolha as colunas:' }), el('div', { class: 'pecas', role: 'group', 'aria-label': 'Colunas' }, campos.map(k => {
+    const b = el('button', { type: 'button', class: 'peca' + (MONTA.a === k.n || MONTA.b === k.n ? ' on' : ''), draggable: 'true', text: k.n, 'aria-pressed': String(MONTA.a === k.n || MONTA.b === k.n), onclick: () => poe(k.n) });
+    b.ondragstart = e => { try { e.dataTransfer.setData('text/plain', k.n); } catch (x) { } };
+    return b;
+  })));
+  const casa = (id, nome, rot) => { const d = el('div', { class: 'casa' + (nome ? ' cheia' : ''), id, 'aria-label': rot, text: nome || rot });
+    d.ondragover = e => e.preventDefault(); d.ondrop = e => { e.preventDefault(); let n = ''; try { n = e.dataTransfer.getData('text/plain'); } catch (x) { } if (por(n)) { MONTA[id === 'casaA' ? 'a' : 'b'] = n; MONTA.op = null; MONTA.nome = ''; renderMontador(); } }; return d; };
+  box.append(el('div', { class: 'casas' }, casa('casaA', MONTA.a, 'coluna 1'), ' + ', casa('casaB', MONTA.b, 'coluna 2 (opcional)'), el('button', { type: 'button', id: 'montaLimpar', text: 'Limpar', onclick: () => { MONTA.a = MONTA.b = MONTA.op = null; MONTA.nome = ''; renderMontador(); } })));
+  const ka = por(MONTA.a), kb = por(MONTA.b);
+  if (!ka) return;
+  const ops = opcoesMonta(c, ka, kb);
+  if (!ops.length) { box.append(el('p', { class: 'muted', text: 'Para esta combinação de colunas ainda não há opções. Tente duas datas, dois números ou uma coluna só.' })); return; }
+  box.append(el('p', { text: 'O que dá para fazer (toque para escolher):' }), ...ops.map(x => el('button', { type: 'button', class: 'opcMonta' + (MONTA.op === x.id ? ' on' : ''), 'data-op': x.id, onclick: () => { MONTA.op = x.id; MONTA.nome = ''; renderMontador(); } }, el('b', { text: x.txt }), ' → ', el('span', { class: 'prev', text: fmtConta(x.valor) }))));
+  const sel = ops.find(x => x.id === MONTA.op); if (!sel) return;
+  if (!MONTA.nome) MONTA.nome = sel.nome.charAt(0).toUpperCase() + sel.nome.slice(1);
+  const nome = el('input', { type: 'text', id: 'montaNome', maxlength: '60', value: MONTA.nome, 'aria-label': 'Nome do indicador' }); nome.oninput = () => { MONTA.nome = nome.value; };
+  box.append(el('label', { class: 'f' }, 'Nome do indicador ', nome));
+  // quebra automática por todas as categorias (V2.21 item 4): cada valor com o número e quantos registros entram
+  const L = filtrar(c), fx = compilaConta(c, sel.formula), per = periodoTxt(L, campoData(c)), un = unidN(c, 2);
+  const cats = camposDe(c, 'categoria').filter(k => k.n !== MONTA.a && k.n !== MONTA.b).slice(0, 4);
+  cats.forEach(k => { const g = [...agrupa(L, r => r.v[k.n])].filter(([, l]) => l.length >= 1).sort((x, y) => y[1].length - x[1].length).slice(0, 6); if (g.length < 2) return;
+    box.append(el('div', { class: 'quebra' }, el('h4', { text: 'Por ' + k.n }), el('ul', null, g.map(([v, l]) => el('li', { text: v + ': ' + fmtConta(Core.avaliaFormula(fx.ast, l, (r, kk) => r.v[kk])) + ' · ' + fmtI(l.length) + ' ' + un + (per ? ' · ' + per : '') })))));
+  });
+  box.append(el('p', { class: 'muted', id: 'montaErro', role: 'alert' }), el('div', { class: 'row' }, el('button', { type: 'button', class: 'prim', id: 'montaSalvar', text: 'Salvar indicador', onclick: () => {
+    const er = $('#montaErro'), nm = MONTA.nome.trim();
+    if (!nm || nm.length > 60 || NOME_RUIM.test(nm)) { er.textContent = 'Dê um nome de até 60 caracteres.'; return; }
+    const l = (contas[c] || (contas[c] = [])).slice(), nk = Core.norm(nm), i = l.findIndex(x => Core.norm(x.nome) === nk);
+    if (i < 0 && l.length >= 50) { er.textContent = 'Limite de 50 contas por relatório.'; return; }
+    const nova = { nome: nm, formula: sel.formula }; if (i >= 0) l[i] = nova; else l.push(nova);
+    contas[c] = l; salvaContas(); MONTA.a = MONTA.b = MONTA.op = null; MONTA.nome = ''; renderContas(); renderMontador(); render(); toast('Indicador salvo: ' + nm + '.');
+  } })));
+}
+
 /* Config → Contas personalizadas: valida na hora, mostra a prévia e só salva sem erro */
 function conferirConta() {
   const c = F.conjunto, nome = $('#contaNome').value.trim(), fx = $('#contaFormula').value, er = $('#contaErro'), pv = $('#contaPrevia'); er.textContent = ''; pv.textContent = '—';
@@ -7365,7 +7427,7 @@ function renderConfig() {
   const l = $('#listaFmt'); l.textContent = '';
   const ks = Object.keys(fmts); if (!ks.length) l.append(el('p', { class: 'muted', text: 'Nenhum formato lembrado ainda.' }));
   ks.forEach(k => l.append(el('div', { class: 'row', style: 'margin-bottom:6px' }, el('span', { text: fmts[k].conjunto + ' (' + fmts[k].cols.length + ' colunas)' }), el('button', { type: 'button', text: 'Editar', onclick: () => { if (!ocupado()) editarFormato(k); } }), el('button', { type: 'button', text: 'Esquecer', onclick: () => { if (ocupado()) return; delete fmts[k]; store.set('raiox_fmt', fmts); renderConfig(); } }))));
-  renderSin(); renderContas(); renderAprendeu(); renderUnid();
+  renderSin(); renderContas(); renderMontador(); renderAprendeu(); renderUnid();
   $('#infoDados').textContent = regs.length + ' registros guardados neste aparelho.';
 }
 // V2.17: nome do registro por relatório (a unidade que o painel conta); vazio = o que sai do título da coluna que identifica
@@ -7676,7 +7738,7 @@ async function tirarFotos() {
 }
 $('#tirarFotos').onclick = tirarFotos;
 $('#arquivo').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) carregar(fs); };
-$('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); };
+$('#fConj').onchange = e => { $('#pedCard').hidden = true; F.conjunto = e.target.value; F.cat = F.val = F.cd = ''; mostrar = 50; render(); renderContas(); renderMontador(); };
 $('#fPer').onchange = e => { F.per = e.target.value; render(); };
 $('#fMes').oninput = e => { F.mes = e.target.value; render(); }; $('#fDe').oninput = e => { F.de = e.target.value; render(); }; $('#fAte').oninput = e => { F.ate = e.target.value; render(); };
 $('#fCD').onchange = e => { F.cd = e.target.value; render(); }; $('#fCat').onchange = e => { F.cat = e.target.value; F.val = ''; render(); }; $('#fVal').onchange = e => { F.val = e.target.value; render(); };

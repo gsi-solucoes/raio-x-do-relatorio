@@ -304,7 +304,7 @@ body[data-tela=config] #acRow,body[data-tela=rel] #acRow{display:none}
 #composicao .cq{margin:0;min-width:0;padding:18px;display:flex;flex-direction:column;gap:10px}
 .cqTempoCat{grid-column:span 4}.cqDials{grid-column:span 8;display:block!important}.cqTodo{grid-column:span 12!important}
 .cqTit{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.cqTit h3{margin:0}.cqTit span{font-size:11px;color:var(--muted)}
-.quemMede{margin:6px 0 0;font-size:12px;line-height:1.35}.tVis{flex-wrap:wrap;gap:6px;margin:6px 0}.tVis button.on{background:#22D3EE;color:#062A33}
+.pecas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.peca{padding:6px 10px;border-radius:14px;border:1px solid #2B5560;background:#10252B;color:#E0FDFF;cursor:grab}.peca.on{background:#22D3EE;color:#062A33}.casas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.casa{min-width:120px;min-height:34px;padding:6px 10px;border:2px dashed #2B5560;border-radius:10px}.casa.cheia{border-style:solid;border-color:#22D3EE}.opcMonta{display:block;width:100%;text-align:left;margin:6px 0}.opcMonta.on{outline:2px solid #22D3EE}.quemMede{margin:6px 0 0;font-size:12px;line-height:1.35}.tVis{flex-wrap:wrap;gap:6px;margin:6px 0}.tVis button.on{background:#22D3EE;color:#062A33}
 .tcRow{display:grid;grid-template-columns:118px 1fr 52px;align-items:center;gap:10px}
 .tcNome{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcTrilha{height:14px;background:rgba(34,211,238,.06);border-radius:2px}.tcBarra{height:14px;box-shadow:0 0 12px rgba(34,211,238,.25)}.tcBarra.gelo{box-shadow:0 0 12px rgba(224,253,255,.45)}
@@ -588,6 +588,10 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
     <p class="muted">No Painel, o campo <b>“Peça um indicador”</b> entende pedidos escritos, como “soma de valor por fornecedor”. Se você chama uma coluna por outro nome no dia a dia, ensine aqui. <b>Exemplo:</b> em Apelido escreva <code>fat</code> e em Significa escolha <code>Valor</code>; daí em diante, pedir “fat por cliente” dá a soma de Valor por cliente. Vale para o relatório aberto.</p>
     <div class="row"><label class="f">Apelido<input type="text" id="sinAp" maxlength="100"></label><label class="f">Significa<select id="sinSig"></select></label><button type="button" id="sinAdd">Adicionar sinônimo</button></div>
     <div id="listaSin" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="montador"><h3>Montar indicador</h3>
+    <p class="muted">Sem fórmula: toque nas colunas que quer relacionar (ou arraste para as casas), veja as opções já com o número de verdade, escolha uma, dê um nome e salve. O indicador aparece no “O que acompanhar”, no Painel, no Relatório e no Excel.</p>
+    <div id="montaBox"></div>
   </div>
   <div class="card"><h3>Meus cálculos</h3>
     <p class="muted">Crie um número que o painel não traz pronto, como numa calculadora que usa as colunas do relatório. <b>Exemplos:</b> “Ticket médio” = <code>soma(Valor) / quantidade()</code>; “Cancelados” = <code>quantidade(Situação = cancelado)</code>. Dê um nome, escreva a fórmula, confira a prévia e salve: a conta vira um indicador que você pode escolher no “O que acompanhar”.</p><p class="muted"><small>O que dá para usar: <code>+ - * /</code>, parênteses, <code>quantidade()</code>, <code>soma(coluna)</code>, <code>media(coluna)</code>, <code>mediana(coluna)</code>, <code>dias(data1, data2)</code> e <code>distintos(coluna)</code>.</small></p>

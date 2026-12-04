@@ -63,3 +63,27 @@ def test_f154_renomear_o_tempo_e_blocos_com_periodo(pg):
     assert blocos.count() >= 1
     sem = [i for i in range(blocos.count()) if blocos.nth(i).locator(".quemMede").count() == 0 and blocos.nth(i).is_visible() and blocos.nth(i).locator("h3").count() and "repetidos" not in blocos.nth(i).inner_text().lower() and blocos.nth(i).get_attribute("id") not in ("cardRel", "cardHist")]
     assert not sem, sem
+
+
+def test_f152_montar_indicador_sem_formula(pg):
+    carregar(pg, "chamados.csv")
+    abrir_config(pg)
+    pg.wait_for_timeout(300)
+    box = pg.locator("#montaBox")
+    box.get_by_role("button", name="Abertura", exact=True).click()
+    box.get_by_role("button", name="Conclusão", exact=True).click()
+    opc = box.locator("button[data-op=tempo]")
+    assert opc.count() == 1
+    import datetime as dt
+    from test_relatorio_e1 import CHAMADOS, dh_
+    d = [(dh_(r["Conclusão"]) - dh_(r["Abertura"])).total_seconds() / 86400 for r in CHAMADOS if r["Conclusão"] and r["Abertura"] and dh_(r["Conclusão"]) >= dh_(r["Abertura"])]
+    esperado = sum(d) / len(d)
+    prev = opc.locator(".prev").inner_text().replace(".", "").replace(",", ".")
+    assert abs(float(prev) - esperado) < 0.06, (prev, esperado)
+    opc.click()
+    assert "total" in box.locator("#montaNome").input_value().lower() or "tempo" in box.locator("#montaNome").input_value().lower()
+    assert box.locator(".quebra").count() >= 1 and "Por " in box.locator(".quebra").first.inner_text()
+    box.locator("#montaNome").fill("Meu tempo de espera")
+    box.locator("#montaSalvar").click()
+    pg.wait_for_timeout(300)
+    assert "Meu tempo de espera" in pg.locator("#listaContas").inner_text()

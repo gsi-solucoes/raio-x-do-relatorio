@@ -483,6 +483,19 @@ Para que serve: quem chega entende o que o app faz; ninguém vê um prazo que n�
 
 Ainda não feito (vira tarefa): período/recorte em todos os blocos do Relatório, Excel e blocos do "O que acompanhar"; renomear o tempo pelo usuário.
 
+### P-x. Montar indicador sem fórmula (V2.21 — F-152)
+Para que serve: criar um número novo só escolhendo colunas, sem escrever conta. Fica em Config → "Montar indicador".
+
+| Você faz | O programa faz |
+|---|---|
+| Toca (ou arrasta) uma coluna, depois outra | Põe nas casas "coluna 1 + coluna 2" |
+| Olha as opções | Mostra cada opção já com o número de verdade: duas datas = tempo médio entre elas em dias; dois números = diferença, soma, razão; uma coluna = soma, média, valor típico, quantos valores diferentes (⚖️ D-303: duas datas dão a média, não o valor típico) |
+| Escolhe uma | Sugere o nome (Pedido → Início = "Aguardo para execução"); você pode trocar |
+| Olha "Por categoria" | Mostra a mesma conta para cada valor das categorias, com quantos registros e o período (⚖️ D-304: até 4 categorias, 6 valores cada) |
+| Salva | Vira indicador no "O que acompanhar", no Painel, no Relatório e no Excel |
+
+Ainda não feito (F-155): comparar dois valores de uma categoria (Leandro × Afonso); data + número ao longo do tempo; "valor típico" para o tempo entre datas; gráfico (hoje lista) por categoria; macro Excel (V3).
+
 ## Homologação da V2 com o Galindo (03/12/2026)
 **Teste no link** pelo `roteiro-teste-link.md` (passos 0 a 11, arquivos fictícios de `homologacao/`): aprovado, com 4 pedidos de mudança que viraram tarefa com teste:
 1. Botão **Marcar todas / Desmarcar todas** em "O que você quer acompanhar?" → F-140.

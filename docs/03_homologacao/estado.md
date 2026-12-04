@@ -309,3 +309,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 
 ## F-153 (04/12/2026, robô em Sonnet)
 Feito: (a) abertura explica o app; (b) prazo padrão 24 h removido (sem prazo, sem cartões de prazo/atrasados); (c)(f) nome do tempo pelo par de colunas + linha "quem mede" (período, quantos); (d) quadro de tempo com seletor (faixa/dia/semana/mês/categoria) e situação; (e) linha de período nos blocos do alto do Painel. Falta: (e) no Relatório/Excel/blocos acompanhados e renomear o tempo; macro. Testes novos: tests/test_f153.py. CA326 (v2_e3) falha também no main (anterior a esta tarefa).
+
+## F-152 (04/12/2026, robô em Sonnet) — parte 1
+Montador em Config ("Montar indicador"): colunas como pecinhas (toque ou arraste), duas casas, opções com número real, nome sugerido/editável, quebra por categorias (lista), salva como conta. Teste `test_f152_montar_indicador_sem_formula` (número bate com Python). Falta (F-155): comparar valores de categoria, data+número no tempo, valor típico do tempo, gráficos na quebra, macro (V3).
