@@ -467,6 +467,8 @@ Regras e limites: o texto só afirma o que os números mostram; sem o fato, a fr
 ### P-v. Tema raio X (F-144)
 O app usa o tema e a arrumação do modelo "raio X redesenhado" (topo com marca, abas Painel/Relatório/Config, Carregar dados e GSI; fundo escuro com grade fina, cartões foscos, Inter e Space Grotesk embutidas, barras listradas, mostradores redondos e a marca GSI no topo e na capa do relatório), igual ao modelo aprovado em `docs/04_design/`; as decisões que a fábrica tomou sozinha são D-255 a D-264. Telas: **Painel** (P-d), **Relatório** (largura de 1120 px, barra de ações em cima e atalhos dentro da capa), **Esta coluna é o quê?** (planilha montada, "Já identifiquei sozinho" e "Preciso da sua ajuda" lado a lado, Cancelar e Confirmar no rodapé) e **Config** (grade de 3 colunas: Aparência, Regras dos números e O que o Raio X aprendeu; depois Dados deste aparelho e, no fim, o que o app tem a mais).
 
+**Leitura (F-147, pedido do Galindo em 04/12/2026):** toda tabela vem com o texto centralizado (títulos e células); a letra do app ficou maior (texto 17 px, tabela 15,5 px, notas e legendas 13 a 14 px, botões 15 px) e o cinza das notas mais claro, para ler melhor no fundo escuro. Vale só na tela; o PDF do relatório segue o tamanho próprio.
+
 ## Homologação da V2 com o Galindo (03/12/2026)
 **Teste no link** pelo `roteiro-teste-link.md` (passos 0 a 11, arquivos fictícios de `homologacao/`): aprovado, com 4 pedidos de mudança que viraram tarefa com teste:
 1. Botão **Marcar todas / Desmarcar todas** em "O que você quer acompanhar?" → F-140.

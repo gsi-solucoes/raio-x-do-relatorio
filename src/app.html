@@ -433,6 +433,18 @@ h2,h3,h4{color:#0b4a57}
 .relGraf2 .a i{background:#22D3EE}.relGraf2 .b i{background:#0b6b78}
 }
 @media print{.relIdx>h3{position:static;width:auto;height:auto;overflow:visible;clip:auto}.relIdx li>.muted{position:static;width:auto;height:auto;overflow:visible;clip:auto}.relIdx>ul{display:block}.relIdx{border-radius:12px;padding:14px 16px}}
+/* F-147 (Galindo, 04/12/2026): tabelas centralizadas e letra maior e mais legível em todo o app (só tela; o PDF segue o próprio tamanho) */
+@media screen{
+:root{--muted:#97C9D1}
+body{font-size:17px}
+table{font-size:15.5px}th,td{text-align:center!important;vertical-align:middle}td{font-weight:500}th{font-size:12.5px}
+.muted,.mNota,.cqTit span,footer,.top p,#ferr .ajudaTopo,.relAlerta,li.achado p.muted,.relNums .kpi small,.tcLinT,.gsi,.selo,.cqFraseCel{font-size:14px}
+.bar{font-size:14px}label.f{font-size:14px}.chip{font-size:14px}
+button,.btn{font-size:15px}#ferr .cmd button,#ferr #cliSel{font-size:13.5px}nav.tabs button,header.top nav.tabs button{font-size:14.5px}#dock button{font-size:14px}
+.relTexto,li.achado p{font-size:16px}
+.cqDials .mNota,.mNota,.trilhaT,.peRot span,.cqKpis .kpi em,.cqTit span,.faixaAjuda .bocaPapel>p:first-of-type{font-size:13px}.tcNome,.tcNum,.cqFrase,.peN{font-size:14px}.graf svg text{font-size:13px}
+h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
+}
 </style>
 </head>
 <body>
