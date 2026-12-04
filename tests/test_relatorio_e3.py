@@ -194,6 +194,7 @@ def test_velocimetro_tempo_entre_duas_datas(pg):
             if b >= a:
                 durs.append((b - a).total_seconds())
     p = sum(1 for d in durs if d <= 24 * 3600) / len(durs) * 100
+    config(pg, prazo=24)
     painel(pg, [TOTAL, TEMPO], "chamados.csv")
     forma(pg, TEMPO, "Velocímetro")
     g = grafico(pg, "Velocímetro", TEMPO)
@@ -336,7 +337,7 @@ def test_relatorio_entrou_e_saiu_area_duas_series(pg):
 
 
 def test_relatorio_tempo_entre_duas_datas_velocimetro(pg):
-    abrir_relatorio(pg, "chamados.csv")
+    abrir_relatorio(pg, "chamados.csv", prazo=24)
     editar(pg)
     f = controles(pg, "Tempo entre duas datas").get_by_label("Forma", exact=True)
     assert opcoes(f) == ["Número", "Velocímetro"]

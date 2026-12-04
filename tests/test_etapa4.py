@@ -318,6 +318,9 @@ def csv_tempo(tmp_path, nome, duracoes_min):
     ([600, 900, 1200, 1560, 1560, 1560, 1560, 2000, 3000, 4000], "26 h 00 min"),  # mediana 26 h
 ], ids=["mediana_48_min", "mediana_26_h"])
 def test_CA43_tempo_entre_datas_mediana_em_texto(page, tmp_path, duracoes, esperado):
+    page.get_by_text("Config", exact=True).first.click()
+    page.locator("#cfgPrazo").fill("24")   # F-153: sem prazo na Config o Excel não traz "Dentro de"
+    page.get_by_text("Painel", exact=True).first.click()
     arq = csv_tempo(tmp_path, "tempo.csv", duracoes)
     enviar(page, arq)
     mapear_se_preciso(page)

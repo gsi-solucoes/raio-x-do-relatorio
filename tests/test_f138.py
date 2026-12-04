@@ -139,7 +139,7 @@ def test_CA427_destaque_do_vendedor_e_dos_meses(pg):
 
 # ---------------- CA-428: outro ramo e pendências ----------------
 def test_CA428_chamados_sem_palavra_de_venda_e_pendencias(pg):
-    abrir_relatorio(pg, "chamados.csv")
+    abrir_relatorio(pg, "chamados.csv", prazo=24)
     todos = pg.evaluate("() => [...document.querySelectorAll('#relCorpo p.relTexto')].map(p => p.textContent)")
     assert len(todos) >= 5, todos
     assert not re.search(r"\bvend|\bcompr", " ".join(todos), re.I), todos

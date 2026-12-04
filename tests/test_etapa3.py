@@ -358,6 +358,7 @@ def _cartao_tempo(page, meta):
     abrir_janela_r51(page, "chamados.csv")
     dlg(page, JANELA).get_by_role("button", name="Cancelar", exact=True).click()
     page.get_by_text("Config", exact=True).first.click()
+    page.locator("#cfgPrazo").fill("24")   # F-153: sem prazo não há cartão de prazo
     page.locator("#cfgMeta").fill(meta)
     page.get_by_text("Painel", exact=True).first.click()
     page.wait_for_timeout(400)
@@ -377,5 +378,8 @@ def test_f71_meta_zero_vale_zero_e_nao_volta_para_90(page):
 def test_f71_padrao_continua_90(page):
     abrir_janela_r51(page, "chamados.csv")
     dlg(page, JANELA).get_by_role("button", name="Cancelar", exact=True).click()
+    page.get_by_text("Config", exact=True).first.click()
+    page.locator("#cfgPrazo").fill("24")
+    page.get_by_text("Painel", exact=True).first.click()
     page.wait_for_timeout(300)
     assert "meta de 90%" in page.locator("#cartaoTempo").inner_text()

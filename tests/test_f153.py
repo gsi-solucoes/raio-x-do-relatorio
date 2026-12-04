@@ -12,7 +12,7 @@ def test_a_abertura_diz_o_que_o_app_faz(pg):
 
 
 def test_b_sem_prazo_na_config_nao_ha_cartao_de_prazo(pg):
-    carregar(pg, "tests/dados/chamados.csv")
+    carregar(pg, "chamados.csv")
     abrir_painel(pg)
     pg.wait_for_timeout(500)
     txt = pg.locator("#comDados").inner_text()
@@ -20,7 +20,7 @@ def test_b_sem_prazo_na_config_nao_ha_cartao_de_prazo(pg):
 
 
 def test_b_com_prazo_o_cartao_volta(pg):
-    carregar(pg, "tests/dados/chamados.csv")
+    carregar(pg, "chamados.csv")
     config(pg, prazo=48)
     abrir_painel(pg)
     pg.wait_for_timeout(500)
@@ -28,7 +28,7 @@ def test_b_com_prazo_o_cartao_volta(pg):
 
 
 def test_cef_tempo_diz_qual_tempo_e_o_periodo_e_quantos(pg):
-    carregar(pg, "tests/dados/chamados.csv")
+    carregar(pg, "chamados.csv")
     abrir_painel(pg)
     pg.wait_for_timeout(500)
     t = pg.locator("#composicao").inner_text()
@@ -37,7 +37,7 @@ def test_cef_tempo_diz_qual_tempo_e_o_periodo_e_quantos(pg):
 
 
 def test_d_quadro_de_tempo_tem_seletor(pg):
-    carregar(pg, "tests/dados/chamados.csv")
+    carregar(pg, "chamados.csv")
     abrir_painel(pg)
     pg.wait_for_timeout(500)
     if pg.locator("#cartaoTempo").count() == 0:

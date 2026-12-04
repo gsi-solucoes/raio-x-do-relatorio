@@ -360,8 +360,8 @@ def atrasados_chamados(horas):
     return sum(1 for r in CHAMADOS if em_aberto(r["Situação"]) and (AGORA - dh_(r["Abertura"])).total_seconds() / 3600 > horas)
 
 
-def test_CA207_atrasados_prazo_padrao_e_720(pg):
-    abrir_relatorio(pg, arquivo="chamados.csv")
+def test_CA207_atrasados_prazo_padrao_e_720(pg):   # F-153: não há mais prazo de 24 h por padrão; o teste o põe na Config
+    abrir_relatorio(pg, arquivo="chamados.csv", prazo=24)
     n = atrasados_chamados(24)
     assert re.search(rf"\b{n} atrasados \(mais de 24 h em aberto\)", secao(pg, "Números principais")["plano"])
     rel(pg).get_by_role("button", name="Voltar ao painel", exact=True).click()

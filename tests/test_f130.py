@@ -171,13 +171,13 @@ def numeros(pg):
 
 
 def test_CA420_atrasados_diz_o_prazo_e_a_config(pg):
-    abrir_relatorio(pg, arquivo="chamados.csv")
+    abrir_relatorio(pg, arquivo="chamados.csv", prazo=24)
     p = numeros(pg)
     assert re.search(r"Atrasados.*?mais de 24 h em aberto.*?prazo da Config", p), p[:900]
 
 
 def test_CA420_todos_atrasados_avisa_e_sugere_sem_trocar_sozinho(pg):
-    abrir_relatorio(pg, arquivo="chamados.csv")
+    abrir_relatorio(pg, arquivo="chamados.csv", prazo=24)
     abertos = sum(1 for r in CHAMADOS if em_aberto(r["Situação"]))
     assert atrasados_chamados(24) == abertos      # pré-condição do dado: todos os em aberto estão atrasados
     sug = math.ceil(mediana_resolver_h())
