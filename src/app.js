@@ -1723,15 +1723,52 @@ function render() {
 }
 function parTempo(ds) { if (!ds.some(x => x.n === F.tA)) F.tA = ds[0].n; if (!ds.some(x => x.n === F.tB) || F.tB === F.tA) F.tB = (ds.find(x => x.n !== F.tA) || ds[1]).n; return [F.tA, F.tB]; }
 const paresTempo = (L, A, B) => { const itens = []; L.forEach(r => { const a = Core.msISO(r.v[A]), b = Core.msISO(r.v[B]); if (a != null && b != null && b >= a) itens.push([r, b - a]); }); return itens; };
+// F-153 (c)(f): nome do tempo pelo par de colunas (o usuário pode renomear em F.tNome); (e): período e recorte em cada bloco
+const nomePar = (a, b) => {
+  const A = Core.norm(a).toLowerCase(), B = Core.norm(b).toLowerCase(), ini = /inicio|inicial|atendimento|execucao|comeco/, fim = /\bfim\b|final|conclu|encerr|termino|entrega|baixa/, ped = /pedido|abertura|solicit|criacao|registro|entrada/;
+  if (ped.test(A) && ini.test(B) && !fim.test(B)) return 'aguardo para execução';
+  if (ini.test(A) && fim.test(B)) return 'tempo de execução';
+  if (ped.test(A) && fim.test(B)) return 'tempo total até concluir';
+  return 'tempo de ' + a + ' até ' + b;
+};
+const nomeTempo = () => (F.tNome && F.tNome[F.tA + '>' + F.tB]) || nomePar(F.tA, F.tB);
+const periodoTxt = (L, cd) => { const v = cd ? L.map(r => String(r.v[cd] || '').slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort() : []; return v.length ? 'de ' + fmtD(v[0]) + ' a ' + fmtD(v[v.length - 1]) : ''; };
+const linhaMede = (txt) => el('p', { class: 'quemMede muted', text: txt });
+const semanaDe = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function cartaoTempo(L, c, ds, titulo) {
-  parTempo(ds); const itens = paresTempo(L, F.tA, F.tB);
+  parTempo(ds); const todos = paresTempo(L, F.tA, F.tB), ss = camposDe(c, 'situacao'), sit = ss.length ? ss[0].n : null;
+  F.tSit = sit ? (F.tSit || 'todas') : 'todas'; F.tVis = F.tVis || 'faixas';
+  const itens = sit && F.tSit !== 'todas' ? todos.filter(x => emAberto(x[0], sit) === (F.tSit === 'abertas')) : todos;
   const durs = itens.map(x => x[1]), pct = Core.pctDentro(durs, prazoMs()), m = Core.meta(pct, cfg.meta);
   const sa = el('select', { 'aria-label': 'De' }, ds.map(x => el('option', { value: x.n, text: x.n }))), sb = el('select', { 'aria-label': 'Até' }, ds.map(x => el('option', { value: x.n, text: x.n })));
   sa.value = F.tA; sb.value = F.tB; sa.onchange = () => { F.tA = sa.value; render(); }; sb.onchange = () => { F.tB = sb.value; render(); };
-  const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
-  return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
+  const VIS = [['faixas', 'Por faixa'], ['dia', 'Por dia'], ['semana', 'Por semana'], ['mes', 'Por mês'], ['cat', 'Por categoria']];
+  const botoes = el('div', { class: 'row tVis', role: 'group', 'aria-label': 'Forma de ver o tempo' }, VIS.map(([k, t]) => el('button', { type: 'button', class: F.tVis === k ? 'on' : '', 'aria-pressed': String(F.tVis === k), text: t, onclick: () => { F.tVis = k; render(); } })));
+  const selSit = sit ? el('label', { class: 'f' }, 'Situação ', (() => { const x = el('select', { 'aria-label': 'Situação dos registros no tempo' }, [['todas', 'Todas'], ['abertas', 'Só abertas'], ['fechadas', 'Só fechadas']].map(([v, t]) => el('option', { value: v, text: t }))); x.value = F.tSit; x.onchange = () => { F.tSit = x.value; render(); }; return x; })()) : null;
+  let corpo;
+  if (F.tVis === 'faixas') {
+    const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
+    corpo = barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c));
+  } else {
+    const cp = F.tVis === 'cat' ? catPrincipal(L, camposDe(c, 'categoria')) : null, por = new Map();
+    itens.forEach(([r, d]) => { const ms = Core.msISO(r.v[F.tA]); let k = null;
+      if (F.tVis === 'cat') k = cp ? r.v[cp.n] : null; else if (ms != null) k = F.tVis === 'dia' ? String(r.v[F.tA]).slice(0, 10) : F.tVis === 'semana' ? semanaDe(ms) : String(r.v[F.tA]).slice(0, 7);
+      if (k != null && k !== '') (por.get(k) || por.set(k, []).get(k)).push(d); });
+    let linhas = [...por].map(([k, v]) => [k, Core.mediana(v), v.length]);
+    linhas = F.tVis === 'cat' ? linhas.sort((a, b) => b[1] - a[1]).slice(0, 12) : linhas.sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-24);
+    const nome = k => F.tVis === 'semana' ? 'sem. ' + fmtD(k) : F.tVis === 'mes' ? k.slice(5, 7) + '/' + k.slice(0, 4) : F.tVis === 'dia' ? fmtD(k) : k;
+    const mx = linhas.reduce((a, x) => x[1] > a ? x[1] : a, 0), dias = mx >= 48 * 3600000, u = dias ? 86400000 : 3600000;
+    corpo = linhas.length ? el('div', { class: 'tcBloco' }, el('p', { class: 'muted', text: 'mediana do tempo em ' + (dias ? 'dias' : 'horas') + ' · nº de OS entre parênteses' }),
+      linhas.map(([k, v, n], i) => el('div', { class: 'tcRow' }, el('span', { class: 'tcNome', text: nome(k) + ' (' + fmtI(n) + ')', title: String(k) }), el('div', { class: 'tcTrilha' }, el('div', { class: 'tcBarra', style: 'width:' + (mx ? v / mx * 100 : 0).toFixed(1) + '%;background:' + listrasH(i === 0) })), el('span', { class: 'tcNum', text: f1(v / u) }))))
+      : el('p', { class: 'muted', text: F.tVis === 'cat' && !cp ? 'Não há categoria para separar.' : 'Sem registros com as duas datas nesta visão.' });
+  }
+  const un = unidN(c, 2), cd = F.tA;
+  const sitTxt = sit ? ' · situações: ' + (F.tSit === 'abertas' ? 'só abertas' : F.tSit === 'fechadas' ? 'só fechadas' : 'todas') : '';
+  return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb), el('p', { class: 'quemMede' }, el('b', { text: nomeTempo() }), ' (de ' + F.tA + ' até ' + F.tB + ')'),
+    botoes, selSit,
+    linhaMede('mediana do ' + nomeTempo() + ', por registro · ' + fmtI(durs.length) + ' ' + un + ' com as duas datas' + sitTxt + (periodoTxt(itens.map(x => x[0]), cd) ? ' · ' + periodoTxt(itens.map(x => x[0]), cd) + ' (pela coluna ' + cd + ')' : '')),
     el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), !temPrazo() ? null : el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
-    barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)
+    corpo);   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)
 }
 // F-144 (tema raio X): três mostradores redondos (no prazo, tempo típico, maior tempo), só desenho; os números são os do cartão
 function mostrador(rotulo, valor, frac, nota) {
@@ -1806,7 +1843,17 @@ function composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un) {
   }
   return { principal: cp, mes: meses.length >= 2 };
 }
-function composicao(L, c, todos, ds, dsD, cats, cd) {
+function composicao(L, c, todos, ds, dsD, cats, cd) {   // F-153 (e): cada bloco do alto diz período e quantos registros entraram
+  const r = composicao0(L, c, todos, ds, dsD, cats, cd), un = unidN(c, 2), per = periodoTxt(L, cd), dur = dsD.length >= 2 ? paresTempo(L, F.tA, F.tB).length : 0, ntxt = fmtI(L.length) + ' ' + un;
+  $('#composicao').querySelectorAll('section.card').forEach(sec => {
+    if (sec.querySelector('.quemMede')) return;
+    const tempo = sec.id === 'cardTempoCat' || sec.id === 'cardMostradores', medida = sec.id === 'cardTempoCat' ? 'média do ' + nomeTempo() + ' por categoria' : sec.id === 'cardMostradores' ? nomeTempo() + ', por registro (de ' + F.tA + ' até ' + F.tB + ')' : sec.id === 'cardMes' ? 'nº de ' + un + ' por mês' : '';
+    const txt = [medida, tempo ? fmtI(dur) + ' ' + un + ' com as duas datas' : ntxt, per ? per + (cd ? ' (pela coluna ' + cd + ')' : '') : ''].filter(Boolean).join(' · ');
+    sec.append(linhaMede(txt));
+  });
+  return r;
+}
+function composicao0(L, c, todos, ds, dsD, cats, cd) {
   const box = $('#composicao'); $('#kStash').append($('#kTotal')); box.textContent = '';
   const un = unidN(c, 2), Un = un.charAt(0).toUpperCase() + un.slice(1), cp = catPrincipal(L, cats);
   const tempo = dsD.length >= 2 ? (parTempo(dsD), paresTempo(L, F.tA, F.tB)) : [], durs = tempo.map(x => x[1]);
