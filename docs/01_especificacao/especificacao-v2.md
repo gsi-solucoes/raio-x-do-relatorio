@@ -692,3 +692,19 @@ pelo título do quadro, que já vem do papel (sem papel, nada de verbo, como no 
   da tela) e, na Análises, os parágrafos de destaque e dos meses.
 - CA-431 (núcleo, honestidade): `Core.cerebro.escrita` devolve '' sem os fatos; nenhuma frase traz verbo de cena que não
   venha do título; os modelos vêm do livro (`frases_do_relatorio`) e ensinar outro modelo no livro muda o texto.
+
+## V2.21 Montar indicador sem fórmula (Galindo, 04/12/2026; F-152) — RASCUNHO, esperando o "é isso" dele
+
+**O que ele disse:** "a pessoa já tem as colunas, então ela mostra as colunas que quer que interajam. Exemplo: quero um relatório dessa coluna para essa coluna. A coluna 1 é a de abertura, a coluna 2 é a do primeiro atendimento. Aí ainda pode colocar o nome que quer dar: tempo médio do primeiro atendimento. De acordo com as colunas que tem, ela fala qual o tipo de relatório que quer extrair."
+
+**O que quero:** o "Meus cálculos" deixa de pedir fórmula escrita. Vira um montador em passos, só com escolhas:
+1. **O que você quer ver?** Tempo entre duas colunas · Quantos registros · Soma · Média · Maior/menor · Percentual. Só aparecem os tipos que as colunas do arquivo permitem (sem 2 datas, não há "Tempo entre duas colunas"; sem número, não há "Soma").
+2. **Quais colunas?** Listas com as colunas do arquivo que servem para o tipo escolhido. No tempo: "De (coluna 1)" e "Até (coluna 2)", por exemplo Abertura → Primeiro atendimento.
+3. **Como mostrar o tempo?** Média, mediana (valor típico) ou os dois. Opcional: **"separado por"** uma coluna de categoria (técnico, setor…). Opcional: **só os registros com** (ex.: Situação = concluído).
+4. **Nome:** o app sugere ("Tempo médio de Abertura até Primeiro atendimento") e a pessoa troca se quiser ("Tempo médio do primeiro atendimento").
+5. **Prévia** com o número de verdade e **Salvar**. O indicador vira um bloco do painel, com o rótulo do que mede no canto, e vai também para o Relatório, o Excel e a macro.
+
+**O que NÃO quero:** fórmula obrigatória; termos técnicos (mediana só como "valor típico"); indicador que não diz o que mede.
+**Conferir antes:** simulação com o arquivo de compras fictício (Data do pedido → Data de entrega) e com o de O.S. (abertura → primeiro atendimento).
+**Oráculo:** teste montando "Tempo médio do primeiro atendimento" sem digitar fórmula; o número bate com a conta feita em Python sobre o CSV; aparece no painel, no Relatório e no Excel com o nome dado.
+**Por baixo:** o montador gera a mesma conta do "Meus cálculos" (quem quiser a fórmula escrita usa "modo avançado", recolhido).
