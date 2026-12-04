@@ -693,18 +693,27 @@ pelo título do quadro, que já vem do papel (sem papel, nada de verbo, como no 
 - CA-431 (núcleo, honestidade): `Core.cerebro.escrita` devolve '' sem os fatos; nenhuma frase traz verbo de cena que não
   venha do título; os modelos vêm do livro (`frases_do_relatorio`) e ensinar outro modelo no livro muda o texto.
 
-## V2.21 Montar indicador sem fórmula (Galindo, 04/12/2026; F-152) — RASCUNHO, esperando o "é isso" dele
+## V2.21 Montar indicador arrastando colunas (Galindo, 04/12/2026; F-152) — RASCUNHO 2, esperando o "é isso" dele
 
-**O que ele disse:** "a pessoa já tem as colunas, então ela mostra as colunas que quer que interajam. Exemplo: quero um relatório dessa coluna para essa coluna. A coluna 1 é a de abertura, a coluna 2 é a do primeiro atendimento. Aí ainda pode colocar o nome que quer dar: tempo médio do primeiro atendimento. De acordo com as colunas que tem, ela fala qual o tipo de relatório que quer extrair."
+**O que ele disse (1ª vez):** "a pessoa já tem as colunas, então ela mostra as colunas que quer que interajam. [...] A coluna 1 é a de abertura, a coluna 2 é a do primeiro atendimento. Aí ainda pode colocar o nome que quer dar."
 
-**O que quero:** o "Meus cálculos" deixa de pedir fórmula escrita. Vira um montador em passos, só com escolhas:
-1. **O que você quer ver?** Tempo entre duas colunas · Quantos registros · Soma · Média · Maior/menor · Percentual. Só aparecem os tipos que as colunas do arquivo permitem (sem 2 datas, não há "Tempo entre duas colunas"; sem número, não há "Soma").
-2. **Quais colunas?** Listas com as colunas do arquivo que servem para o tipo escolhido. No tempo: "De (coluna 1)" e "Até (coluna 2)", por exemplo Abertura → Primeiro atendimento.
-3. **Como mostrar o tempo?** Média, mediana (valor típico) ou os dois. Opcional: **"separado por"** uma coluna de categoria (técnico, setor…). Opcional: **só os registros com** (ex.: Situação = concluído).
-4. **Nome:** o app sugere ("Tempo médio de Abertura até Primeiro atendimento") e a pessoa troca se quiser ("Tempo médio do primeiro atendimento").
-5. **Prévia** com o número de verdade e **Salvar**. O indicador vira um bloco do painel, com o rótulo do que mede no canto, e vai também para o Relatório, o Excel e a macro.
+**O que ele disse (2ª vez, com esboço `docs/04_design/esbocos/2026-12-04-montador-galindo.png`):** "Escolha a coluna. Vai aparecer as colunas que o sistema identificou, só o nome de cada uma. [...] Você vai pegar uma e a outra, quais você quer que tenham relação, e essa relação você vai dar um nome. Eu peguei hora de abertura mais hora de início, que vai dar um tempo de espera. E com isso você vai conseguir todos os tipos de relatório em relação ao tempo: por setor, especialidade, solicitante, todas as categorias. [...] Indo mais além, uma relação de categorias: comparar os números do Leandro com os do Afonso, dois vendedores; coloco os dois lá, dou o nome, comparação Leandro-Afonso, ou diferença entre os dois. Não só tempo, outras coisas. A gente pega aquilo que tem, arrasta lá, e o sistema entende se é para somar, diminuir, e mostra os tipos de relatório que dá para fazer para a pessoa escolher; não só fala, mas mostra."
 
-**O que NÃO quero:** fórmula obrigatória; termos técnicos (mediana só como "valor típico"); indicador que não diz o que mede.
-**Conferir antes:** simulação com o arquivo de compras fictício (Data do pedido → Data de entrega) e com o de O.S. (abertura → primeiro atendimento).
-**Oráculo:** teste montando "Tempo médio do primeiro atendimento" sem digitar fórmula; o número bate com a conta feita em Python sobre o CSV; aparece no painel, no Relatório e no Excel com o nome dado.
-**Por baixo:** o montador gera a mesma conta do "Meus cálculos" (quem quiser a fórmula escrita usa "modo avançado", recolhido).
+**O que quero (desenho do esboço):** o "Meus cálculos" vira uma tela de três faixas, sem fórmula:
+1. **Faixa de cima: "Escolha as colunas".** Cada coluna que o app identificou vira uma pecinha só com o nome (Abertura, Início, Setor, Técnico, Valor…).
+2. **Faixa de baixo: a relação.** Duas casas: `[ peça 1 ] + [ peça 2 ] = [ nome ]`. A pessoa arrasta (no celular: toca na pecinha e depois na casa). Exemplo do Galindo: `Abertura` + `Hora de início` = **Tempo de espera**.
+3. **O app entende e mostra.** Pelo tipo das peças, o app propõe o que dá para fazer e **mostra cada opção já com o número/gráfico de verdade** (miniatura), para a pessoa escolher tocando:
+   - duas datas → tempo entre elas (média e valor típico; maior e menor);
+   - dois números → diferença, soma, razão (%);
+   - uma data + um número → o número ao longo do tempo (dia/semana/mês);
+   - uma coluna sozinha → contagem, soma, média.
+4. **Quebrado por todas as categorias.** Escolhida a relação, o app já oferece o mesmo indicador por cada coluna de categoria do arquivo (setor, especialidade, solicitante, técnico…) e no tempo (dia/semana/mês), no mesmo quadro com seletor da F-153 (d), sem espalhar gráficos.
+5. **Comparar valores de uma categoria (modo "comparar").** Tocando numa coluna de categoria, aparecem os valores dela como pecinhas (Leandro, Afonso…). Arrasta dois (ou mais) para as casas e o app mostra lado a lado em todos os indicadores que já existem (quantidade, soma, tempo) e a diferença entre eles; nome sugerido "Leandro × Afonso", editável.
+6. **Nome e "que tempo é esse".** O nome que a pessoa dá (ex.: "Tempo de espera") vira o rótulo do bloco, junto com as colunas de origem e quantos registros entram ("Tempo de espera: Abertura → Início · valor típico · 29 OS"). Atende a F-153 (c) e a regra "todo gráfico diz o que mede".
+7. **Salvar.** O indicador vira bloco do Painel e vai ao Relatório e ao Excel.
+
+**O que NÃO quero:** fórmula obrigatória; termos técnicos (mediana só como "valor típico"); indicador que não diz o que mede; o app escolher sozinho sem mostrar as opções; muitos gráficos de tempo espalhados.
+**Macro Excel:** fica para a V3 (regra de 01/12: a macro não se mexe na V2) ⚖️ proposta do coordenador, confirmar.
+**Conferir antes:** simulação com o arquivo de O.S. fictício (Abertura + Início = Tempo de espera, quebrado por setor) e com o de compras/vendas fictício (comparar dois vendedores).
+**Oráculo:** teste montando "Tempo de espera" só arrastando; o número bate com a conta em Python sobre o CSV; a quebra por categoria bate; a comparação Leandro × Afonso (nomes fictícios dos dados de teste) bate; aparece no Painel, no Relatório e no Excel com o nome e o rótulo.
+**Por baixo:** o montador gera a mesma conta do "Meus cálculos" (fórmula escrita só no "modo avançado", recolhido).
