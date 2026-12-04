@@ -471,6 +471,18 @@ O app usa o tema e a arrumação do modelo "raio X redesenhado" (topo com marca,
 
 **Excel com a cara do app (F-148, 04/12/2026):** o arquivo exportado vem no fundo escuro do app, com cartões foscos, números em ciano, letra maior e tabelas centralizadas. ⚖️ D-265
 
+### P-w. Abertura, prazo e "que tempo é este" (F-153, 04/12/2026)
+Para que serve: quem chega entende o que o app faz; ninguém vê um prazo que não escolheu; todo tempo diz qual tempo é.
+
+| Você faz | O programa faz |
+|---|---|
+| Abre o app sem dados | Mostra "O que o Raio X do Relatório faz", depois "Traga os dados" e embaixo o histórico |
+| Deixa o prazo vazio na Config | Some o cartão "No prazo/Dentro de" e os "Atrasados" (⚖️ D-300: sem prazo, não há prazo; quem já salvou 24 h antes continua com 24 h até apagar) |
+| Olha um tempo | Vê o nome pelo par de datas (Pedido → Início = "aguardo para execução"; Início → Fim = "tempo de execução"; Pedido → Conclusão = "tempo total até concluir"), quantos registros entraram e o período (⚖️ D-301) |
+| Troca "Por faixa / dia / semana / mês / categoria" e "Situação" no quadro de tempo | Mostra a mediana do tempo na forma escolhida, só das abertas, só das fechadas ou todas (⚖️ D-302: um quadro só; os outros gráficos de tempo continuam até a próxima etapa) |
+
+Ainda não feito (vira tarefa): período/recorte em todos os blocos do Relatório, Excel e blocos do "O que acompanhar"; renomear o tempo pelo usuário.
+
 ## Homologação da V2 com o Galindo (03/12/2026)
 **Teste no link** pelo `roteiro-teste-link.md` (passos 0 a 11, arquivos fictícios de `homologacao/`): aprovado, com 4 pedidos de mudança que viraram tarefa com teste:
 1. Botão **Marcar todas / Desmarcar todas** em "O que você quer acompanhar?" → F-140.

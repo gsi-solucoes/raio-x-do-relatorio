@@ -306,3 +306,6 @@ Atualizado em 25/11/2026 pelo Construtor. Branch `etapa-1`. Nada publicado, nada
 
 ## F-138 Relatório com mais escrita (03/12/2026)
 - Cada parte do Relatório ganha parágrafo em linguagem simples (`Core.cerebro.escrita`, livro `frases_do_relatorio`): abertura, números, comparação, destaques, atenção e "Para fechar"; também no Excel do app (macro fica para a V3, ⚖️ D-248). Espec. V2.20 (CA-424 a CA-431, ⚖️ D-245 a D-249); POP P-l. Testes: `tests/test_f138.py`.
+
+## F-153 (04/12/2026, robô em Sonnet)
+Feito: (a) abertura explica o app; (b) prazo padrão 24 h removido (sem prazo, sem cartões de prazo/atrasados); (c)(f) nome do tempo pelo par de colunas + linha "quem mede" (período, quantos); (d) quadro de tempo com seletor (faixa/dia/semana/mês/categoria) e situação; (e) linha de período nos blocos do alto do Painel. Falta: (e) no Relatório/Excel/blocos acompanhados e renomear o tempo; macro. Testes novos: tests/test_f153.py. CA326 (v2_e3) falha também no main (anterior a esta tarefa).
