@@ -48,7 +48,9 @@ VENDAS_OK = [r for r in VENDAS if r["Situação"] != "Cancelado"]   # V2.19 E19a
 CHAMADOS = le_csv("chamados.csv")
 AREA_CLI = "Área Teste · Cliente Teste 01"
 A1_REL = "vendas · Área Teste · Cliente Teste 01"
-ESCURO, DESTAQUE, CARTAO, ZEBRA, BORDA, APAGADO = "0F2A4A", "1F6FEB", "EEF3FB", "F4F6FB", "DFE4EF", "5B6683"
+ESCURO, DESTAQUE, CARTAO, ZEBRA, BORDA, APAGADO = "0F2A4A", "1F6FEB", "EEF3FB", "F4F6FB", "DFE4EF", "5B6683"   # cores das ABAS (9c.8)
+# F-148 (Galindo, 04/12/2026, ⚖️ D-265): o arquivo com a cara do app, fundo escuro; cores e tamanhos das células
+FAIXA, CAB, CARTAO, ZEBRA, CIANO, NUM, TINTA = "0F2228", "10272F", "11262D", "143039", "22D3EE", "67E8F9", "E8FBFD"
 PAINEL_V = ["Total de registros", "% por Situação", "Por Cliente", "Valor por Região"]
 T_VAL = "Valor: como os valores se distribuem"
 ANALISES = ["Pendências por idade", "Os 10 mais antigos em aberto", "Vendas por mês (pela data da venda)", T_VAL,
@@ -145,7 +147,7 @@ def tabelas_com_cabecalho(ws, min_row=5):
     """[(linha_cab, col_esq, ncols, [linhas de dados])] a partir das células com fundo 1F6FEB."""
     out = []
     for row in ws.iter_rows(min_row=min_row):
-        cab = [c for c in row if fundo(c) == DESTAQUE]
+        cab = [c for c in row if fundo(c) == CAB]
         if not cab:
             continue
         esq, r = cab[0].column, cab[0].row
@@ -289,8 +291,8 @@ def confere_faixa_do_topo(ws, a1_contem, nome):
     a1, a2, a3 = ws["A1"], ws["A2"], ws["A3"]
     assert isinstance(a1.value, str) and a1_contem in a1.value, (ws.title, a1.value)
     assert a2.value == nome, (ws.title, a2.value)
-    assert fundo(a2) == ESCURO, (ws.title, fundo(a2))
-    assert letra(a2) == "FFFFFF", (ws.title, letra(a2))
+    assert fundo(a2) == FAIXA, (ws.title, fundo(a2))
+    assert letra(a2) == TINTA, (ws.title, letra(a2))
     assert isinstance(a3.value, str) and a3.value.startswith("Período: "), (ws.title, a3.value)
     assert a3.font.i, (ws.title, "A3 deve ser itálico")
     for r in range(1, 5):
@@ -340,7 +342,7 @@ def test_CA261_capa_topo_e_rotulos(arq):
     assert ws["A1"].value == AREA_CLI, ws["A1"].value
     assert ws["A2"].value == "Relatório vendas", ws["A2"].value
     assert ws["A2"].font.sz >= 18 and ws["A2"].font.b, (ws["A2"].font.sz, ws["A2"].font.b)
-    assert fundo(ws["A2"]) == ESCURO, fundo(ws["A2"])
+    assert fundo(ws["A2"]) == FAIXA, fundo(ws["A2"])
     assert ws.row_dimensions[2].height is not None and ws.row_dimensions[2].height >= 30, ws.row_dimensions[2].height
     ult = ultima_coluna_usada(ws)
     for col in range(1, ult + 1):
@@ -358,10 +360,10 @@ def test_CA261_capa_topo_e_rotulos(arq):
 
 def test_CA261_capa_faixa_e_estilo_da_9c8(arq):
     ws = arq.wb("v")["Capa"]
-    assert ws["A1"].font.sz == 9 and letra(ws["A1"]) == DESTAQUE, (ws["A1"].font.sz, letra(ws["A1"]))
+    assert ws["A1"].font.sz == 11 and letra(ws["A1"]) == NUM, (ws["A1"].font.sz, letra(ws["A1"]))
     assert "A2:F2" in {str(m) for m in ws.merged_cells.ranges}, ws.merged_cells.ranges
     assert str(ws["A3"].value).startswith("Registros de "), ws["A3"].value
-    assert fundo(ws["A3"]) == ESCURO, fundo(ws["A3"])
+    assert fundo(ws["A3"]) == FAIXA, fundo(ws["A3"])
 
 
 def test_CA261_capa_o_que_tem_neste_arquivo_com_link_interno(arq):
@@ -403,7 +405,7 @@ def test_CA262_faixa_mesclada_altura_e_destaque(arq):
         assert mesclas and mesclas[0].max_col >= ult, (nome, [str(m) for m in ws.merged_cells.ranges], ult)
         assert ws.row_dimensions[2].height is not None and ws.row_dimensions[2].height >= 24, (nome, ws.row_dimensions[2].height)
         assert ws["A2"].font.b, nome
-        assert ws["A1"].font.sz == 9 and letra(ws["A1"]) == DESTAQUE, (nome, ws["A1"].font.sz, letra(ws["A1"]))
+        assert ws["A1"].font.sz == 11 and letra(ws["A1"]) == NUM, (nome, ws["A1"].font.sz, letra(ws["A1"]))
 
 
 def test_CA262_substitui_r81_nos_ca41_45_50_a2_nao_e_mais_relatorio_dois_pontos(arq):
@@ -458,9 +460,9 @@ def test_CA263_resumo_cartoes_numeros_principais(arq):
         x = c.value
         cand = [str(x)] if isinstance(x, str) else ([br(x, 0), str(x)] if float(x).is_integer() else [br(x), br(x, 1)])
         assert any(t in depois for t in cand), (rot.value, x, depois)
-        assert (rot.font.sz or 0) == 9, (rot.value, rot.font.sz)
+        assert (rot.font.sz or 0) == 11, (rot.value, rot.font.sz)
         assert fundo(rot) == CARTAO, (rot.value, fundo(rot))
-        assert rot.border.top.style == "medium" and _rgb(rot.border.top.color) == DESTAQUE, \
+        assert rot.border.top.style == "medium" and _rgb(rot.border.top.color) == CIANO, \
             (rot.value, rot.border.top.style, rot.border.top.color)
     assert idx == sorted(idx), ("ordem dos cartões diferente da tela", idx)
 
@@ -556,7 +558,7 @@ def test_CA264_coluna_barra_numeros_e_databar_no_intervalo_exato(arq):
             achadas = set().union(*[s for s, _ in dbs]) if dbs else set()
             assert achadas == esperadas, (chave, ws.title, achadas, esperadas)
             for _, regra in dbs:
-                assert _rgb(regra.dataBar.color) == DESTAQUE, (chave, ws.title, regra.dataBar.color)
+                assert _rgb(regra.dataBar.color) == CIANO, (chave, ws.title, regra.dataBar.color)
     assert achou >= 3, "esperava ao menos 3 tabelas com coluna Barra (Painel e Análises)"
 
 
@@ -590,11 +592,11 @@ def test_CA264_cabecalhos_destaque_e_linhas_zebradas(arq):
     for nome in ["Análises", "Painel", "vendas"]:
         ws = wb[nome]
         tabs = tabelas_com_cabecalho(ws)
-        assert tabs, f"{nome}: nenhum cabeçalho de tabela com fundo {DESTAQUE}"
+        assert tabs, f"{nome}: nenhum cabeçalho de tabela com fundo {CAB}"
         for r, esq, n, dados in tabs:
             for c in range(esq, esq + n):
                 cel = ws.cell(r, c)
-                assert letra(cel) == "FFFFFF" and cel.font.b, (nome, cel.coordinate, letra(cel), cel.font.b)
+                assert letra(cel) == CIANO and cel.font.b, (nome, cel.coordinate, letra(cel), cel.font.b)
             fundos = [fundo(ws.cell(k, esq)) == ZEBRA for k in dados]
             if len(fundos) >= 2:
                 assert any(fundos), (nome, r, "nenhuma linha zebrada")
@@ -609,7 +611,7 @@ def test_CA264_registros_com_autofiltro_e_cabecalho_congelado(arq):
         assert len(regs) == 1, wb.sheetnames
         ws = regs[0]
         h = linha_cabecalho(ws)
-        assert fundo(ws.cell(h, 1)) == DESTAQUE
+        assert fundo(ws.cell(h, 1)) == CAB
         ref = ws.auto_filter.ref
         assert ref, f"{ws.title}: sem autoFilter"
         a = re.fullmatch(r"([A-Z]+)(\d+):([A-Z]+)(\d+)", ref)
@@ -776,3 +778,17 @@ def test_CA271_pdf_pelo_libreoffice_titulo_inteiro_e_sem_pagina_em_branco(arq):
 def test_CA264_nome_do_arquivo_e_mesmo_do_ca98(arq):
     nome = arq.get("v")["nome"]
     assert re.fullmatch(r"RaioX_[A-Z0-9_]+_2026-11-28\.xlsx", nome), nome
+
+
+def test_F148_cara_do_app_fundo_escuro_letra_maior_tabelas_centralizadas(arq):
+    """F-148 (Galindo, 04/12/2026): o Excel exportado tem a cara do app; letra legível; tabela centralizada."""
+    wb = arq.wb("v")
+    for ws in wb.worksheets:
+        for row in ws.iter_rows(min_row=1, max_row=min(ws.max_row, 300)):
+            for c in row:
+                if c.value is None:
+                    continue
+                assert fundo(c) in (FAIXA, CAB, CARTAO, ZEBRA, "091317"), (ws.title, c.coordinate, fundo(c))   # nada de fundo branco
+                assert (c.font.sz or 0) >= 11, (ws.title, c.coordinate, c.font.sz)
+                if fundo(c) == CAB or (c.border.left.style and c.border.right.style and c.border.top.style and c.border.bottom.style):
+                    assert c.alignment.horizontal == "center", (ws.title, c.coordinate, c.alignment.horizontal)

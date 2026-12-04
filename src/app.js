@@ -2928,7 +2928,7 @@ function xCartoes(S, cards) {
     S.r += comSub ? 4 : 3;
   }
 }
-const xBarraCF = (ws, ref) => ws.addConditionalFormatting({ ref, rules: [{ type: 'dataBar', gradient: false, border: false, minLength: 0, maxLength: 100, cfvo: [{ type: 'num', value: 0 }, { type: 'max' }], color: { argb: XC.dest } }] });
+const xBarraCF = (ws, ref) => ws.addConditionalFormatting({ ref, rules: [{ type: 'dataBar', gradient: false, border: false, minLength: 0, maxLength: 100, cfvo: [{ type: 'num', value: 0 }, { type: 'max' }], color: { argb: TE.ac } }] });
 // tabela de texto da tela (cabeçalho + linhas de texto pt-BR); com `o.barra` (índice da coluna com o número) ganha a coluna Barra (número com formato ;;; + barra de dados)
 function xTabela(S, cab, linhas, o) {
   o = o || {}; const ws = S.ws, nb = o.barra != null && cab.length > o.barra, r0 = S.r, hdr = cab.concat(nb ? ['Barra'] : []);
@@ -2986,6 +2986,33 @@ const relComoTexto = (d, tit, per, fl) => tit(d) + ' — ' + d.frase.replace(/\.
 const relPerTela = datas => datas.length ? 'de ' + fmtD(datas[0]) + ' a ' + fmtD(datas[datas.length - 1]) : 'sem datas';
 const painelVisivel = c => !(blocosEscolhidos(c).length && relCfg(c, 'painel').oculto);   // sem escolha confirmada o Painel padrão continua (CA-46/49); com a parte "Do seu painel" escondida, some (CA-268)
 const xFraseAba = (nome, paineis) => nome === 'Como ler este relatório' ? 'Como cada parte foi calculada.' : /^Resumo/.test(nome) ? 'As frases principais, os números principais e o que o Raio X encontrou.' : /^Análises/.test(nome) ? 'As partes do relatório, com tabelas e barras.' : paineis.indexOf(nome) >= 0 ? 'Os indicadores que você escolheu no painel.' : 'A lista dos registros considerados.';
+/* F-148 (Galindo, 04/12/2026): o Excel com a cara do app: fundo escuro em toda a folha, cartões foscos, números em ciano, letra maior e
+   tabelas centralizadas. Passo final sobre o arquivo montado (as funções acima montam a estrutura; aqui só muda a aparência). ⚖️ D-265 */
+const TE = { bg: 'FF091317', panel: 'FF11262D', th: 'FF10272F', zeb: 'FF143039', band: 'FF0F2228', line: 'FF2B5560', ink: 'FFE8FBFD', sub: 'FFB4DDE3', muted: 'FF97C9D1', num: 'FF67E8F9', ac: 'FF22D3EE' };
+const TE_SZ = { 8: 11, 9: 11, 10: 12, 11: 12, 12: 13, 13: 16, 14: 18, 16: 24, 20: 28 };
+function xTemaEscuro(wb) {
+  const fundo = { type: 'pattern', pattern: 'solid', fgColor: { argb: TE.bg } }, fio = { style: 'thin', color: { argb: TE.line } };
+  wb.worksheets.forEach(ws => {
+    const cels = [];
+    ws.eachRow({ includeEmpty: false }, row => row.eachCell({ includeEmpty: false }, c => cels.push([c, c.fill && c.fill.fgColor && c.fill.fgColor.argb, Object.assign({}, c.font || {}), c.border ? JSON.parse(JSON.stringify(c.border)) : null, Object.assign({}, c.alignment || {})])));
+    const ncol = Math.max(ws.columnCount, 1) + 12;
+    for (let k = 1; k <= ncol; k++) { ws.getColumn(k).fill = fundo; }
+    cels.forEach(([c, fill, f, b, al]) => {
+      const sz = TE_SZ[f.size] || (f.size ? Math.max(12, f.size) : 12), cor = f.color && f.color.argb, tab = !!(b && b.left && b.right && b.top && b.bottom), cart = fill === XC.cart;
+      let nf = TE.bg, nc = TE.ink;
+      if (fill === XC.cart) nf = TE.panel; else if (fill === XC.zeb) nf = TE.zeb; else if (fill === XC.dest) nf = TE.th; else if (fill === XC.esc) nf = TE.band;
+      if (cor === XC.apag) nc = TE.muted; else if (cor === XC.dest) nc = TE.num; else if (cor === XC.esc) nc = cart && f.bold ? TE.num : TE.sub; else if (cor === XC.br) nc = fill === XC.dest ? TE.ac : TE.ink;
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: nf } };
+      c.font = Object.assign({}, f, { name: 'Calibri', size: sz, color: { argb: nc } });
+      if (b) { const nb = {}; ['top', 'left', 'bottom', 'right'].forEach(l => { if (b[l]) nb[l] = b[l].style === 'medium' ? { style: 'medium', color: { argb: TE.ac } } : fio; }); c.border = nb; }
+      if (tab || cart) c.alignment = Object.assign({}, al, { horizontal: 'center', vertical: 'middle' });
+    });
+    ws.eachRow({ includeEmpty: false }, row => {
+      let maior = 0; row.eachCell({ includeEmpty: false }, c => { maior = Math.max(maior, (c.font && c.font.size) || 12); });
+      if (row.height || maior >= 14) row.height = Math.min(409, Math.max(row.height ? row.height * 1.2 : 0, Math.ceil(maior * 1.9)));   // sem altura fixa o Excel ajusta sozinho
+    });
+  });
+}
 // Capa: criada primeiro (fica na frente) e preenchida no fim, quando as outras planilhas já existem
 function capaCria(wb) { return xFolha(wb, 'Capa', XC.esc, [30, 60, 14, 14, 14, 14]); }
 function capa(wb, S, grupos, paineis) {
@@ -3153,7 +3180,7 @@ async function gerarExcel() {
   msg.textContent = 'Gerando…';
   try {
     const novo = () => { const wb = new ExcelJS.Workbook(); wb.creator = 'Raio X do Relatório'; wb.title = 'Raio X do Relatório' + (ORG() ? ' · ' + ORG() : ''); wb.created = new Date(); return wb; };
-    const grava = async (wb, nome) => baixar(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'RaioX_' + slug(nome) + '_' + data + '.xlsx');
+    const grava = async (wb, nome) => { xTemaEscuro(wb); return baixar(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'RaioX_' + slug(nome) + '_' + data + '.xlsx'); };
     // ordem (9c.8): Capa, Como ler, Resumo/Análises de cada relatório, painéis, registros; a Capa é preenchida no fim
     const frente = (wb, gs) => { const S = capaCria(wb); comoLer(wb, gs); gs.forEach(g => xRelatorio(wb, g, gs.length > 1)); return { S, paineis: abasDoArquivo(wb, gs) }; };
     if (fm === 'sep') { for (const g of grupos) { const wb = novo(), f = frente(wb, [g]); aba(wb, g.c, g.campos, g.lista.map(r => ({ r, c: g.c })), false, [g]); if (comHist) abaHistorico(wb, [g.c]); capa(wb, f.S, [g], f.paineis); await grava(wb, g.c); await new Promise(r => setTimeout(r, 300)); } }
