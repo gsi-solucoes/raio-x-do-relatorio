@@ -262,6 +262,7 @@ def test_CA60_descer_troca_com_o_seguinte_e_nao_mexe_nos_outros(page):
 
 
 def test_regra8_arrastar_bloco_sobre_outro_ocupa_o_lugar_dele(page):
+    page.set_viewport_size({"width": 1280, "height": 1400})   # F-147: com a letra maior os dois blocos não cabem juntos em 900 px; o Playwright não rola no meio do arraste
     preparar(page)
     edicao(page)
     origem = page.locator('[draggable="true"]').filter(has=page.get_by_role("heading", name=REG, exact=True)).first

@@ -171,7 +171,7 @@ def test_arrumacao_topo_a_direita(painel):
     assert ab[0]["x"] < ab[1]["x"] < ab[2]["x"] and abs(ab[0]["y"] - ab[2]["y"]) < 4          # abas lado a lado, nesta ordem
     carregar, gsi, marca = caixa(pg, "label.pick"), caixa(pg, "header.top .gsi"), caixa(pg, "header.top .marca")
     assert ab[2]["x"] + ab[2]["width"] <= carregar["x"] + 2 and carregar["x"] + carregar["width"] <= gsi["x"] + 2
-    assert ab[0]["x"] > 680 and gsi["x"] > 1050                                               # abas, Carregar e GSI no lado direito
+    assert ab[0]["x"] > 640 and gsi["x"] > 1050                                               # abas, Carregar e GSI no lado direito
     assert marca["x"] < 60 and abs(marca["y"] - ab[0]["y"]) < 40                              # marca à esquerda, na mesma faixa
     assert pg.locator("header.top h1").inner_text().strip().lower() == "raio x do relatório"
     sub = pg.locator("header.top .subTopo").inner_text()
