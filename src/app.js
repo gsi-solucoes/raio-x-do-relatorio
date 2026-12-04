@@ -3002,7 +3002,7 @@ function xRelatorio(wb, g, multi) {
     const S = ['resumo', 'numeros', 'achados'].indexOf(d.id) >= 0 ? R : A, cf = cfg1(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
     xTitulo(S, tit(d)); xTexto(S, cf.obs || d.frase, { i: true, cor: XC.apag, sz: 10 });
     if (cf.obs && cf.n !== doConj(c).length) xTexto(S, 'Texto editado por você: confira se os números ainda valem.', { i: true, cor: XC.apag, sz: 10 });
-    xNos(S, d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), d); S.r++;
+    xNos(S, d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : relFiltraK(c, d, d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), false), d); S.r++;
   });
   const fecho = defs.fecho ? defs.fecho() : '';   // V2.20 (F-138): o mesmo "Para fechar" da tela, no fim do Resumo
   if (fecho) { xTitulo(R, 'Para fechar'); xTexto(R, fecho); R.r++; }
@@ -3231,7 +3231,9 @@ function relUm(c, x) {
   for (const p of x.partes) {
     if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || p.id.length > 200 || ids.has(p.id) || typeof p.titulo !== 'string' || typeof p.obs !== 'string' || typeof p.oculto !== 'boolean' || (p.forma != null && typeof p.forma !== 'string')) return null;
     ids.add(p.id); const q = { id: p.id, titulo: p.titulo.slice(0, REL_LIM.titulo), obs: p.obs.slice(0, REL_LIM.obs), oculto: p.oculto, forma: (p.forma || '').slice(0, 20) };
-    if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n; partes.push(q);
+    if (typeof p.n === 'number' && isFinite(p.n)) q.n = p.n;
+    if (Array.isArray(p.semK)) q.semK = p.semK.filter(t => typeof t === 'string' && t.length <= 120).slice(0, 60);   // F-151: KPIs escondidos dentro da parte
+    partes.push(q);
   }
   const g = { titulo: x.titulo.slice(0, REL_LIM.titulo), resumo: x.resumo == null ? null : x.resumo.slice(0, REL_LIM.resumo), partes };
   if (typeof x.resumoN === 'number' && isFinite(x.resumoN)) g.resumoN = x.resumoN;
@@ -3532,7 +3534,7 @@ function renderRel() {
         bt(cf.oculto ? 'Mostrar' : 'Esconder', () => mut(G => { const p = relPartDe(G, d.id); p.oculto = !p.oculto; })),
         el('label', { class: 'f' }, 'Título', ti), el('label', { class: 'f' }, 'Observação', ob), sel ? el('label', { class: 'f' }, 'Forma', sel) : null));
     }
-    const nos = d.desenha({ ed, forma, mut, titulo: tit(d) }); [].concat(nos).forEach(n => { if (n) sec.append(n); });
+    const nos = relFiltraK(c, d, d.desenha({ ed, forma, mut, titulo: tit(d) }), ed, mut); [].concat(nos).forEach(n => { if (n) sec.append(n); });
     corpo.append(sec);
   }); } finally { barrasVetor = false; }
   // V2.20 (F-138): "Para fechar", logo antes do "Como ler" (fora do índice, como a capa)
@@ -3547,6 +3549,18 @@ function renderRel() {
   corpo.append(el('p', { id: 'relRodape', 'aria-hidden': 'true', text: [tituloRel, 'Período: ' + per, 'Filtros: ' + curto(fl, 120), 'Gerado em: ' + agoraTxt(), 'Fonte: ' + curto(c, 80) + ' (' + fmtI(L.length) + ' registros)'].join(' · ') }));   // F-89 (E5 B-2): o texto completo está na capa
 }
 const relPartDe = (G, id) => G.partes.find(p => p.id === id);
+// F-151 (Galindo, 04/12/2026): cada KPI de uma parte do relatório pode ser escondido; fora da edição some da tela, do PDF e do Excel
+function relFiltraK(c, d, nos, ed, mut) {
+  const sem = relCfg(c, d.id).semK || [];
+  [].concat(nos).forEach(n => { if (!n || !n.querySelectorAll) return; const ks = n.classList && n.classList.contains('relNums') ? [n] : [...n.querySelectorAll('.relNums')];
+    ks.forEach(g => [...g.children].forEach(k => { const sp = k.querySelector('span'), rot = sp ? sp.textContent.trim() : ''; if (!rot) return; const off = sem.indexOf(rot) >= 0;
+      if (!ed) { if (off) k.remove(); return; }
+      const w = el('div', { class: 'kWrap' + (off ? ' kOff' : '') }); k.replaceWith(w); w.append(k);   // o × fica ao lado do cartão (botão dentro de botão não vale)
+      w.append(el('button', { type: 'button', class: 'kTira soTela', 'aria-label': (off ? 'Mostrar ' : 'Esconder ') + rot, title: off ? 'Mostrar este número' : 'Esconder este número', text: off ? 'Mostrar' : '×',
+        onclick: e => { e.preventDefault(); e.stopPropagation(); mut(G => { const p = relPartDe(G, d.id); const l = p.semK || (p.semK = []); const i = l.indexOf(rot); if (i >= 0) l.splice(i, 1); else l.push(rot); }); } }));
+    })); });
+  return nos;
+}
 const avisoRel = (txt, n) => txt && n !== doConj(F.conjunto).length ? el('p', { class: 'relAlerta', text: 'Texto editado por você: confira se os números ainda valem.' }) : null;
 function abrirRel() {
   if (!F.conjunto || !conjs[F.conjunto]) return;
