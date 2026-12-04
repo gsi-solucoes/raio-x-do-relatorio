@@ -32,8 +32,13 @@ def test_c_tempo_por_categoria_com_indicadores_escolhidos(os_painel):
     assert antes >= 1
     page.evaluate("""() => { const c = Object.keys(conjs)[0]; acomp[c] = ['total']; salvaAcomp(); render(); }""")
     page.wait_for_timeout(500)
-    depois = page.evaluate("() => { const b = document.querySelector('#blocos'); return { vis: !b.hidden, n: b.querySelectorAll('[aria-label^=\"Tempo\"]').length }; }")
-    assert depois["vis"] and depois["n"] >= 1, depois
+    # F-150 (Galindo, 04/12/2026): os quadros de tempo ficam DENTRO das abas do painel (#blocosEsc), não mais fora delas (#blocos)
+    depois = page.evaluate("() => { const b = document.querySelector('#blocosEsc'); return { vis: !b.hidden, n: b.querySelectorAll('[aria-label^=\"Tempo\"]').length, fora: document.querySelectorAll('#blocos:not([hidden]) [aria-label^=\"Tempo\"]').length }; }")
+    assert depois["vis"] and depois["n"] >= 1 and depois["fora"] == 0, depois
+    page.locator("#btnLay").click()                     # e dá para editar: cada um é um item do layout, arrastável
+    page.wait_for_timeout(400)
+    n_ed = page.evaluate("() => [...document.querySelectorAll('#blocosEsc .layItem[draggable=true]')].filter(w => w.querySelector('[aria-label^=\"Tempo\"]')).length")
+    assert n_ed >= 1, n_ed
 
 
 def test_b_quadro_do_catalogo_diz_a_unidade_e_a_coluna(os_painel):

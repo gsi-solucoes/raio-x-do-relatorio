@@ -1678,7 +1678,7 @@ function render() {
   const meusB = blocosMeus(c); $('#btnEntender').hidden = !(escolhidos.length || meusB.length); $('#blocosEsc').textContent = '';
   $('#meusInd').hidden = !meusB.length; $('#meusGrade').textContent = ''; meusB.forEach(b => $('#meusGrade').append(b.desenha(L, c)));
   const ed = modoEd && !!escolhidos.length; $('#btnLay').hidden = !escolhidos.length; $('#btnLay').textContent = ed ? 'Concluir edição' : 'Editar layout'; $('#abasPainel').hidden = $('#layFerr').hidden = true; $('#blocosEsc').className = 'grid2';
-  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else escolhidos.forEach(b => $('#blocosEsc').append(b.desenha(L, c))); }
+  if (escolhidos.length) { if (layouts[c] || ed) renderLay(c, L, ed); else blocosLay(c, layGet(c)).forEach(x => $('#blocosEsc').append(x.b.desenha(L, c))); }
   const bl = $('#blocos'); bl.textContent = '';
   const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
   const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);
@@ -1706,9 +1706,7 @@ function render() {
     const semV = quadrosSemValor(L, c, todos, rels); semV.forEach(q => bl.append(q));
     const dt = quadroDaParaTirar(c, sv, rels, semV); if (dt) bl.append(dt);
   }
-  if (escolhidos.length && dsD.length >= 2) {   // F-118 (c): quadros de tempo por categoria também aparecem com indicadores escolhidos
-    const qs = quadrosTempoRel(L, c, segundaVolta(c, todos, dsD).ints, relacoes(c, todos)); qs.forEach(q => bl.append(q)); $('#blocos').hidden = !qs.length;
-  }
+  // F-118 (c) → F-150: com indicadores escolhidos, os quadros de tempo são blocos do layout (catálogo 'trel'), não ficam mais fora das abas
   const txs = camposDe(c, 'texto').filter(comDado);
   if (txs.length && !escolhidos.length) bl.append(el('div', { class: 'card' }, el('h3', { text: 'Possíveis repetidos' }), el('p', { class: 'muted', text: 'Registros com texto parecido em “' + txs[0].n + '”, para você decidir.' }),
     el('button', { type: 'button', id: 'btnRep', text: 'Procurar repetidos', onclick: () => procurarRepetidos(L, c, txs[0].n) })));
@@ -2019,13 +2017,13 @@ function bocaIntervalo(c, x) {
   }
   return box;
 }
-function quadrosTempoRel(L, c, ints, rels) {
-  const out = [];
+function quadrosTempoRel(L, c, ints, rels, so) {
+  const out = [], quer = k => so === undefined || so === k;   // F-150: so = '' só o quadro geral; so = nome da coluna só o "por <coluna>"
   (ints || []).forEach(x => {
     const A = x.de, B = x.ate, { ok, inv } = tempoRel(L, A, B), e = estatT(ok); if (!e && !inv.length) return;
     const cols = colsTempo(c, A, B, rels), base = x.nome, tit = base + ' (por ' + nomeCod(c).n + ')';
     const nInv = inv.length;   // F-125 (B-1): a lista só é montada e ordenada ao abrir a janela
-    out.push(quadroAbre(tit, () => abrirJanela(tit, ok.concat(inv).map(y => y[0]).sort((a, b) => COL_N.compare(a.codigo, b.codigo)), c, null, cols),
+    if (quer('')) out.push(quadroAbre(tit, () => abrirJanela(tit, ok.concat(inv).map(y => y[0]).sort((a, b) => COL_N.compare(a.codigo, b.codigo)), c, null, cols),
       el('p', { class: 'muted origemInt', text: 'de ' + A + ' até ' + B }),
       el('p', null, 'Média: ', el('b', { text: e ? Core.hm(e.media) : '—' }), ' · Mediana: ', el('b', { text: e ? Core.hm(e.mediana) : '—' }), ' · Maior: ', el('b', { text: e ? Core.hm(e.maior) : '—' })),
       el('p', { class: 'muted' }, el('b', { text: fmtI(e ? e.n : 0) }), ' ' + unidN(c, e ? e.n : 0) + ' com as duas datas'),
@@ -2034,14 +2032,20 @@ function quadrosTempoRel(L, c, ints, rels) {
       bocaIntervalo(c, x)));
     if (!e) return;
     rels.forEach(k => {
+      if (!quer(k.n)) return;
       const t2 = base + ' por ' + k.n, g = ordenaGrupos(agrupa(ok, y => y[0].v[k.n])), vis = g.slice(0, 10);
       if (!g.length) return;
       const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(y => y[0]), c, null, cols);
-      const tb = el('ul', { class: 'tempoCat' }, vis.map(([v, it]) => { const s = estatT(it), li = el('li', { tabindex: '0', class: 'abre', title: 'Toque para ver a lista' }, el('b', { text: v }), ': média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n));
+      // F-150 (Galindo, 04/12/2026): tempo por grupo em BARRAS (tamanho = mediana), o mais lento em cima e em destaque; os números completos ficam embaixo de cada barra
+      const est = vis.map(([v, it]) => [v, it, estatT(it)]).sort((a, b) => b[2].mediana - a[2].mediana || COL_N.compare(String(a[0]), String(b[0]))), mxM = Math.max(1, ...est.map(x => x[2].mediana || 0));
+      const tb = el('ul', { class: 'tempoCat tcBars' }, est.map(([v, it, s], ix) => { const li = el('li', { tabindex: '0', class: 'abre tcBar' + (ix === 0 ? ' lento' : ''), title: 'Toque para ver a lista' },
+          el('div', { class: 'tcTop' }, el('b', { text: v }), el('span', { class: 'tcTr', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(2, Math.round(100 * (s.mediana || 0) / mxM)) + '%' })), el('strong', { text: Core.hm(s.mediana) })),
+          el('small', { class: 'tcDet' }, 'média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n)));
         li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
+      const fr = est.length >= 2 ? el('p', { class: 'muted bocaFrase', text: 'Mais lento: ' + est[0][0] + ' (mediana ' + Core.hm(est[0][2].mediana) + ') · mais rápido: ' + est[est.length - 1][0] + ' (' + Core.hm(est[est.length - 1][2].mediana) + ')' }) : null;
       const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(y => y[0]), c, null, cols);
       h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
-      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), tb,
+      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), fr, tb,
         g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
     });
   });
@@ -2187,6 +2191,14 @@ function catalogo(c, soIds) {
   if (ds.length >= 2) out.push({ id: 'tempo', grupo: 'num', nome: 'Tempo entre duas datas', get oque() { const p = parTempo(ds); return 'o tempo que passa entre ' + p[0] + ' e ' + p[1] + ', em faixas e dentro do prazo'; }, get conta() { const p = parTempo(ds); return 'mediana do tempo entre ' + p[0] + ' e ' + p[1]; }, get campos() { return parTempo(ds).join(', '); }, get dataCampo() { return parTempo(ds)[0]; },
     ex: L => { const p = parTempo(ds), it = paresTempo(L, p[0], p[1]); return it.length ? 'Mediana: ' + Core.hm(Core.mediana(it.map(x => x[1]))) : null; },
     gauge: L => gaugeTempo(L, c, ds), desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
+  if (ds.length >= 2) {   // F-150 (Galindo, 04/12/2026): os quadros de tempo (F-118 c) são blocos do painel, dentro das abas e editáveis
+    const sv2 = segundaVolta(c, todos, ds), rels = relacoes(c, todos);
+    sv2.ints.forEach(x => [''].concat(rels.map(k => k.n)).forEach(kn => {
+      const nome = kn ? x.nome + ' por ' + kn : x.nome + ' (por ' + nomeCod(c).n + ')', um = L => quadrosTempoRel(L, c, [x], rels, kn)[0] || null;
+      out.push({ id: 'trel' + SEP + x.nome + SEP + kn, grupo: 'graf', auto: true, nome, oque: 'o tempo de ' + x.de + ' até ' + x.ate + (kn ? ', separado por ' + kn : ''), conta: 'média, mediana e maior tempo entre ' + x.de + ' e ' + x.ate, campos: x.de + ', ' + x.ate,
+        ex: L => tempoRel(L, x.de, x.ate).ok.length ? nome : null, desenha: L => um(L) || cartao({ regs: [], nome }, el('p', { class: 'muted', text: 'Sem registros com as duas datas neste filtro.' })) });
+    }));
+  }
   ss.forEach(k => out.push({ id: 'sit' + SEP + k.n, grupo: 'num', nome: '% por ' + k.n, oque: 'a parte de cada ' + k.n + ' no total', conta: 'percentual de registros por ' + k.n, campos: k.n,
     ex: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0), d = destaque(g, k); return g.length ? d[0] + ': ' + fmtP(100 * d[1].length / n) : null; },
     graf: L => { const g = ordenaGrupos(agrupa(L, r => r.v[k.n])), n = g.reduce((a, x) => a + x[1].length, 0); return { itens: g.map(([v, l]) => [v, l.length, l, fmtP(100 * l.length / n)]), abrir: (v, l) => abrir(k.n + ': ' + v, l) }; },
@@ -2248,7 +2260,7 @@ function abrirPainel(c) {
 function janelaAcomp(c, alvoCli) {
   return new Promise(ok => {
     const d = $('#dlgAcomp'), ul = $('#acompLista'), erro = $('#acompErro'); ul.textContent = ''; erro.textContent = '';
-    const cat = catalogo(c), todos = doConj(c), ja = (Array.isArray(acomp[c]) ? acomp[c] : []).filter(i => cat.some(x => x.id === i)), sel = ja.slice();
+    const cat = catalogo(c).filter(b => !b.auto), todos = doConj(c), ja = (Array.isArray(acomp[c]) ? acomp[c] : []).filter(i => cat.some(x => x.id === i)), sel = ja.slice();
     cat.forEach(b => {
       const cx = el('input', { type: 'checkbox', 'aria-label': b.nome }); cx.checked = sel.indexOf(b.id) >= 0;
       cx.onchange = () => { const i = sel.indexOf(b.id); if (cx.checked && i < 0) sel.push(b.id); if (!cx.checked && i >= 0) sel.splice(i, 1); erro.textContent = ''; };
@@ -2364,13 +2376,14 @@ const formasDe = b => FORMAS_TIPO[tipoBloco(b)] || ['numero'];
 const novoK = (L, id) => { if (!L.itens.some(x => x.k === id)) return id; let n = 1; while (L.itens.some(x => x.k === id + '\u0002' + n)) n++; return id + '\u0002' + n; };
 // layout efetivo do conjunto (cópia): o salvo, ou o padrão da etapa 2; sempre em dia com "O que acompanhar" (desmarcado sai; novo entra no fim da 1ª aba)
 function layGet(c) {
-  const ids = Array.isArray(acomp[c]) ? acomp[c] : [], raw = layouts[c];
+  const esc = Array.isArray(acomp[c]) ? acomp[c] : [], auto = esc.length ? idsAuto(c) : [], ids = esc.concat(auto.filter(i => esc.indexOf(i) < 0)), raw = layouts[c];
   const L = raw ? { abas: raw.abas.map(a => Object.assign({}, a)), itens: raw.itens.map(i => Object.assign({}, i)) } : { abas: [{ id: 'a1', nome: 'Painel' }], itens: [] };
   const ab = new Set(L.abas.map(a => a.id)); L.itens = L.itens.filter(i => ids.indexOf(i.id) >= 0); L.itens.forEach(i => { if (!ab.has(i.aba)) i.aba = L.abas[0].id; });
-  blocosEscolhidos(c).forEach(b => { if (!L.itens.some(i => i.id === b.id)) L.itens.push({ k: novoK(L, b.id), id: b.id, aba: L.abas[0].id, tam: 'm', oculto: false, forma: '' }); });
+  blocosEscolhidos(c).concat(auto.length ? catalogo(c, auto) : []).forEach(b => { if (!L.itens.some(i => i.id === b.id)) L.itens.push({ k: novoK(L, b.id), id: b.id, aba: L.abas[0].id, tam: 'm', oculto: false, forma: '' }); });
   L.itens = L.itens.slice(0, 200);   // mesmo teto do validador: o app nunca grava layout que ele mesmo recusaria
   return L;
 }
+const idsAuto = c => catalogo(c).filter(b => b.auto).map(b => b.id);   // F-150
 const layMut = (c, fn) => { const L = layGet(c); fn(L); layouts[c] = L; salvaLay(); render(); };
 const abaAberta = (c, L) => L.abas.find(a => a.id === abaAb[c]) || L.abas[0];
 const blocosLay = (c, L) => { const m = new Map(catalogo(c, L.itens.map(i => i.id)).map(b => [b.id, b])); return L.itens.map(i => ({ i, b: m.get(i.id) })).filter(x => x.b); };
