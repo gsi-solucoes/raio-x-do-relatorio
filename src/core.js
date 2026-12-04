@@ -108,7 +108,7 @@ var Core = (function () {
     return h ? h + ' h ' + (mi < 10 ? '0' : '') + mi + ' min' : mi + ' min';
   }
   function mediana(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
-  function pctDentro(durs, limiteMs) { return durs.length ? 100 * durs.filter(function (x) { return x <= limiteMs; }).length / durs.length : null; }
+  function pctDentro(durs, limiteMs) { return durs.length && limiteMs != null ? 100 * durs.filter(function (x) { return x <= limiteMs; }).length / durs.length : null; }
   function msISO(s) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : null; }
   // meta: acima da meta fica verde; senão "faltam X para a meta"
   function meta(pct, alvo) {

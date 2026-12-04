@@ -298,6 +298,7 @@ header.top .gsi,header.top>label.pick{margin:0}
 #ferr #acRow{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}#ferr #acRow[hidden]{display:none}
 body[data-tela=config] #acRow,body[data-tela=rel] #acRow{display:none}
 #ferr .ajudaTopo{flex:1 0 100%;margin:0;font-size:12px}
+.oqueE{margin:0 0 6px;font-size:18px}.oqueEtxt{margin:0 0 10px}
 #composicao{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin:0 0 14px}
 #composicao:empty{display:none}
 #composicao .cq{margin:0;min-width:0;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -490,7 +491,7 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
 
 <main>
 <section id="painel" class="band">
-  <div id="semDados" class="card vazio">Nenhum relatório carregado ainda. Toque em “Carregar dados” e escolha um arquivo.<div class="row" style="margin-top:10px"><button type="button" id="btnHist0">Histórico de alterações</button></div></div>
+  <div id="semDados" class="card vazio"><h2 class="oqueE">O que o Raio X do Relatório faz</h2><p class="oqueEtxt">Você traz os dados de um relatório (planilha, CSV, JSON, XML, PDF ou foto) e o Raio X mostra os números, os gráficos e os tempos, e monta o relatório em Excel. Tudo fica no seu aparelho, nada vai para a internet.</p><p><b>Traga os dados:</b> toque em “Carregar dados” e escolha um arquivo.</p><div class="row" style="margin-top:10px"><button type="button" id="btnHist0">Histórico de alterações</button></div></div>
   <div id="comDados" hidden>
     <section id="composicao" aria-label="Resumo do painel"></section>
     <div id="faixaAjuda" class="faixaAjuda" hidden></div>
@@ -552,7 +553,7 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
   <div class="card"><h3>Metas</h3>
     <div class="grid2">
       <label class="f">Meta dos indicadores em % (padrão 90; deixe vazio para não ter meta)<input type="number" id="cfgMeta" min="0" max="100"></label>
-      <label class="f">Prazo para “dentro do prazo”, em horas (padrão 24)<input type="number" id="cfgPrazo" min="1"></label>
+      <label class="f">Prazo para “dentro do prazo”, em horas (deixe vazio se não houver prazo)<input type="number" id="cfgPrazo" min="1"></label>
       <label class="f">Outros valores de situação que contam como cancelados, separados por ponto e vírgula (já valem: cancelado, desfeito, estornado, anulado, devolvido)<input type="text" id="cfgCanc" maxlength="200"></label>
     </div>
     <p class="muted" id="cfgHoje"></p>

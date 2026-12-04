@@ -70,7 +70,8 @@ const NOME_RUIM = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u
 const CLI_PADRAO = 'Meu cliente', CLI_MAX = 50, CLI_NOME = 60;
 const CLI_CORES = ['#22D3EE', '#14B8A6', '#38BDF8', '#34D399', '#67E8F9', '#5EEAD4', '#0891B2', '#A5F3FC'];   // ⚖️ D-103: paleta de 8, a próxima livre
 const CLI_LS = ['gos_cfg', 'raiox_fmt', 'raiox_conj', 'raiox_acomp', 'raiox_meus', 'raiox_sin', 'raiox_contas', 'raiox_layout', 'raiox_relatorio'];
-const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: 24, sinonimos: '', cancelados: '' };
+const temPrazo = () => cfg.prazoH > 0, prazoMs = () => cfg.prazoH > 0 ? cfg.prazoH * 3600000 : null;   // F-153 (b): sem prazo na Config, nenhum cartão de prazo
+const CFG0 = { cliente: '', area: '', logo: '', meta: 90, prazoH: null, sinonimos: '', cancelados: '' };
 const cliLegado = c => c.id === 'c1';
 function cliK(k, c) { return !c || cliLegado(c) || CLI_LS.indexOf(k) < 0 ? k : k + '@' + c.id; }
 const cliNome = s => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
@@ -1682,7 +1683,7 @@ function render() {
   const bl = $('#blocos'); bl.textContent = '';
   const bc = boca(c), qp = quadroPapeis(c, todos);   // V2.19 E19b: "Preciso da sua ajuda" com o papel das categorias (F-144: vai para a faixa âmbar da composição)
   const dsD0 = ds.filter(k => todos.some(r => r.v[k.n])), comp = composicao(L, c, todos, ds, dsD0, cats, cd);
-  { const tp = dsD0.length >= 2 ? (parTempo(dsD0), paresTempo(L, F.tA, F.tB).map(x => x[1])) : [], pc = Core.pctDentro(tp, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;   // Config: "Hoje: 64% dentro do prazo"
+  { const tp = dsD0.length >= 2 ? (parTempo(dsD0), paresTempo(L, F.tA, F.tB).map(x => x[1])) : [], pc = Core.pctDentro(tp, prazoMs()), mt = cfg.meta === undefined ? 90 : cfg.meta;   // Config: "Hoje: 64% dentro do prazo"
     $('#cfgHoje').textContent = pc == null ? '' : 'Hoje: ' + Math.round(pc) + '% dos ' + unidN(c, 2) + ' dentro do prazo.' + (mt != null && pc < mt ? ' Faltam ' + Math.round(mt - pc) + ' pontos para a meta.' : ''); }
   const faixa = $('#faixaAjuda'), gx = $('#gerarXlsx'); $('#cardRelLinha').append(gx); faixa.textContent = ''; faixa.hidden = !qp;
   if (qp) { faixa.append(qp, gx); $('#cardRel').hidden = true; } else $('#cardRel').hidden = false;
@@ -1724,12 +1725,12 @@ function parTempo(ds) { if (!ds.some(x => x.n === F.tA)) F.tA = ds[0].n; if (!ds
 const paresTempo = (L, A, B) => { const itens = []; L.forEach(r => { const a = Core.msISO(r.v[A]), b = Core.msISO(r.v[B]); if (a != null && b != null && b >= a) itens.push([r, b - a]); }); return itens; };
 function cartaoTempo(L, c, ds, titulo) {
   parTempo(ds); const itens = paresTempo(L, F.tA, F.tB);
-  const durs = itens.map(x => x[1]), pct = Core.pctDentro(durs, cfg.prazoH * 3600000), m = Core.meta(pct, cfg.meta);
+  const durs = itens.map(x => x[1]), pct = Core.pctDentro(durs, prazoMs()), m = Core.meta(pct, cfg.meta);
   const sa = el('select', { 'aria-label': 'De' }, ds.map(x => el('option', { value: x.n, text: x.n }))), sb = el('select', { 'aria-label': 'Até' }, ds.map(x => el('option', { value: x.n, text: x.n })));
   sa.value = F.tA; sb.value = F.tB; sa.onchange = () => { F.tA = sa.value; render(); }; sb.onchange = () => { F.tB = sb.value; render(); };
   const fx = Core.FAIXAS.map((n, i) => [n, 0, []]); itens.forEach(([r, d]) => { const f = fx[Core.faixa(d)]; f[1]++; f[2].push(r); });
   return el('div', { class: 'card', id: 'cartaoTempo' }, el('h3', { text: titulo || 'Tempo entre datas' }), el('div', { class: 'row' }, sa, ' → ', sb),
-    el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
+    el('p', null, 'Mediana: ', el('b', { text: Core.hm(Core.mediana(durs)) })), !temPrazo() ? null : el('p', { class: pct != null && m.ok ? 'good' : '' }, 'Dentro de ' + cfg.prazoH + ' h: ', el('b', { text: pct == null ? '—' : pct.toFixed(1).replace('.', ',') + '%' }), m.txt ? ' · ' + m.txt : ''),
     barras(fx, (k, l) => abrirJanela(k + ' (' + F.tA + ' → ' + F.tB + ')', l, c)));   // F-144: os 3 mostradores moram na composição do alto do painel (composicao)
 }
 // F-144 (tema raio X): três mostradores redondos (no prazo, tempo típico, maior tempo), só desenho; os números são os do cartão
@@ -1752,7 +1753,7 @@ function mostradoresTempo(durs, pct) {
   if (!durs.length) return null;
   const mx = maxA(durs), md = Core.mediana(durs), mt = cfg.meta === undefined ? 90 : cfg.meta, media = durs.reduce((a, b) => a + b, 0) / durs.length;
   const nota1 = mt == null ? 'prazo da Config' : 'meta ' + mt + '%' + (pct != null && pct < mt ? ' · faltam ' + Math.round(mt - pct) + ' pontos' : pct != null ? ' · meta batida' : '');
-  return el('div', { class: 'mostradores' }, mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, nota1),
+  return el('div', { class: 'mostradores' }, temPrazo() ? mostrador('No prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct == null ? '—' : Math.round(pct) + '%', pct == null ? 0 : pct / 100, nota1) : null,
     mostrador('Tempo típico', Core.hm(md), mx ? md / mx : 0, 'valor do meio · média ' + Core.hm(media)), mostrador('Maior tempo', Core.hm(mx), 1, 'o que mais demorou'));
 }
 // F-144 (arrumação do modelo, Galindo 03/12/2026): composição do alto do painel, na ordem do modelo (Painel.dc.html), tudo calculado dos dados reais:
@@ -1777,8 +1778,8 @@ function composicaoCel(box, L, c, cats, cd, cp, tempo, durs, un, Un) {
   kt.style.setProperty('--topo', '#22D3EE'); kt.classList.add('kpiCel');
   const kpis = el('section', { class: 'cq cqKpis cqCelKpis', id: 'cardKpis', 'aria-label': 'Números do painel' }, kt);
   if (durs.length) {
-    const mx = maxA(durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, cfg.prazoH * 3600000), mt = cfg.meta === undefined ? 90 : cfg.meta;
-    kpis.append(kp('Tempo típico', Core.hm(md), 'média ' + Core.hm(media), '#14B8A6'), kp('Maior tempo', Core.hm(mx), 'o mais demorado', '#38BDF8'), kp('No prazo', pct == null ? '—' : Math.round(pct) + '%', mt != null ? 'meta ' + mt + '%' : 'prazo da Config', '#34D399'));
+    const mx = maxA(durs), md = Core.mediana(durs), media = durs.reduce((a, b) => a + b, 0) / durs.length, pct = Core.pctDentro(durs, prazoMs()), mt = cfg.meta === undefined ? 90 : cfg.meta;
+    kpis.append(kp('Tempo típico', Core.hm(md), 'média ' + Core.hm(media), '#14B8A6'), kp('Maior tempo', Core.hm(mx), 'o mais demorado', '#38BDF8'), ...(temPrazo() ? [kp('No prazo', pct == null ? '—' : Math.round(pct) + '%', mt != null ? 'meta ' + mt + '%' : 'prazo da Config', '#34D399')] : []));
   }
   box.append(kpis);
   if (meses.length >= 2) {
@@ -1826,7 +1827,7 @@ function composicao(L, c, todos, ds, dsD, cats, cd) {
     }
   }
   if (durs.length) {
-    const pct = Core.pctDentro(durs, cfg.prazoH * 3600000);
+    const pct = Core.pctDentro(durs, prazoMs());
     fileira1.push(el('section', { class: 'card cq cqDials', id: 'cardMostradores', 'aria-label': 'Mostradores de ' + F.tA + ' a ' + F.tB }, mostradoresTempo(durs, pct)));
   }
   fileira1.forEach(e => box.append(e)); if (fileira1.length === 1) fileira1[0].classList.add('cqTodo');
@@ -1857,7 +1858,7 @@ function composicao(L, c, todos, ds, dsD, cats, cd) {
     const svg = sv('svg', { viewBox: '0 0 240 120', width: '100%', height: 120, role: 'img', 'aria-label': Un + ' por mês: ' + ms.map(m => nm(m[0]) + ' ' + m[1].length).join(', ') },
       sv('line', { x1: 10, y1: 100, x2: 230, y2: 100, stroke: '#2B5560' }), sv('path', { d: linha + ' L' + n4(X(ms.length - 1)) + ' 100 L30 100 Z', fill: 'rgba(34,211,238,0.14)' }), sv('path', { d: linha, fill: 'none', stroke: '#22D3EE', 'stroke-width': 2, class: 'brilho' }),
       ...ms.flatMap((m, i) => [sv('circle', { cx: n4(X(i)), cy: n4(Y(m[1].length)), r: 4, fill: '#E0FDFF' }), svgTxt(String(m[1].length), { x: n4(X(i)), y: n4(Y(m[1].length) - 9), 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 12, 'font-weight': 700, 'font-family': 'Inter,sans-serif' }), svgTxt(nm(m[0]), { x: n4(X(i)), y: 116, 'text-anchor': 'middle', fill: '#7FB3BC', 'font-size': 11, 'font-weight': 500, 'font-family': 'Inter,sans-serif' })]));
-    const pct = durs.length ? Core.pctDentro(durs, cfg.prazoH * 3600000) : null, tr = (rot, v) => el('div', { class: 'trilha' }, el('div', { class: 'trilhaT' }, el('span', { text: rot }), el('strong', { text: Math.round(v) + '%' })), el('div', { class: 'trilhaF' }, el('div', { style: 'width:' + Math.max(0, Math.min(100, v)) + '%' })));
+    const pct = durs.length ? Core.pctDentro(durs, prazoMs()) : null, tr = (rot, v) => el('div', { class: 'trilha' }, el('div', { class: 'trilhaT' }, el('span', { text: rot }), el('strong', { text: Math.round(v) + '%' })), el('div', { class: 'trilhaF' }, el('div', { style: 'width:' + Math.max(0, Math.min(100, v)) + '%' })));
     fileira2.push(el('section', { class: 'card cq cqMes', id: 'cardMes', 'aria-label': Un + ' por mês' }, el('h3', { text: Un + ' por mês' }), svg,
       durs.length ? el('div', { class: 'trilhas' }, pct != null ? tr('Dentro do prazo (' + Core.fmtPrazo(cfg.prazoH) + ')', pct) : null, tr(Un + ' com as duas datas', 100 * durs.length / L.length)) : null));
   }
@@ -2079,8 +2080,8 @@ function quadroMaisAntigo(L, c, rels) {
 }
 // velocímetro do Tempo entre duas datas: % dentro do prazo da Config (9c.10)
 function gaugeTempo(L, c, ds) {
-  parTempo(ds); const it = paresTempo(L, F.tA, F.tB), lim = cfg.prazoH * 3600000, dentro = it.filter(x => x[1] <= lim).map(x => x[0]);
-  return { pct: Core.pctDentro(it.map(x => x[1]), lim), rot: 'Dentro de ' + Core.fmtPrazo(cfg.prazoH), lista: dentro, abrir: () => abrirJanela('Dentro de ' + Core.fmtPrazo(cfg.prazoH) + ' (' + F.tA + ' → ' + F.tB + ')', dentro, c) };
+  parTempo(ds); const it = paresTempo(L, F.tA, F.tB), lim = prazoMs(), dentro = it.filter(x => x[1] <= lim).map(x => x[0]);
+  return { pct: Core.pctDentro(it.map(x => x[1]), lim), rot: temPrazo() ? 'Dentro de ' + Core.fmtPrazo(cfg.prazoH) : 'Sem prazo na Config', lista: dentro, abrir: () => abrirJanela('Dentro de ' + Core.fmtPrazo(cfg.prazoH) + ' (' + F.tA + ' → ' + F.tB + ')', dentro, c) };
 }
 function procurarRepetidos(L, c, campo) {
   const base = L.slice(0, 5000), pares = Core.repetidos(base, r => r.v[campo] || '', Core.lerSinonimos(cfg.sinonimos)).slice(0, 100);
@@ -3100,9 +3101,9 @@ function xlBloco(b, c, L) {
   }
   if (t === 'mes') return graf([...agrupa(L, r => (r.v[k] || '').slice(0, 7))].sort((a, b2) => a[0] < b2[0] ? -1 : 1).map(([m, l]) => [fmtM(m), XI(l.length), l.length]));
   if (t === 'tempo') {
-    const ds = camposDe(c, 'data'); parTempo(ds); const durs = paresTempo(L, F.tA, F.tB).map(x => x[1]), pct = Core.pctDentro(durs, cfg.prazoH * 3600000), fx = Core.FAIXAS.map(n => [n, 0]);
+    const ds = camposDe(c, 'data'); parTempo(ds); const durs = paresTempo(L, F.tA, F.tB).map(x => x[1]), pct = Core.pctDentro(durs, prazoMs()), fx = Core.FAIXAS.map(n => [n, 0]);
     durs.forEach(d => { fx[Core.faixa(d)][1]++; });
-    return { titulo: T, rot: ['De', 'Até', 'Mediana', 'Dentro de ' + cfg.prazoH + ' h'], val: [F.tA, F.tB, Core.hm(Core.mediana(durs)), pct == null ? '—' : fmtP(pct)], linhas: fx.map(([n, q]) => [n, XI(q), q]) };
+    return { titulo: T, rot: ['De', 'Até', 'Mediana'].concat(temPrazo() ? ['Dentro de ' + cfg.prazoH + ' h'] : []), val: [F.tA, F.tB, Core.hm(Core.mediana(durs))].concat(temPrazo() ? [pct == null ? '—' : fmtP(pct)] : []), linhas: fx.map(([n, q]) => [n, XI(q), q]) };
   }
   if (t === 'sit') { const g = ordenaGrupos(agrupa(L, r => r.v[k])), n = g.reduce((a, x) => a + x[1].length, 0); return graf(g.map(([v, l]) => [v, fmtP(100 * l.length / n), l.length])); }
   if (t === 'vazio') return cart(['Registros'], [XI(L.filter(r => !r.v[k]).length)]);
@@ -3297,7 +3298,7 @@ function relDefs(c, L) {
   const h0 = new Date(), hoje0 = new Date(h0.getFullYear(), h0.getMonth(), h0.getDate()).getTime(), agora = Date.now(), abre = (t, l) => abrirJanela(t, l, c);
   const abertos = sit ? L.filter(r => emAberto(r, sit)) : [];
   const abData = cd && sit ? abertos.filter(r => r.v[cd]).map(r => ({ r, d: Core.idadeDias(r.v[cd], hoje0) })).filter(x => x.d != null) : [];
-  const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && agora - m > cfg.prazoH * 3600000; }).map(x => x.r);
+  const atras = abData.filter(x => { const m = msAny(x.r.v[cd]); return m != null && temPrazo() && agora - m > prazoMs(); }).map(x => x.r);
   const gOrd = gs.filter(k => { const z = new Set(L.map(r => r.v[k.n]).filter(Boolean)).size; return z >= 2 && z < L.length; }).slice(0, 3), nOk = ns.filter(k => numeros(L, k.n).length >= 1).slice(0, 3), n1 = ns.find(k => jeitoDe(L, k.n) !== 'nunca');
   const achados = relAchados(c, L), bc = boca(c), pl = bc ? bc.plural : 'registros', sob = n => sobreOque(bc, n);   // V2.19 E19b: a boca fala pelo cérebro
   const deOnde = t => el('p', { class: 'muted deOnde', text: t });
@@ -3368,8 +3369,8 @@ function relDefs(c, L) {
       const conc = L.filter(r => !emAberto(r, sit)), pc = 100 * conc.length / N, mo = metaOpts(pc);
       cards.push(kpi('Concluídos', fmtP(pc), { lista: conc, fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl, N, fmtI(conc.length) + ' concluídos ÷ ' + fmtI(N) + ' (coluna ' + sit + ')') }));
     }
-    if (cd && sit) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)', 'prazo da Config (mudar em Config)'], de: de(qtdUn(bc, atras.length), N, 'em aberto há mais de ' + Core.fmtPrazo(cfg.prazoH) + ' pela coluna ' + cd) }));
-    if (ds.length >= 2) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), cfg.prazoH * 3600000); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl + ' com as duas datas', N, 'tempo entre ' + F.tA + ' e ' + F.tB + ' até ' + Core.fmtPrazo(cfg.prazoH)) })); } }
+    if (cd && sit && temPrazo()) cards.push(kpi('Atrasados', fmtI(atras.length), { lista: atras, titulo: 'Atrasados', sub: [fmtI(atras.length) + ' atrasados (mais de ' + Core.fmtPrazo(cfg.prazoH) + ' em aberto)', 'prazo da Config (mudar em Config)'], de: de(qtdUn(bc, atras.length), N, 'em aberto há mais de ' + Core.fmtPrazo(cfg.prazoH) + ' pela coluna ' + cd) }));
+    if (ds.length >= 2 && temPrazo()) { parTempo(ds); const it = paresTempo(L, F.tA, F.tB), pct = Core.pctDentro(it.map(x => x[1]), prazoMs()); if (pct != null) { const mo = metaOpts(pct); cards.push(kpi('Dentro de ' + Core.fmtPrazo(cfg.prazoH), fmtP(pct), { lista: it.map(x => x[0]), fora: mo.fora, bom: mo.bom, sub: [mo.txt], de: de('% d' + (/as$/.test(pl) || pl === 'O.S.' ? 'as ' : 'os ') + pl + ' com as duas datas', N, 'tempo entre ' + F.tA + ' e ' + F.tB + ' até ' + Core.fmtPrazo(cfg.prazoH)) })); } }
     nOk.forEach(k => {
       const v = numeros(L, k.n), com = semCanc(L, k.n).filter(r => Core.numero(r.v[k.n]) != null), soma = fx => numeros(fx, k.n).length ? numeros(fx, k.n).reduce((a, x) => a + x, 0) : null, med = fx => Core.mediana(numeros(fx, k.n));
       const un = Core.cerebro.ehDinheiro(k.n) ? 'R$' : k.n, dv = fx => fmtDin(k.n, fx), cn = canceladosDe(L, k.n), semC = cn.n ? ', sem os ' + fmtI(cn.n) + ' cancelados' : '';
@@ -3384,7 +3385,7 @@ function relDefs(c, L) {
     });
     // V2.19 E19c (H-02): se todos os em aberto estão atrasados, o prazo está perdendo o poder de separar: avisa e sugere (a mediana do tempo até resolver); só muda se a pessoa aceitar
     const extra = [];
-    if (cd && sit && abertos.length >= 2 && atras.length === abertos.length) {
+    if (cd && sit && temPrazo() && abertos.length >= 2 && atras.length === abertos.length) {
       extra.push(el('p', { class: 'relAlerta', text: 'Todos os ' + qtdUn(bc, abertos.length) + ' em aberto estão atrasados com o prazo de ' + Core.fmtPrazo(cfg.prazoH) + ' (prazo da Config).' }));
       let med = null; if (ds.length >= 2) { parTempo(ds); med = Core.mediana(paresTempo(L, F.tA, F.tB).map(x => x[1])); }
       const sug = med != null && Number.isFinite(med) && med > 0 ? Math.max(1, Math.ceil(med / 3600000)) : null, ir = el('button', { type: 'button', text: 'Mudar o prazo na Config', onclick: () => { abas('config'); const i = $('#cfgPrazo'); i.scrollIntoView(); i.focus(); } });
@@ -3395,7 +3396,7 @@ function relDefs(c, L) {
     const medidas = nOk.map(k => { const v = numeros(L, k.n), e = Core.estat(v); if (!e) return null; const dv = x => fmtDin(k.n, x);
       return jeitoDe(L, k.n) === 'nunca' ? { nome: k.n, jeito: 'nunca', media: dv(e.media), min: dv(e.min), max: dv(e.max) }
         : { nome: k.n, total: dv(v.reduce((a, x) => a + x, 0)), mediana: dv(e.mediana), media: dv(e.media), mediaN: e.media, medianaN: e.mediana, cancN: canceladosDe(L, k.n).n }; }).filter(Boolean);
-    const ab = sit && N ? { n: abertos.length, atrasados: cd ? atras.length : null, prazo: cd ? Core.fmtPrazo(cfg.prazoH) : null } : null;
+    const ab = sit && N ? { n: abertos.length, atrasados: cd && temPrazo() ? atras.length : null, prazo: cd && temPrazo() ? Core.fmtPrazo(cfg.prazoH) : null } : null;
     return [el('div', { class: 'relNums' }, cards), ...extra, pTexto('numeros', { n: N, abertos: ab, medidas }), pTexto('comparacao', fatosComp())].filter(Boolean);
   } });
   defs.push({ id: 'achados', tit: 'O que o Raio X encontrou', frase: 'O que foge do comum e merece atenção.', desenha: () => {
@@ -3406,7 +3407,7 @@ function relDefs(c, L) {
     defs.push({ id: 'pend', tit: 'Pendências por idade', frase: 'Há quanto tempo os registros em aberto esperam.', desenha: () => {
       const fx = Core.FAIXAS_IDADE.map(n => [n, 0, []]); abData.forEach(x => { const f = Core.faixaIdade(x.d); if (f >= 0) { fx[f][1]++; fx[f][2].push(x.r); } });
       return [barras(fx, (k, l) => abre(k, l)), el('p', { class: 'muted', text: 'Idade contada até ' + fmtD(hojeISO()) + '.' }),
-        pTexto('pendencias', { abertos: abertos.length, atrasados: atras.length, prazo: Core.fmtPrazo(cfg.prazoH), dias: abData.reduce((m, x) => x.d > m ? x.d : m, -Infinity) })].filter(Boolean);
+        pTexto('pendencias', { abertos: abertos.length, atrasados: temPrazo() ? atras.length : null, prazo: temPrazo() ? Core.fmtPrazo(cfg.prazoH) : null, dias: abData.reduce((m, x) => x.d > m ? x.d : m, -Infinity) })].filter(Boolean);
     } });
     defs.push({ id: 'antigos', tit: 'Os 10 mais antigos em aberto', frase: 'Há quanto tempo os registros em aberto esperam.', desenha: () => {
       const cod = camposDe(c, 'codigo')[0], top = abData.filter(x => x.d >= 0).sort((a, b) => a.r.v[cd] < b.r.v[cd] ? -1 : a.r.v[cd] > b.r.v[cd] ? 1 : (a.r.codigo < b.r.codigo ? -1 : 1)).slice(0, 10);
@@ -3671,7 +3672,7 @@ function renderUnid() {
   });
 }
 function iniciaConfig() {
-  const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) || 24)) : i.value; salvaCfg(); topo(); render(); }; };
+  const lig = (id, k, num) => { const i = $(id); i.value = cfg[k] == null ? '' : cfg[k]; i.oninput = () => { cfg[k] = num ? (k === 'meta' ? (isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null) : (parseFloat(i.value) > 0 ? parseFloat(i.value) : null)) : i.value; salvaCfg(); topo(); render(); }; };
   lig('#cfgCliente', 'cliente'); lig('#cfgArea', 'area'); lig('#cfgMeta', 'meta', true); lig('#cfgPrazo', 'prazoH', true); lig('#cfgSin', 'sinonimos'); lig('#cfgCanc', 'cancelados');
   $('#cfgLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > LIM.logo) { toast('Logo grande demais (' + mb(f.size) + '; o limite é ' + mb(LIM.logo) + ').'); e.target.value = ''; return; } const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cfg.logo = cv.toDataURL('image/png'); salvaCfg(); topo(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast('Não consegui ler essa imagem.'); img.src = URL.createObjectURL(f); e.target.value = ''; };
   $('#compAprendeu').onclick = compartilharAprendizado;   // F-101
