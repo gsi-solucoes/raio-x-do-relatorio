@@ -1743,10 +1743,9 @@ function mostrador(rotulo, valor, frac, nota) {
   }
   svg.append(sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#1A353D', 'stroke-width': 10 }),
     sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#22D3EE', 'stroke-width': 10, 'stroke-dasharray': n4(C * f) + ' ' + n4(C), transform: 'rotate(-90 100 100)', class: 'brilho' }),
-    sv('line', { x1: 100, y1: 100, x2: n4(100 + 50 * Math.cos(an)), y2: n4(100 + 50 * Math.sin(an)), stroke: '#E0FDFF', 'stroke-width': 2 }),
-    sv('circle', { cx: 100, cy: 100, r: 4, fill: '#E0FDFF' }),
-    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 130 + 17 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 14, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
-      : [svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
+    sv('circle', { cx: n4(100 + 62 * Math.cos(an)), cy: n4(100 + 62 * Math.sin(an)), r: 7, fill: '#E0FDFF', class: 'mPonta' }),   // F-150: o ponteiro cruzava o número; agora só uma bolinha na ponta do arco
+    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 98 + 22 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 18, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
+      : [svgTxt(valor, { x: 100, y: 110, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 28, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
   return el('div', { class: 'mostradorItem' }, svg, el('span', { class: 'mRot', text: rotulo }), el('span', { class: 'mNota', text: nota }));
 }
 function mostradoresTempo(durs, pct) {
@@ -2037,15 +2036,15 @@ function quadrosTempoRel(L, c, ints, rels, so) {
       if (!g.length) return;
       const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(y => y[0]), c, null, cols);
       // F-150 (Galindo, 04/12/2026): tempo por grupo em BARRAS (tamanho = mediana), o mais lento em cima e em destaque; os números completos ficam embaixo de cada barra
-      const est = vis.map(([v, it]) => [v, it, estatT(it)]).sort((a, b) => b[2].mediana - a[2].mediana || COL_N.compare(String(a[0]), String(b[0]))), mxM = Math.max(1, ...est.map(x => x[2].mediana || 0));
+      const est = vis.map(([v, it]) => [v, it, estatT(it)]).sort((a, b) => b[2].mediana - a[2].mediana || COL_N.compare(String(a[0]), String(b[0]))), mxM = est.reduce((m, x) => Math.max(m, x[2].mediana || 0), 1);
       const tb = el('ul', { class: 'tempoCat tcBars' }, est.map(([v, it, s], ix) => { const li = el('li', { tabindex: '0', class: 'abre tcBar' + (ix === 0 ? ' lento' : ''), title: 'Toque para ver a lista' },
-          el('div', { class: 'tcTop' }, el('b', { text: v }), el('span', { class: 'tcTr', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(2, Math.round(100 * (s.mediana || 0) / mxM)) + '%' })), el('strong', { text: Core.hm(s.mediana) })),
+          el('div', { class: 'tcTop' }, el('b', { text: v }), ' ', el('span', { class: 'tcTr', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(2, Math.round(100 * (s.mediana || 0) / mxM)) + '%' })), ' ', el('strong', { 'data-v': Core.hm(s.mediana), 'aria-hidden': 'true' })), ' ',   // o número da barra vem do CSS (attr): o texto da linha continua média · mediana · maior
           el('small', { class: 'tcDet' }, 'média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n)));
         li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
       const fr = est.length >= 2 ? el('p', { class: 'muted bocaFrase', text: 'Mais lento: ' + est[0][0] + ' (mediana ' + Core.hm(est[0][2].mediana) + ') · mais rápido: ' + est[est.length - 1][0] + ' (' + Core.hm(est[est.length - 1][2].mediana) + ')' }) : null;
       const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(y => y[0]), c, null, cols);
       h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
-      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), fr, tb,
+      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, el('span', { class: 'medida', text: 'mediana do tempo' }), h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), fr, tb,
         g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
     });
   });
@@ -2191,11 +2190,12 @@ function catalogo(c, soIds) {
   if (ds.length >= 2) out.push({ id: 'tempo', grupo: 'num', nome: 'Tempo entre duas datas', get oque() { const p = parTempo(ds); return 'o tempo que passa entre ' + p[0] + ' e ' + p[1] + ', em faixas e dentro do prazo'; }, get conta() { const p = parTempo(ds); return 'mediana do tempo entre ' + p[0] + ' e ' + p[1]; }, get campos() { return parTempo(ds).join(', '); }, get dataCampo() { return parTempo(ds)[0]; },
     ex: L => { const p = parTempo(ds), it = paresTempo(L, p[0], p[1]); return it.length ? 'Mediana: ' + Core.hm(Core.mediana(it.map(x => x[1]))) : null; },
     gauge: L => gaugeTempo(L, c, ds), desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
-  if (ds.length >= 2) {   // F-150 (Galindo, 04/12/2026): os quadros de tempo (F-118 c) são blocos do painel, dentro das abas e editáveis
+  if (ds.length >= 2 && (!soIds || soIds.some(i => i.indexOf('trel' + SEP) === 0))) {   // F-150 (Galindo, 04/12/2026): os quadros de tempo (F-118 c) são blocos do painel, dentro das abas e editáveis
     const sv2 = segundaVolta(c, todos, ds), rels = relacoes(c, todos);
     sv2.ints.forEach(x => [''].concat(rels.map(k => k.n)).forEach(kn => {
       const nome = kn ? x.nome + ' por ' + kn : x.nome + ' (por ' + nomeCod(c).n + ')', um = L => quadrosTempoRel(L, c, [x], rels, kn)[0] || null;
-      out.push({ id: 'trel' + SEP + x.nome + SEP + kn, grupo: 'graf', auto: true, nome, oque: 'o tempo de ' + x.de + ' até ' + x.ate + (kn ? ', separado por ' + kn : ''), conta: 'média, mediana e maior tempo entre ' + x.de + ' e ' + x.ate, campos: x.de + ', ' + x.ate,
+      out.push({ id: 'trel' + SEP + x.chave + SEP + kn,   // chave fixa: renomear o intervalo não perde o lugar no layout
+        grupo: 'graf', auto: true, nome, oque: 'o tempo de ' + x.de + ' até ' + x.ate + (kn ? ', separado por ' + kn : ''), conta: 'média, mediana e maior tempo entre ' + x.de + ' e ' + x.ate, campos: x.de + ', ' + x.ate,
         ex: L => tempoRel(L, x.de, x.ate).ok.length ? nome : null, desenha: L => um(L) || cartao({ regs: [], nome }, el('p', { class: 'muted', text: 'Sem registros com as duas datas neste filtro.' })) });
     }));
   }
@@ -2219,9 +2219,13 @@ function catalogo(c, soIds) {
     out.push({ id: 'conta' + SEP + x.nome, grupo: 'num', nome: x.nome, oque: 'a conta personalizada ' + x.nome, conta: x.formula, campos: cf.length ? cf.join(', ') : 'nenhum campo específico, conta os registros',
       ex: L => fmtConta(valorConta(c, x.nome, L)),
       desenha: L => cartao({ regs: L, nome: x.nome }, kpiBtn('', fmtConta(valorConta(c, x.nome, L)), '', () => abrir(x.nome, L))) }); });
+  // F-150 (regra do Galindo, 04/12/2026): todo gráfico diz, no canto, o que o número mede (como o "média em dias" do Tempo por fornecedor)
+  const un2 = unidN(c, 2), MED = { cat: 'nº de ' + un2, mes: 'nº de ' + un2, sit: '% do total', numcat: null, trel: 'mediana do tempo' };
+  out.forEach(b => { const tp = b.id.split(SEP)[0]; if (b.medida == null) b.medida = tp === 'numcat' ? 'soma de ' + b.id.split(SEP)[1] : tp === 'trel' && !b.id.split(SEP)[2] ? null : MED[tp] || null; });
   out.forEach(b => { const d = b.desenha; b.desenha = (L, cc) => {   // F-118 (b): todo quadro diz a unidade contada e a coluna de origem (V2.17, item 3)
     const e = d(L, cc), cp = String(b.campos || ''), orig = cp && cp.indexOf('nenhum') !== 0 ? ' · coluna ' + cp : '';
     if (e && e.append && !(e.querySelector && e.querySelector('.unid'))) e.append(el('p', { class: 'muted unid', text: 'Contando ' + unidN(c, 2) + orig }));
+    if (b.medida && e && e.append && !e.querySelector('.medida')) e.append(el('span', { class: 'medida', text: b.medida }));
     return infoBloco(e, b); }; });
   return (soIds ? out.filter(x => soIds.indexOf(x.id) >= 0) : out).filter(x => x.ex(todos) != null);
 }
@@ -2383,7 +2387,16 @@ function layGet(c) {
   L.itens = L.itens.slice(0, 200);   // mesmo teto do validador: o app nunca grava layout que ele mesmo recusaria
   return L;
 }
-const idsAuto = c => catalogo(c).filter(b => b.auto).map(b => b.id);   // F-150
+// F-150: ids dos quadros de tempo automáticos, sem montar o catálogo inteiro (a busca chama render a cada tecla); guardado por relatório e tamanho
+const cacheAuto = new Map();
+function idsAuto(c) {
+  const todos = doConj(c), ds = camposDe(c, 'data').filter(k => todos.some(r => r.v[k.n])); if (ds.length < 2) return [];
+  const sv2 = segundaVolta(c, todos, ds), chave = JSON.stringify([c, todos.length, ds.map(k => k.n), sv2.ints.map(x => x.chave)]), ja = cacheAuto.get(c);
+  if (ja && ja.chave === chave) return ja.ids;
+  const SEP = '\u0001', rels = relacoes(c, todos), ids = [];
+  sv2.ints.forEach(x => { if (tempoRel(todos, x.de, x.ate).ok.length) [''].concat(rels.map(k => k.n)).forEach(kn => ids.push('trel' + SEP + x.chave + SEP + kn)); });
+  cacheAuto.set(c, { chave, ids }); return ids;
+}
 const layMut = (c, fn) => { const L = layGet(c); fn(L); layouts[c] = L; salvaLay(); render(); };
 const abaAberta = (c, L) => L.abas.find(a => a.id === abaAb[c]) || L.abas[0];
 const blocosLay = (c, L) => { const m = new Map(catalogo(c, L.itens.map(i => i.id)).map(b => [b.id, b])); return L.itens.map(i => ({ i, b: m.get(i.id) })).filter(x => x.b); };
@@ -3417,7 +3430,7 @@ function relDefs(c, L) {
           graf = [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') }))];
         } else {
           const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
-          graf = [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
+          graf = [el('p', { class: 'relLeg' }, el('span', { class: 'a' }, el('i'), ' Entrou'), el('span', { class: 'b' }, el('i'), ' Saiu')), el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
             el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
             el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length }))))))];
         }

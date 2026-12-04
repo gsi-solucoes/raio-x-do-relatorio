@@ -10,6 +10,7 @@ App web **estático e offline** (GitHub Pages + PWA) que lê os dados extraídos
 - **Sem dublês e sem esqueleto simulado:** não há serviço externo. Os dados de teste são só fictícios, gerados por `tests/gerar_dados.py` em `tests/dados/`; nenhum relatório real no repositório.
 - **Sem servidor, sem VM, sem porta, sem IA paga, sem API:** tudo roda no navegador; o pedido escrito é entendido por regras.
 - **Nada do caso de origem (protótipo) no produto:** só a estrutura. Sem nomes, regras, frases ou indicadores fixos de um ramo; cliente, área e logo vêm da Config.
+- **Todo gráfico diz o que o número mede (Galindo, 04/12/2026: "isso aí é importantíssimo ter no cérebro"):** no canto de cada gráfico ou cartão vai um rótulo curto da medida e da unidade ("média em dias", "nº de pedidos", "mediana do tempo", "soma de Valor", "% do total"). Gráfico novo sem esse rótulo não sobe; vale também para o Relatório, o Excel e a macro.
 - Tudo que for aprovado na versão web vale também para a macro Excel (quando couber no Excel 2016).
 - Documentos: `docs/00_concepcao/` (concepção, diário, como-funciona), `docs/caminho-das-estrelas.md`, especificação em `docs/01_especificacao/`, estado em `docs/03_homologacao/estado.md`.
 - Build: `app.html` + `core.js` → `index.html` (core injetado em `/*CORE*/`). Testes com Playwright antes de publicar; falhou não sobe.

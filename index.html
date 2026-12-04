@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P5kgbidTjSk1z3k+K48KkvOT2SgPibI1Fn5WpKh8zLs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YUAgu2LMTPyIS4dVVPwqBHw1zU3j2OsBXvih3Ie8ngg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -447,10 +447,16 @@ table{font-size:15.5px}th,td{text-align:center!important;vertical-align:middle}t
 button,.btn{font-size:15px}#ferr .cmd button,#ferr #cliSel{font-size:13.5px}nav.tabs button,header.top nav.tabs button{font-size:14.5px}#dock button{font-size:14px}
 .relTexto,li.achado p{font-size:16px}
 /* F-150: cabeçalho da tabela com o nome inteiro em cima e as setas embaixo; bolinha do ⓘ com o "i" no centro e fora da alça de arrastar */
-.thLin{flex-wrap:wrap;justify-content:center;row-gap:4px}.thNome{flex:1 0 100%;order:-1;overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-size:12.5px}th{min-width:max-content}
+.thLin{flex-wrap:wrap;justify-content:center;row-gap:4px}.thLin .cbEsq{margin-right:auto}.thNome{flex:1 0 100%;order:-1;overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-size:12.5px}th{min-width:max-content}
 .info{font-size:0!important;line-height:0}.info::before{content:'i';font:italic 700 15px/1 Georgia,'Times New Roman',serif;display:block;transform:translateY(0)}
 .layItem.edita .card>.info,.layItem.edita .card>h3+.info{right:44px}
-.tcBars li{padding:8px 0;border-bottom:1px solid var(--line)}.tcTop{display:grid;grid-template-columns:minmax(90px,36%) 1fr auto;gap:10px;align-items:center;font-size:16px}.tcTop b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcTop strong{font-family:var(--sg);color:var(--num);font-size:16px}.tcTr{display:block;height:14px;background:rgba(34,211,238,.07);border-radius:3px;overflow:hidden}.tcTr i{display:block;height:100%;background:repeating-linear-gradient(90deg,#22D3EE 0 5px,transparent 5px 7px);box-shadow:0 0 8px rgba(34,211,238,.45)}.tcBar.lento .tcTr i{background:repeating-linear-gradient(90deg,#E0FDFF 0 5px,transparent 5px 7px);box-shadow:0 0 10px rgba(224,253,255,.6)}.tcDet{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}.tcDet b{color:var(--sub)}
+.relGraf2 .lin{grid-template-columns:80px 1fr}.relGraf2 .bar{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;width:100%;min-height:22px}.relGraf2 i{height:12px}
+.cq .tcRow,.bar{grid-template-columns:minmax(110px,40%) 1fr auto}
+.relLeg{display:flex;gap:16px;font-size:14px;color:var(--sub);margin:4px 0 8px}.relLeg i{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}.relLeg .a i{background:#22D3EE}.relLeg .b i{background:#E0FDFF}
+.bocaInt{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}.bocaInt p{font-size:13px;color:var(--muted);margin:0 0 6px}.bocaInt p b{font-weight:600;color:var(--sub)}.bocaInt button{height:30px;min-height:30px;padding:0 10px;font-size:13px;margin-right:6px}   /* F-150: ajuste técnico discreto */
+#kpis[hidden]+.info{display:none!important}#kpis+.info{display:flex;position:static;margin:-4px 0 8px auto}   /* F-150: o i do resumo não fica solto quando os cartões somem */
+.tcBars li{padding:8px 0;border-bottom:1px solid var(--line)}.tcTop{display:grid;grid-template-columns:minmax(90px,36%) 1fr auto;gap:10px;align-items:center;font-size:16px}.tcTop b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card{position:relative}.medida{position:absolute;top:19px;right:46px;font-size:12px;color:var(--muted);letter-spacing:.02em;pointer-events:none}.card:has(>.medida)>h3{padding-right:150px}.layItem.edita .medida{right:80px}
+.tcTop strong::after{content:attr(data-v)}.tcTop strong{font-family:var(--sg);color:var(--num);font-size:16px}.tcTr{display:block;height:14px;background:rgba(34,211,238,.07);border-radius:3px;overflow:hidden}.tcTr i{display:block;height:100%;background:repeating-linear-gradient(90deg,#22D3EE 0 5px,transparent 5px 7px);box-shadow:0 0 8px rgba(34,211,238,.45)}.tcBar.lento .tcTr i{background:repeating-linear-gradient(90deg,#E0FDFF 0 5px,transparent 5px 7px);box-shadow:0 0 10px rgba(224,253,255,.6)}.tcDet{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}.tcDet b{color:var(--sub)}
 .cqDials .mNota,.mNota,.trilhaT,.peRot span,.cqKpis .kpi em,.cqTit span,.faixaAjuda .bocaPapel>p:first-of-type{font-size:13px}.tcNome,.tcNum,.cqFrase,.peN{font-size:14px}.graf svg text{font-size:13px}
 .card.bloco>p.muted{font-size:17px;line-height:1.4}.card.bloco>p.bocaFrase{color:var(--sub)}.card.bloco .bar{font-size:16px;min-height:28px;grid-template-columns:minmax(90px,40%) 1fr auto}.kpi em,.cqKpis .kpi em{font-size:15px}.card.bloco>h3{font-size:22px}
 h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
@@ -577,14 +583,14 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
   </div>
   </div>
   <div class="cfgG" id="cfgPedido">
-  <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Apelidos para pedir números escrevendo, cálculos seus e palavras iguais.</p></div>
+  <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Ajustes para quem quer ir além do painel pronto: ensinar palavras suas ao campo “Peça um indicador”, criar números próprios e ajudar a achar registros repetidos. Nada aqui é obrigatório.</p></div>
   <div class="card"><h3>Apelidos para o pedido escrito</h3>
-    <p class="muted">Palavras que você usa no “Peça um indicador”. Exemplo: o apelido <code>fat</code> significa <code>Valor</code>. Vale para o relatório aberto no Painel.</p>
+    <p class="muted">No Painel, o campo <b>“Peça um indicador”</b> entende pedidos escritos, como “soma de valor por fornecedor”. Se você chama uma coluna por outro nome no dia a dia, ensine aqui. <b>Exemplo:</b> em Apelido escreva <code>fat</code> e em Significa escolha <code>Valor</code>; daí em diante, pedir “fat por cliente” dá a soma de Valor por cliente. Vale para o relatório aberto.</p>
     <div class="row"><label class="f">Apelido<input type="text" id="sinAp" maxlength="100"></label><label class="f">Significa<select id="sinSig"></select></label><button type="button" id="sinAdd">Adicionar sinônimo</button></div>
     <div id="listaSin" style="margin-top:10px"></div>
   </div>
   <div class="card"><h3>Meus cálculos</h3>
-    <p class="muted">Crie uma conta com os campos do relatório aberto. Use <code>+ - * /</code>, parênteses e as funções <code>quantidade()</code>, <code>soma(campo)</code>, <code>media(campo)</code>, <code>mediana(campo)</code>, <code>dias(data1, data2)</code> e <code>distintos(campo)</code>. Filtro opcional: <code>quantidade(situação = cancelado)</code>.</p>
+    <p class="muted">Crie um número que o painel não traz pronto, como numa calculadora que usa as colunas do relatório. <b>Exemplos:</b> “Ticket médio” = <code>soma(Valor) / quantidade()</code>; “Cancelados” = <code>quantidade(Situação = cancelado)</code>. Dê um nome, escreva a fórmula, confira a prévia e salve: a conta vira um indicador que você pode escolher no “O que acompanhar”.</p><p class="muted"><small>O que dá para usar: <code>+ - * /</code>, parênteses, <code>quantidade()</code>, <code>soma(coluna)</code>, <code>media(coluna)</code>, <code>mediana(coluna)</code>, <code>dias(data1, data2)</code> e <code>distintos(coluna)</code>.</small></p>
     <div class="grid2"><label class="f">Nome da conta<input type="text" id="contaNome" maxlength="60" autocomplete="off"></label><label class="f">Fórmula<input type="text" id="contaFormula" maxlength="300" autocomplete="off" spellcheck="false"></label></div>
     <p class="muted" id="contaErro" role="alert"></p>
     <h4>Prévia da conta</h4><p><b id="contaPrevia" data-testid="conta-previa">—</b></p>
@@ -592,7 +598,7 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
     <h4>Meus cálculos salvos</h4><div id="listaContas"></div>
   </div>
   <div class="card"><h3>Palavras que significam a mesma coisa (para achar repetidos)</h3>
-    <p class="muted">Ajuda o programa a achar registros repetidos que foram escritos de jeitos diferentes. Escreva uma regra por linha, assim: <code>av = avenida</code>. Começa vazio.</p>
+    <p class="muted">Quando o programa procura registros repetidos, ele compara os textos. Se a mesma coisa aparece escrita de jeitos diferentes (“av” e “avenida”, “sp” e “são paulo”), ensine aqui, uma regra por linha, assim: <code>av = avenida</code>. Começa vazio.</p>
     <textarea id="cfgSin" spellcheck="false"></textarea>
   </div>
   </div>
@@ -3646,7 +3652,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "4cc1ac90f2", VERSAO_DATA = "04/12/2026 01h27";
+const VERSAO = "e1b597d192", VERSAO_DATA = "04/12/2026 01h49";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -5392,10 +5398,9 @@ function mostrador(rotulo, valor, frac, nota) {
   }
   svg.append(sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#1A353D', 'stroke-width': 10 }),
     sv('circle', { cx: 100, cy: 100, r: 62, fill: 'none', stroke: '#22D3EE', 'stroke-width': 10, 'stroke-dasharray': n4(C * f) + ' ' + n4(C), transform: 'rotate(-90 100 100)', class: 'brilho' }),
-    sv('line', { x1: 100, y1: 100, x2: n4(100 + 50 * Math.cos(an)), y2: n4(100 + 50 * Math.sin(an)), stroke: '#E0FDFF', 'stroke-width': 2 }),
-    sv('circle', { cx: 100, cy: 100, r: 4, fill: '#E0FDFF' }),
-    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 130 + 17 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 14, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
-      : [svgTxt(valor, { x: 100, y: 136, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 22, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
+    sv('circle', { cx: n4(100 + 62 * Math.cos(an)), cy: n4(100 + 62 * Math.sin(an)), r: 7, fill: '#E0FDFF', class: 'mPonta' }),   // F-150: o ponteiro cruzava o número; agora só uma bolinha na ponta do arco
+    ...(valor.length > 9 ? (() => { const ps = valor.split(' '), k = Math.ceil(ps.length / 2); return [ps.slice(0, k).join(' '), ps.slice(k).join(' ')]; })().map((t, i) => svgTxt(t, { x: 100, y: 98 + 22 * i, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 18, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" }))
+      : [svgTxt(valor, { x: 100, y: 110, 'text-anchor': 'middle', fill: '#E0FDFF', 'font-size': 28, 'font-weight': 700, 'font-family': "'Space Grotesk', Inter, sans-serif" })]));
   return el('div', { class: 'mostradorItem' }, svg, el('span', { class: 'mRot', text: rotulo }), el('span', { class: 'mNota', text: nota }));
 }
 function mostradoresTempo(durs, pct) {
@@ -5686,15 +5691,15 @@ function quadrosTempoRel(L, c, ints, rels, so) {
       if (!g.length) return;
       const abreV = (v, it) => abrirJanela(t2 + ': ' + v, it.map(y => y[0]), c, null, cols);
       // F-150 (Galindo, 04/12/2026): tempo por grupo em BARRAS (tamanho = mediana), o mais lento em cima e em destaque; os números completos ficam embaixo de cada barra
-      const est = vis.map(([v, it]) => [v, it, estatT(it)]).sort((a, b) => b[2].mediana - a[2].mediana || COL_N.compare(String(a[0]), String(b[0]))), mxM = Math.max(1, ...est.map(x => x[2].mediana || 0));
+      const est = vis.map(([v, it]) => [v, it, estatT(it)]).sort((a, b) => b[2].mediana - a[2].mediana || COL_N.compare(String(a[0]), String(b[0]))), mxM = est.reduce((m, x) => Math.max(m, x[2].mediana || 0), 1);
       const tb = el('ul', { class: 'tempoCat tcBars' }, est.map(([v, it, s], ix) => { const li = el('li', { tabindex: '0', class: 'abre tcBar' + (ix === 0 ? ' lento' : ''), title: 'Toque para ver a lista' },
-          el('div', { class: 'tcTop' }, el('b', { text: v }), el('span', { class: 'tcTr', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(2, Math.round(100 * (s.mediana || 0) / mxM)) + '%' })), el('strong', { text: Core.hm(s.mediana) })),
+          el('div', { class: 'tcTop' }, el('b', { text: v }), ' ', el('span', { class: 'tcTr', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(2, Math.round(100 * (s.mediana || 0) / mxM)) + '%' })), ' ', el('strong', { 'data-v': Core.hm(s.mediana), 'aria-hidden': 'true' })), ' ',   // o número da barra vem do CSS (attr): o texto da linha continua média · mediana · maior
           el('small', { class: 'tcDet' }, 'média ' + Core.hm(s.media) + ' · mediana ' + Core.hm(s.mediana) + ' · maior ' + Core.hm(s.maior) + ' · ', el('b', { text: fmtI(s.n) }), ' ' + unidN(c, s.n)));
         li.onclick = ev => { ev.stopPropagation(); abreV(v, it); }; li.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); abreV(v, it); } }; return li; }));
       const fr = est.length >= 2 ? el('p', { class: 'muted bocaFrase', text: 'Mais lento: ' + est[0][0] + ' (mediana ' + Core.hm(est[0][2].mediana) + ') · mais rápido: ' + est[est.length - 1][0] + ' (' + Core.hm(est[est.length - 1][2].mediana) + ')' }) : null;
       const h = el('h3', { class: 'abre', tabindex: '0', text: t2 }), ab = () => abrirJanela(t2, ok.map(y => y[0]), c, null, cols);
       h.onclick = ab; h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ab(); } };
-      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), fr, tb,
+      out.push(el('div', { class: 'card bloco', role: 'group', 'aria-label': t2 }, el('span', { class: 'medida', text: 'mediana do tempo' }), h, el('p', { class: 'muted', text: 'de ' + A + ' até ' + B }), fr, tb,
         g.length > 10 ? el('p', { class: 'muted', text: 'Mostrando os 10 com mais ' + unidN(c, 2) + ' de ' + fmtI(g.length) + '. Toque no título para ver todos.' }) : null));
     });
   });
@@ -5840,11 +5845,12 @@ function catalogo(c, soIds) {
   if (ds.length >= 2) out.push({ id: 'tempo', grupo: 'num', nome: 'Tempo entre duas datas', get oque() { const p = parTempo(ds); return 'o tempo que passa entre ' + p[0] + ' e ' + p[1] + ', em faixas e dentro do prazo'; }, get conta() { const p = parTempo(ds); return 'mediana do tempo entre ' + p[0] + ' e ' + p[1]; }, get campos() { return parTempo(ds).join(', '); }, get dataCampo() { return parTempo(ds)[0]; },
     ex: L => { const p = parTempo(ds), it = paresTempo(L, p[0], p[1]); return it.length ? 'Mediana: ' + Core.hm(Core.mediana(it.map(x => x[1]))) : null; },
     gauge: L => gaugeTempo(L, c, ds), desenha: L => cartaoTempo(L, c, ds, 'Tempo entre duas datas') });
-  if (ds.length >= 2) {   // F-150 (Galindo, 04/12/2026): os quadros de tempo (F-118 c) são blocos do painel, dentro das abas e editáveis
+  if (ds.length >= 2 && (!soIds || soIds.some(i => i.indexOf('trel' + SEP) === 0))) {   // F-150 (Galindo, 04/12/2026): os quadros de tempo (F-118 c) são blocos do painel, dentro das abas e editáveis
     const sv2 = segundaVolta(c, todos, ds), rels = relacoes(c, todos);
     sv2.ints.forEach(x => [''].concat(rels.map(k => k.n)).forEach(kn => {
       const nome = kn ? x.nome + ' por ' + kn : x.nome + ' (por ' + nomeCod(c).n + ')', um = L => quadrosTempoRel(L, c, [x], rels, kn)[0] || null;
-      out.push({ id: 'trel' + SEP + x.nome + SEP + kn, grupo: 'graf', auto: true, nome, oque: 'o tempo de ' + x.de + ' até ' + x.ate + (kn ? ', separado por ' + kn : ''), conta: 'média, mediana e maior tempo entre ' + x.de + ' e ' + x.ate, campos: x.de + ', ' + x.ate,
+      out.push({ id: 'trel' + SEP + x.chave + SEP + kn,   // chave fixa: renomear o intervalo não perde o lugar no layout
+        grupo: 'graf', auto: true, nome, oque: 'o tempo de ' + x.de + ' até ' + x.ate + (kn ? ', separado por ' + kn : ''), conta: 'média, mediana e maior tempo entre ' + x.de + ' e ' + x.ate, campos: x.de + ', ' + x.ate,
         ex: L => tempoRel(L, x.de, x.ate).ok.length ? nome : null, desenha: L => um(L) || cartao({ regs: [], nome }, el('p', { class: 'muted', text: 'Sem registros com as duas datas neste filtro.' })) });
     }));
   }
@@ -5868,9 +5874,13 @@ function catalogo(c, soIds) {
     out.push({ id: 'conta' + SEP + x.nome, grupo: 'num', nome: x.nome, oque: 'a conta personalizada ' + x.nome, conta: x.formula, campos: cf.length ? cf.join(', ') : 'nenhum campo específico, conta os registros',
       ex: L => fmtConta(valorConta(c, x.nome, L)),
       desenha: L => cartao({ regs: L, nome: x.nome }, kpiBtn('', fmtConta(valorConta(c, x.nome, L)), '', () => abrir(x.nome, L))) }); });
+  // F-150 (regra do Galindo, 04/12/2026): todo gráfico diz, no canto, o que o número mede (como o "média em dias" do Tempo por fornecedor)
+  const un2 = unidN(c, 2), MED = { cat: 'nº de ' + un2, mes: 'nº de ' + un2, sit: '% do total', numcat: null, trel: 'mediana do tempo' };
+  out.forEach(b => { const tp = b.id.split(SEP)[0]; if (b.medida == null) b.medida = tp === 'numcat' ? 'soma de ' + b.id.split(SEP)[1] : tp === 'trel' && !b.id.split(SEP)[2] ? null : MED[tp] || null; });
   out.forEach(b => { const d = b.desenha; b.desenha = (L, cc) => {   // F-118 (b): todo quadro diz a unidade contada e a coluna de origem (V2.17, item 3)
     const e = d(L, cc), cp = String(b.campos || ''), orig = cp && cp.indexOf('nenhum') !== 0 ? ' · coluna ' + cp : '';
     if (e && e.append && !(e.querySelector && e.querySelector('.unid'))) e.append(el('p', { class: 'muted unid', text: 'Contando ' + unidN(c, 2) + orig }));
+    if (b.medida && e && e.append && !e.querySelector('.medida')) e.append(el('span', { class: 'medida', text: b.medida }));
     return infoBloco(e, b); }; });
   return (soIds ? out.filter(x => soIds.indexOf(x.id) >= 0) : out).filter(x => x.ex(todos) != null);
 }
@@ -6032,7 +6042,16 @@ function layGet(c) {
   L.itens = L.itens.slice(0, 200);   // mesmo teto do validador: o app nunca grava layout que ele mesmo recusaria
   return L;
 }
-const idsAuto = c => catalogo(c).filter(b => b.auto).map(b => b.id);   // F-150
+// F-150: ids dos quadros de tempo automáticos, sem montar o catálogo inteiro (a busca chama render a cada tecla); guardado por relatório e tamanho
+const cacheAuto = new Map();
+function idsAuto(c) {
+  const todos = doConj(c), ds = camposDe(c, 'data').filter(k => todos.some(r => r.v[k.n])); if (ds.length < 2) return [];
+  const sv2 = segundaVolta(c, todos, ds), chave = JSON.stringify([c, todos.length, ds.map(k => k.n), sv2.ints.map(x => x.chave)]), ja = cacheAuto.get(c);
+  if (ja && ja.chave === chave) return ja.ids;
+  const SEP = '\u0001', rels = relacoes(c, todos), ids = [];
+  sv2.ints.forEach(x => { if (tempoRel(todos, x.de, x.ate).ok.length) [''].concat(rels.map(k => k.n)).forEach(kn => ids.push('trel' + SEP + x.chave + SEP + kn)); });
+  cacheAuto.set(c, { chave, ids }); return ids;
+}
 const layMut = (c, fn) => { const L = layGet(c); fn(L); layouts[c] = L; salvaLay(); render(); };
 const abaAberta = (c, L) => L.abas.find(a => a.id === abaAb[c]) || L.abas[0];
 const blocosLay = (c, L) => { const m = new Map(catalogo(c, L.itens.map(i => i.id)).map(b => [b.id, b])); return L.itens.map(i => ({ i, b: m.get(i.id) })).filter(x => x.b); };
@@ -7066,7 +7085,7 @@ function relDefs(c, L) {
           graf = [el('div', { class: 'linha' }, svg, el('p', { class: 'muted', text: 'Azul: Entrou · Laranja: Saiu' + (lin.length > linG.length ? ' · Gráfico dos últimos ' + PONTOS + ' meses; a tabela traz todos.' : '') }))];
         } else {
           const linG = ult(lin), mx = maxPor(linG, x => Math.max(x.e.length, x.s.length), 1);
-          graf = [el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
+          graf = [el('p', { class: 'relLeg' }, el('span', { class: 'a' }, el('i'), ' Entrou'), el('span', { class: 'b' }, el('i'), ' Saiu')), el('div', { class: 'relGraf2' }, linG.map(x => el('div', { class: 'lin' }, el('span', { text: fmtM(x.m) }), el('div', null,
             el('button', { class: 'a bar', type: 'button', 'aria-label': fmtM(x.m) + ' Entrou: ' + x.e.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Entrou)', x.e) }, el('i', { style: 'width:' + Math.max(2, 100 * x.e.length / mx) + '%' }), el('b', { text: x.e.length })),
             el('button', { class: 'b bar', type: 'button', 'aria-label': fmtM(x.m) + ' Saiu: ' + x.s.length, onclick: () => abre('Mês ' + fmtM(x.m) + ' (Saiu)', x.s) }, el('i', { style: 'width:' + Math.max(2, 100 * x.s.length / mx) + '%' }), el('b', { text: x.s.length }))))))];
         }

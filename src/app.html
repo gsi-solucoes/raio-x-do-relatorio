@@ -443,10 +443,16 @@ table{font-size:15.5px}th,td{text-align:center!important;vertical-align:middle}t
 button,.btn{font-size:15px}#ferr .cmd button,#ferr #cliSel{font-size:13.5px}nav.tabs button,header.top nav.tabs button{font-size:14.5px}#dock button{font-size:14px}
 .relTexto,li.achado p{font-size:16px}
 /* F-150: cabeçalho da tabela com o nome inteiro em cima e as setas embaixo; bolinha do ⓘ com o "i" no centro e fora da alça de arrastar */
-.thLin{flex-wrap:wrap;justify-content:center;row-gap:4px}.thNome{flex:1 0 100%;order:-1;overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-size:12.5px}th{min-width:max-content}
+.thLin{flex-wrap:wrap;justify-content:center;row-gap:4px}.thLin .cbEsq{margin-right:auto}.thNome{flex:1 0 100%;order:-1;overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-size:12.5px}th{min-width:max-content}
 .info{font-size:0!important;line-height:0}.info::before{content:'i';font:italic 700 15px/1 Georgia,'Times New Roman',serif;display:block;transform:translateY(0)}
 .layItem.edita .card>.info,.layItem.edita .card>h3+.info{right:44px}
-.tcBars li{padding:8px 0;border-bottom:1px solid var(--line)}.tcTop{display:grid;grid-template-columns:minmax(90px,36%) 1fr auto;gap:10px;align-items:center;font-size:16px}.tcTop b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcTop strong{font-family:var(--sg);color:var(--num);font-size:16px}.tcTr{display:block;height:14px;background:rgba(34,211,238,.07);border-radius:3px;overflow:hidden}.tcTr i{display:block;height:100%;background:repeating-linear-gradient(90deg,#22D3EE 0 5px,transparent 5px 7px);box-shadow:0 0 8px rgba(34,211,238,.45)}.tcBar.lento .tcTr i{background:repeating-linear-gradient(90deg,#E0FDFF 0 5px,transparent 5px 7px);box-shadow:0 0 10px rgba(224,253,255,.6)}.tcDet{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}.tcDet b{color:var(--sub)}
+.relGraf2 .lin{grid-template-columns:80px 1fr}.relGraf2 .bar{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;width:100%;min-height:22px}.relGraf2 i{height:12px}
+.cq .tcRow,.bar{grid-template-columns:minmax(110px,40%) 1fr auto}
+.relLeg{display:flex;gap:16px;font-size:14px;color:var(--sub);margin:4px 0 8px}.relLeg i{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}.relLeg .a i{background:#22D3EE}.relLeg .b i{background:#E0FDFF}
+.bocaInt{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}.bocaInt p{font-size:13px;color:var(--muted);margin:0 0 6px}.bocaInt p b{font-weight:600;color:var(--sub)}.bocaInt button{height:30px;min-height:30px;padding:0 10px;font-size:13px;margin-right:6px}   /* F-150: ajuste técnico discreto */
+#kpis[hidden]+.info{display:none!important}#kpis+.info{display:flex;position:static;margin:-4px 0 8px auto}   /* F-150: o i do resumo não fica solto quando os cartões somem */
+.tcBars li{padding:8px 0;border-bottom:1px solid var(--line)}.tcTop{display:grid;grid-template-columns:minmax(90px,36%) 1fr auto;gap:10px;align-items:center;font-size:16px}.tcTop b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card{position:relative}.medida{position:absolute;top:19px;right:46px;font-size:12px;color:var(--muted);letter-spacing:.02em;pointer-events:none}.card:has(>.medida)>h3{padding-right:150px}.layItem.edita .medida{right:80px}
+.tcTop strong::after{content:attr(data-v)}.tcTop strong{font-family:var(--sg);color:var(--num);font-size:16px}.tcTr{display:block;height:14px;background:rgba(34,211,238,.07);border-radius:3px;overflow:hidden}.tcTr i{display:block;height:100%;background:repeating-linear-gradient(90deg,#22D3EE 0 5px,transparent 5px 7px);box-shadow:0 0 8px rgba(34,211,238,.45)}.tcBar.lento .tcTr i{background:repeating-linear-gradient(90deg,#E0FDFF 0 5px,transparent 5px 7px);box-shadow:0 0 10px rgba(224,253,255,.6)}.tcDet{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}.tcDet b{color:var(--sub)}
 .cqDials .mNota,.mNota,.trilhaT,.peRot span,.cqKpis .kpi em,.cqTit span,.faixaAjuda .bocaPapel>p:first-of-type{font-size:13px}.tcNome,.tcNum,.cqFrase,.peN{font-size:14px}.graf svg text{font-size:13px}
 .card.bloco>p.muted{font-size:17px;line-height:1.4}.card.bloco>p.bocaFrase{color:var(--sub)}.card.bloco .bar{font-size:16px;min-height:28px;grid-template-columns:minmax(90px,40%) 1fr auto}.kpi em,.cqKpis .kpi em{font-size:15px}.card.bloco>h3{font-size:22px}
 h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
@@ -573,14 +579,14 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
   </div>
   </div>
   <div class="cfgG" id="cfgPedido">
-  <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Apelidos para pedir números escrevendo, cálculos seus e palavras iguais.</p></div>
+  <div class="secao"><h2><span aria-hidden="true">✍️</span> Pedido escrito e cálculos</h2><p class="muted">Ajustes para quem quer ir além do painel pronto: ensinar palavras suas ao campo “Peça um indicador”, criar números próprios e ajudar a achar registros repetidos. Nada aqui é obrigatório.</p></div>
   <div class="card"><h3>Apelidos para o pedido escrito</h3>
-    <p class="muted">Palavras que você usa no “Peça um indicador”. Exemplo: o apelido <code>fat</code> significa <code>Valor</code>. Vale para o relatório aberto no Painel.</p>
+    <p class="muted">No Painel, o campo <b>“Peça um indicador”</b> entende pedidos escritos, como “soma de valor por fornecedor”. Se você chama uma coluna por outro nome no dia a dia, ensine aqui. <b>Exemplo:</b> em Apelido escreva <code>fat</code> e em Significa escolha <code>Valor</code>; daí em diante, pedir “fat por cliente” dá a soma de Valor por cliente. Vale para o relatório aberto.</p>
     <div class="row"><label class="f">Apelido<input type="text" id="sinAp" maxlength="100"></label><label class="f">Significa<select id="sinSig"></select></label><button type="button" id="sinAdd">Adicionar sinônimo</button></div>
     <div id="listaSin" style="margin-top:10px"></div>
   </div>
   <div class="card"><h3>Meus cálculos</h3>
-    <p class="muted">Crie uma conta com os campos do relatório aberto. Use <code>+ - * /</code>, parênteses e as funções <code>quantidade()</code>, <code>soma(campo)</code>, <code>media(campo)</code>, <code>mediana(campo)</code>, <code>dias(data1, data2)</code> e <code>distintos(campo)</code>. Filtro opcional: <code>quantidade(situação = cancelado)</code>.</p>
+    <p class="muted">Crie um número que o painel não traz pronto, como numa calculadora que usa as colunas do relatório. <b>Exemplos:</b> “Ticket médio” = <code>soma(Valor) / quantidade()</code>; “Cancelados” = <code>quantidade(Situação = cancelado)</code>. Dê um nome, escreva a fórmula, confira a prévia e salve: a conta vira um indicador que você pode escolher no “O que acompanhar”.</p><p class="muted"><small>O que dá para usar: <code>+ - * /</code>, parênteses, <code>quantidade()</code>, <code>soma(coluna)</code>, <code>media(coluna)</code>, <code>mediana(coluna)</code>, <code>dias(data1, data2)</code> e <code>distintos(coluna)</code>.</small></p>
     <div class="grid2"><label class="f">Nome da conta<input type="text" id="contaNome" maxlength="60" autocomplete="off"></label><label class="f">Fórmula<input type="text" id="contaFormula" maxlength="300" autocomplete="off" spellcheck="false"></label></div>
     <p class="muted" id="contaErro" role="alert"></p>
     <h4>Prévia da conta</h4><p><b id="contaPrevia" data-testid="conta-previa">—</b></p>
@@ -588,7 +594,7 @@ h2,h3,h4,.mRot,.kpi span,details.fbox>summary{letter-spacing:.035em}
     <h4>Meus cálculos salvos</h4><div id="listaContas"></div>
   </div>
   <div class="card"><h3>Palavras que significam a mesma coisa (para achar repetidos)</h3>
-    <p class="muted">Ajuda o programa a achar registros repetidos que foram escritos de jeitos diferentes. Escreva uma regra por linha, assim: <code>av = avenida</code>. Começa vazio.</p>
+    <p class="muted">Quando o programa procura registros repetidos, ele compara os textos. Se a mesma coisa aparece escrita de jeitos diferentes (“av” e “avenida”, “sp” e “são paulo”), ensine aqui, uma regra por linha, assim: <code>av = avenida</code>. Começa vazio.</p>
     <textarea id="cfgSin" spellcheck="false"></textarea>
   </div>
   </div>
