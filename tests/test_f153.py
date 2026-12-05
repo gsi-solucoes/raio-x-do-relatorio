@@ -152,3 +152,15 @@ def test_f156_quebra_do_tempo_diz_espera_tipica(pg):
     box.locator("button[data-op=tipico]").click()
     t = box.locator(".quebra").first.inner_text()
     assert "espera típica" in t and "de " in t and " a " in t, t
+
+
+def test_f156_nome_de_coluna_com_aspas_nao_vira_formula(pg, tmp_path):
+    """Revisor (Médio): coluna com aspas no nome não pode virar fórmula injetada no montador."""
+    f = tmp_path / "estranho.csv"
+    f.write_text('Código;Data;"Va""lor";Valor\n' + "".join(f"X{i:03d};{i % 28 + 1:02d}/0{i % 6 + 1}/2026;{i};{i * 2},50\n" for i in range(1, 41)), encoding="utf-8")
+    carregar(pg, f)
+    abrir_config(pg)
+    pg.wait_for_timeout(300)
+    box = pg.locator("#montaBox")
+    assert box.get_by_role("button", name='Va"lor', exact=True).count() == 0
+    assert box.get_by_role("button", name="Valor", exact=True).count() <= 1

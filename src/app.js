@@ -2887,9 +2887,9 @@ function opcoesMonta(c, ka, kb) {
 function montaComparar(box, c, ka) {
   const L = filtrar(c), vals = [...agrupa(L, r => r.v[ka.n])].sort((x, y) => y[1].length - x[1].length).map(x => x[0]).slice(0, 40);
   if (vals.length < 2) return;
-  MONTA.v1 = vals.includes(MONTA.v1) ? MONTA.v1 : vals[0]; MONTA.v2 = vals.includes(MONTA.v2) && MONTA.v2 !== MONTA.v1 ? MONTA.v2 : vals[1];
+  MONTA.v1 = vals.includes(MONTA.v1) ? MONTA.v1 : vals[0]; MONTA.v2 = vals.includes(MONTA.v2) && MONTA.v2 !== MONTA.v1 ? MONTA.v2 : vals.find(v => v !== MONTA.v1);
   const mk = (k, rot) => { const x = el('select', { 'aria-label': rot }, vals.map(v => el('option', { value: v, text: v }))); x.value = MONTA[k]; x.onchange = () => { MONTA[k] = x.value; renderMontador(); }; return x; };
-  const A = L.filter(r => r.v[ka.n] === MONTA.v1), B = L.filter(r => r.v[ka.n] === MONTA.v2), campos = camposVis(c), un = unidN(c, 2), per = periodoTxt(L, campoData(c));
+  const A = L.filter(r => r.v[ka.n] === MONTA.v1), B = L.filter(r => r.v[ka.n] === MONTA.v2), campos = camposVis(c).filter(k => !/["“”\\]/.test(k.n)), un = unidN(c, 2), per = periodoTxt(L, campoData(c));
   const linhas = [['Quantidade de ' + un, A.length, B.length]];
   campos.filter(k => k.t === 'numero').slice(0, 3).forEach(k => { const f = compilaConta(c, 'soma("' + k.n + '")'); if (f.ok) linhas.push(['Soma de ' + k.n, Core.avaliaFormula(f.ast, A, (r, kk) => r.v[kk]), Core.avaliaFormula(f.ast, B, (r, kk) => r.v[kk])]); });
   const ds = campos.filter(k => k.t === 'data'); if (ds.length >= 2) { const f = compilaConta(c, 'dias("' + ds[0].n + '", "' + ds[1].n + '")'); if (f.ok) linhas.push(['Tempo médio de ' + ds[0].n + ' a ' + ds[1].n + ' (dias)', Core.avaliaFormula(f.ast, A, (r, kk) => r.v[kk]), Core.avaliaFormula(f.ast, B, (r, kk) => r.v[kk])]); }
@@ -2903,7 +2903,7 @@ function montaComparar(box, c, ka) {
 function renderMontador() {
   const box = $('#montaBox'); if (!box) return; box.textContent = '';
   const c = F.conjunto; if (!c || !conjs[c]) { box.append(el('p', { class: 'muted', text: 'Carregue um relatório primeiro.' })); return; }
-  const campos = camposVis(c).filter(k => k.t !== 'ignorar'), por = n => campos.find(k => k.n === n) || null;
+  const campos = camposVis(c).filter(k => k.t !== 'ignorar' && !/["“”\\]/.test(k.n)), por = n => campos.find(k => k.n === n) || null;
   if (MONTA.a && !por(MONTA.a)) MONTA.a = null; if (MONTA.b && !por(MONTA.b)) MONTA.b = null;
   const poe = n => { if (MONTA.a === n) MONTA.a = null; else if (MONTA.b === n) MONTA.b = null; else if (!MONTA.a) MONTA.a = n; else if (!MONTA.b) MONTA.b = n; else MONTA.b = n; MONTA.op = null; MONTA.nome = ''; renderMontador(); };
   box.append(el('p', { text: 'Escolha as colunas:' }), el('div', { class: 'pecas', role: 'group', 'aria-label': 'Colunas' }, campos.map(k => {
@@ -2925,7 +2925,7 @@ function renderMontador() {
   const nome = el('input', { type: 'text', id: 'montaNome', maxlength: '60', value: MONTA.nome, 'aria-label': 'Nome do indicador' }); nome.oninput = () => { MONTA.nome = nome.value; };
   box.append(el('label', { class: 'f' }, 'Nome do indicador ', nome));
   if (sel.serie) {   // F-156 (3): número ao longo do tempo, mês a mês, com o que mede e o período
-    const Ls = filtrar(c), m = new Map(); Ls.forEach(r => { const d = String(r.v[sel.serie.d] || '').slice(0, 7), x = Core.num ? Core.num(r.v[sel.serie.n]) : parseFloat(String(r.v[sel.serie.n]).replace(',', '.')); if (/^\d{4}-\d{2}$/.test(d) && isFinite(x)) m.set(d, (m.get(d) || 0) + x); });
+    const Ls = filtrar(c), m = new Map(); Ls.forEach(r => { const d = String(r.v[sel.serie.d] || '').slice(0, 7), x = Core.numero(r.v[sel.serie.n]); if (/^\d{4}-\d{2}$/.test(d) && x != null && isFinite(x)) m.set(d, (m.get(d) || 0) + x); });
     const ms = [...m].sort((x, y) => x[0] < y[0] ? -1 : 1);
     if (ms.length) box.append(el('div', { class: 'quebra serieMes', id: 'montaSerie' }, el('span', { class: 'medida', text: 'soma de ' + sel.serie.n + ', por mês' }), el('h4', { text: sel.serie.n + ' ao longo do tempo' }), el('ul', null, ms.map(([d, x]) => el('li', { text: d.slice(5) + '/' + d.slice(0, 4) + ': ' + fmtConta(x) }))), el('p', { class: 'muted', text: fmtI(Ls.length) + ' ' + unidN(c, 2) + ' entram' + (periodoTxt(Ls, sel.serie.d) ? ' · ' + periodoTxt(Ls, sel.serie.d) : '') })));
   }
