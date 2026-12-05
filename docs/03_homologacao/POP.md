@@ -745,3 +745,5 @@ Comparar (F-155): tocando numa coluna de categoria, escolha dois valores (Leandr
 - **Quadro de tempo:** o seletor ganhou "Por <registro>" (os 12 de maior tempo). ⚖️ D-F156b: os demais gráficos de tempo do Painel (por categoria, por mês) continuam como estão; unir tudo no quadro único fica para uma próxima tarefa.
 - **Relatório e Excel:** cada parte diz quantos registros entraram e o período.
 - **Segurança:** coluna com aspas no nome não aparece no montador.
+
+- ⚖️ D-F157 (provisória): o cartão do alto "Tempo por <categoria>" (média, com a frase "demora mais") e o "<registros> por mês" (contagem) **ficam**: medem outra coisa (média e contagem) que o quadro com seletor (mediana, "valor típico"). Todos os outros modos de ver o tempo (faixa, dia, semana, mês, categoria, por registro) moram no quadro único com seletor. Se o Galindo preferir unir também esses dois: Muda → tarefa nova com teste.
