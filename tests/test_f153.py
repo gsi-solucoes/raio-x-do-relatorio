@@ -42,7 +42,7 @@ def test_d_quadro_de_tempo_tem_seletor(pg):
     pg.wait_for_timeout(500)
     if pg.locator("#cartaoTempo").count() == 0:
         return
-    for rot in ["Por semana", "Por mês", "Por categoria", "Por dia"]:
+    for rot in ["Por semana", "Por mês", "Por categoria", "Por dia", re.compile(r"^Por (?!faixa|semana|mês|categoria|dia)")]:
         pg.locator("#cartaoTempo").get_by_role("button", name=rot).click()
         pg.wait_for_timeout(300)
         assert "mediana" in pg.locator("#cartaoTempo").inner_text().lower()

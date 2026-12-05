@@ -1745,7 +1745,7 @@ function cartaoTempo(L, c, ds, titulo) {
   const durs = itens.map(x => x[1]), pct = Core.pctDentro(durs, prazoMs()), m = Core.meta(pct, cfg.meta);
   const sa = el('select', { 'aria-label': 'De' }, ds.map(x => el('option', { value: x.n, text: x.n }))), sb = el('select', { 'aria-label': 'Até' }, ds.map(x => el('option', { value: x.n, text: x.n })));
   sa.value = F.tA; sb.value = F.tB; sa.onchange = () => { F.tA = sa.value; render(); }; sb.onchange = () => { F.tB = sb.value; render(); };
-  const VIS = [['faixas', 'Por faixa'], ['dia', 'Por dia'], ['semana', 'Por semana'], ['mes', 'Por mês'], ['cat', 'Por categoria']];
+  const VIS = [['faixas', 'Por faixa'], ['dia', 'Por dia'], ['semana', 'Por semana'], ['mes', 'Por mês'], ['cat', 'Por categoria'], ['os', 'Por ' + unidade(c)]];
   const botoes = el('div', { class: 'row tVis', role: 'group', 'aria-label': 'Forma de ver o tempo' }, VIS.map(([k, t]) => el('button', { type: 'button', class: F.tVis === k ? 'on' : '', 'aria-pressed': String(F.tVis === k), text: t, onclick: () => { F.tVis = k; render(); } })));
   const selSit = sit ? el('label', { class: 'f' }, 'Situação ', (() => { const x = el('select', { 'aria-label': 'Situação dos registros no tempo' }, [['todas', 'Todas'], ['abertas', 'Só abertas'], ['fechadas', 'Só fechadas']].map(([v, t]) => el('option', { value: v, text: t }))); x.value = F.tSit; x.onchange = () => { F.tSit = x.value; render(); }; return x; })()) : null;
   let corpo;
@@ -1755,10 +1755,10 @@ function cartaoTempo(L, c, ds, titulo) {
   } else {
     const cp = F.tVis === 'cat' ? catPrincipal(L, camposDe(c, 'categoria')) : null, por = new Map();
     itens.forEach(([r, d]) => { const ms = Core.msISO(r.v[F.tA]); let k = null;
-      if (F.tVis === 'cat') k = cp ? r.v[cp.n] : null; else if (ms != null) k = F.tVis === 'dia' ? String(r.v[F.tA]).slice(0, 10) : F.tVis === 'semana' ? semanaDe(ms) : String(r.v[F.tA]).slice(0, 7);
+      if (F.tVis === 'cat') k = cp ? r.v[cp.n] : null; else if (F.tVis === 'os') k = r.codigo; else if (ms != null) k = F.tVis === 'dia' ? String(r.v[F.tA]).slice(0, 10) : F.tVis === 'semana' ? semanaDe(ms) : String(r.v[F.tA]).slice(0, 7);
       if (k != null && k !== '') (por.get(k) || por.set(k, []).get(k)).push(d); });
     let linhas = [...por].map(([k, v]) => [k, Core.mediana(v), v.length]);
-    linhas = F.tVis === 'cat' ? linhas.sort((a, b) => b[1] - a[1]).slice(0, 12) : linhas.sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-24);
+    linhas = F.tVis === 'cat' || F.tVis === 'os' ? linhas.sort((a, b) => b[1] - a[1]).slice(0, 12) : linhas.sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-24);
     const nome = k => F.tVis === 'semana' ? 'sem. ' + fmtD(k) : F.tVis === 'mes' ? k.slice(5, 7) + '/' + k.slice(0, 4) : F.tVis === 'dia' ? fmtD(k) : k;
     const mx = linhas.reduce((a, x) => x[1] > a ? x[1] : a, 0), dias = mx >= 48 * 3600000, u = dias ? 86400000 : 3600000;
     corpo = linhas.length ? el('div', { class: 'tcBloco' }, el('p', { class: 'muted', text: 'mediana do tempo em ' + (dias ? 'dias' : 'horas') + ' · nº de OS entre parênteses' }),
