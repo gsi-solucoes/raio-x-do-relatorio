@@ -1735,6 +1735,7 @@ const nomePar = (a, b) => {
 };
 const nomeTempo = () => (F.tNome && F.tNome[F.tA + '>' + F.tB]) || nomePar(F.tA, F.tB);
 const periodoTxt = (L, cd) => { const v = cd ? L.map(r => String(r.v[cd] || '').slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort() : []; return v.length ? 'de ' + fmtD(v[0]) + ' a ' + fmtD(v[v.length - 1]) : ''; };
+const relMedeTxt = (c, L) => { const per = periodoTxt(L, campoData(c)); return fmtI(L.length) + ' ' + unidN(c, 2) + ' entram' + (per ? ' · ' + per : ''); };
 const linhaMede = (txt) => el('p', { class: 'quemMede muted', text: txt });
 const semanaDe = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function cartaoTempo(L, c, ds, titulo) {
@@ -3138,7 +3139,10 @@ function xRelatorio(wb, g, multi) {
     const S = ['resumo', 'numeros', 'achados'].indexOf(d.id) >= 0 ? R : A, cf = cfg1(d), forma = d.forma ? (d.formas.indexOf(cf.forma) >= 0 ? cf.forma : d.formas[0]) : '';
     xTitulo(S, tit(d)); xTexto(S, cf.obs || d.frase, { i: true, cor: XC.apag, sz: 10 });
     if (cf.obs && cf.n !== doConj(c).length) xTexto(S, 'Texto editado por você: confira se os números ainda valem.', { i: true, cor: XC.apag, sz: 10 });
-    xNos(S, d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : relFiltraK(c, d, d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), false), d); S.r++;
+    const nosX = d.id === 'tempo' ? cartaoTempo(L, c, camposDe(c, 'data'), '') : relFiltraK(c, d, d.desenha({ ed: false, forma, mut: () => {}, titulo: tit(d) }), false);
+    xNos(S, nosX, d);
+    if (![].concat(nosX).flat(Infinity).some(n => n && n.nodeType === 1 && (n.classList.contains('quemMede') || n.querySelector('.quemMede')))) xTexto(S, relMedeTxt(c, L), { i: true, cor: XC.apag, sz: 10 });   // F-156 (2): o mesmo selo do Relatório
+    S.r++;
   });
   const fecho = defs.fecho ? defs.fecho() : '';   // V2.20 (F-138): o mesmo "Para fechar" da tela, no fim do Resumo
   if (fecho) { xTitulo(R, 'Para fechar'); xTexto(R, fecho); R.r++; }
@@ -3671,6 +3675,7 @@ function renderRel() {
         el('label', { class: 'f' }, 'Título', ti), el('label', { class: 'f' }, 'Observação', ob), sel ? el('label', { class: 'f' }, 'Forma', sel) : null));
     }
     const nos = relFiltraK(c, d, d.desenha({ ed, forma, mut, titulo: tit(d) }), ed, mut); [].concat(nos).forEach(n => { if (n) sec.append(n); });
+    if (!sec.querySelector('.quemMede')) sec.append(linhaMede(relMedeTxt(c, L)));   // F-156 (2): toda parte do Relatório diz quantos registros entraram e o período
     corpo.append(sec);
   }); } finally { barrasVetor = false; }
   // V2.20 (F-138): "Para fechar", logo antes do "Como ler" (fora do índice, como a capa)
