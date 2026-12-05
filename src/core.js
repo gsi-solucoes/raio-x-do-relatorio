@@ -320,7 +320,7 @@ var Core = (function () {
   }
 
   // ---- etapa 5: contas personalizadas (interpretador próprio; nunca eval/Function) ----
-  var FUNC = { quantidade: [0, 0, 1], soma: [1, 1, 1], media: [1, 1, 1], mediana: [1, 1, 1], distintos: [1, 1, 1], dias: [2, 2, 1] };   // nome: [mín campos, máx campos, aceita filtro]
+  var FUNC = { quantidade: [0, 0, 1], soma: [1, 1, 1], media: [1, 1, 1], mediana: [1, 1, 1], distintos: [1, 1, 1], dias: [2, 2, 1], diastipico: [2, 2, 1] };   // F-155: diastipico = valor típico (mediana) dos dias entre duas datas   // nome: [mín campos, máx campos, aceita filtro]
   // F-117: troca o nome de uma coluna dentro de uma conta; usa o mesmo corte em pedaços da fórmula. Nome de função (palavra seguida de "(")
   // e valor de filtro (o que vem depois de "=") não mudam.
   function trocaCampoFormula(txt, de, para) {
@@ -424,6 +424,7 @@ var Core = (function () {
       var L = sel(n), v;
       if (n.nome === 'quantidade') return L.length;
       if (n.nome === 'distintos') { var u = Object.create(null), q = 0; L.forEach(function (r) { var x = String(get(r, n.campos[0]) || '').trim(); if (x && !u[norm(x)]) { u[norm(x)] = 1; q++; } }); return q; }
+      if (n.nome === 'diastipico') { var dt = []; L.forEach(function (r) { var d1 = ms(get(r, n.campos[0])), d2 = ms(get(r, n.campos[1])); if (d1 != null && d2 != null) dt.push((d2 - d1) / 86400000); }); return dt.length ? mediana(dt) : null; }
       if (n.nome === 'dias') { var ds = []; L.forEach(function (r) { var d1 = ms(get(r, n.campos[0])), d2 = ms(get(r, n.campos[1])); if (d1 != null && d2 != null) ds.push((d2 - d1) / 86400000); }); return ds.length ? ds.reduce(function (x, y) { return x + y; }, 0) / ds.length : null; }
       v = nums(L, n.campos[0]); if (!v.length) return null;
       if (n.nome === 'mediana') return mediana(v);

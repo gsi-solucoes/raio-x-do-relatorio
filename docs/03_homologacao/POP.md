@@ -494,7 +494,7 @@ Para que serve: criar um número novo só escolhendo colunas, sem escrever conta
 | Olha "Por categoria" | Mostra a mesma conta para cada valor das categorias, com quantos registros e o período (⚖️ D-304: até 4 categorias, 6 valores cada) |
 | Salva | Vira indicador no "O que acompanhar", no Painel, no Relatório e no Excel |
 
-Ainda não feito (F-155): comparar dois valores de uma categoria (Leandro × Afonso); data + número ao longo do tempo; "valor típico" para o tempo entre datas; gráfico (hoje lista) por categoria; macro Excel (V3).
+Comparar (F-155): tocando numa coluna de categoria, escolha dois valores (Leandro × Afonso) e veja lado a lado quantidade, somas e tempo médio, com a diferença (⚖️ D-305: só visualização, não vira bloco salvo; até 40 valores, 3 somas). Duas datas agora também dão o valor típico (a mediana). Ainda não feito: data + número ao longo do tempo; gráfico (hoje lista) por categoria; macro Excel (V3).
 
 ## Homologação da V2 com o Galindo (03/12/2026)
 **Teste no link** pelo `roteiro-teste-link.md` (passos 0 a 11, arquivos fictícios de `homologacao/`): aprovado, com 4 pedidos de mudança que viraram tarefa com teste:

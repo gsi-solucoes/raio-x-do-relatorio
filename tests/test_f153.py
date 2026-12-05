@@ -87,3 +87,29 @@ def test_f152_montar_indicador_sem_formula(pg):
     box.locator("#montaSalvar").click()
     pg.wait_for_timeout(300)
     assert "Meu tempo de espera" in pg.locator("#listaContas").inner_text()
+
+
+def test_f155_comparar_dois_valores_e_valor_tipico(pg):
+    from test_relatorio_e1 import CHAMADOS, dh_
+    import statistics
+    carregar(pg, "chamados.csv")
+    abrir_config(pg)
+    pg.wait_for_timeout(300)
+    box = pg.locator("#montaBox")
+    box.get_by_role("button", name="Responsável", exact=True).click()
+    cmp_ = box.locator("#montaComparar")
+    assert cmp_.count() == 1
+    sels = cmp_.locator("select")
+    a, b = sels.nth(0).input_value(), sels.nth(1).input_value()
+    assert a != b
+    na = sum(1 for r in CHAMADOS if r["Responsável"] == a)
+    nb = sum(1 for r in CHAMADOS if r["Responsável"] == b)
+    linha = cmp_.locator("tbody tr").first.inner_text().replace("\t", " ")
+    assert str(na) in linha.replace(".", "") and str(nb) in linha.replace(".", ""), (linha, na, nb)
+    box.get_by_role("button", name="Limpar").click()
+    box.get_by_role("button", name="Abertura", exact=True).click()
+    box.get_by_role("button", name="Conclusão", exact=True).click()
+    op = box.locator("button[data-op=tipico]")
+    d = [(dh_(r["Conclusão"]) - dh_(r["Abertura"])).total_seconds() / 86400 for r in CHAMADOS if r["Conclusão"] and r["Abertura"] and dh_(r["Conclusão"]) >= dh_(r["Abertura"])]
+    prev = float(op.locator(".prev").inner_text().replace(".", "").replace(",", "."))
+    assert abs(prev - statistics.median(d)) < 0.06, (prev, statistics.median(d))

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ujosc32ePagEHi7SOFMrg+RYABQ9SJmz7W8s9KvgGug='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ToHa4klU/RcqHOKKBNLxGKDV3sdqdtmoWDq3/wO8WOA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Raio X do Relatório</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091317">
@@ -977,7 +977,7 @@ var Core = (function () {
   }
 
   // ---- etapa 5: contas personalizadas (interpretador próprio; nunca eval/Function) ----
-  var FUNC = { quantidade: [0, 0, 1], soma: [1, 1, 1], media: [1, 1, 1], mediana: [1, 1, 1], distintos: [1, 1, 1], dias: [2, 2, 1] };   // nome: [mín campos, máx campos, aceita filtro]
+  var FUNC = { quantidade: [0, 0, 1], soma: [1, 1, 1], media: [1, 1, 1], mediana: [1, 1, 1], distintos: [1, 1, 1], dias: [2, 2, 1], diastipico: [2, 2, 1] };   // F-155: diastipico = valor típico (mediana) dos dias entre duas datas   // nome: [mín campos, máx campos, aceita filtro]
   // F-117: troca o nome de uma coluna dentro de uma conta; usa o mesmo corte em pedaços da fórmula. Nome de função (palavra seguida de "(")
   // e valor de filtro (o que vem depois de "=") não mudam.
   function trocaCampoFormula(txt, de, para) {
@@ -1081,6 +1081,7 @@ var Core = (function () {
       var L = sel(n), v;
       if (n.nome === 'quantidade') return L.length;
       if (n.nome === 'distintos') { var u = Object.create(null), q = 0; L.forEach(function (r) { var x = String(get(r, n.campos[0]) || '').trim(); if (x && !u[norm(x)]) { u[norm(x)] = 1; q++; } }); return q; }
+      if (n.nome === 'diastipico') { var dt = []; L.forEach(function (r) { var d1 = ms(get(r, n.campos[0])), d2 = ms(get(r, n.campos[1])); if (d1 != null && d2 != null) dt.push((d2 - d1) / 86400000); }); return dt.length ? mediana(dt) : null; }
       if (n.nome === 'dias') { var ds = []; L.forEach(function (r) { var d1 = ms(get(r, n.campos[0])), d2 = ms(get(r, n.campos[1])); if (d1 != null && d2 != null) ds.push((d2 - d1) / 86400000); }); return ds.length ? ds.reduce(function (x, y) { return x + y; }, 0) / ds.length : null; }
       v = nums(L, n.campos[0]); if (!v.length) return null;
       if (n.nome === 'mediana') return mediana(v);
@@ -3660,7 +3661,7 @@ var Core = (function () {
     compilaFormula: compilaFormula, trocaCampoFormula: trocaCampoFormula, avaliaFormula: avaliaFormula, lerSinonimos: lerSinonimos, aplicaSinonimos: aplicaSinonimos, repetidos: repetidos, FAIXAS_IDADE: FAIXAS_IDADE, idadeDias: idadeDias, achadosDe: achadosDe, faixaIdade: faixaIdade, fmtPrazo: fmtPrazo, estat: estat, fraseDist: fraseDist, extremos: extremos, concentracao: concentracao, compara: compara, periodoAnterior: periodoAnterior, somaDias: somaDias, tabelaPdf: tabelaPdf, tabelaOcr: tabelaOcr, corrigeOcr: corrigeOcr, itensOcr: itensOcr, t: t,
     formula: formula, cerebro: cerebro, memoria: memoria, ordemColunas: ordemColunas, momentos: momentos, intervalos: intervalos, relatoriosDoRegistro: relatoriosDoRegistro, linhasDoRegistro: linhasDoRegistro, corrigirMapa: corrigirMapa };
 })();
-const VERSAO = "9e5d935bc5", VERSAO_DATA = "04/12/2026 20h16";
+const VERSAO = "a3d1f1d9b8", VERSAO_DATA = "04/12/2026 21h18";
 'use strict';
 /* ===== Raio X do Relatório · app (etapa 1: shell genérico) ===== */
 const $ = s => document.querySelector(s);
@@ -6528,6 +6529,7 @@ function opcoesMonta(c, ka, kb) {
   const ta = ka && ka.t, tb = kb && kb.t, num = t => t === 'numero', cat = t => t === 'categoria' || t === 'situacao' || t === 'texto' || t === 'codigo';
   if (ka && kb) {
     if (ta === 'data' && tb === 'data') o.push({ id: 'tempo', txt: 'Tempo médio entre as duas datas (em dias)', formula: 'dias(' + q(ka.n) + ', ' + q(kb.n) + ')', nome: nomePar(ka.n, kb.n) });
+    if (ta === 'data' && tb === 'data') o.push({ id: 'tipico', txt: 'Valor típico do tempo entre as duas datas (em dias; metade fica abaixo, metade acima)', formula: 'diastipico(' + q(ka.n) + ', ' + q(kb.n) + ')', nome: 'valor típico do ' + nomePar(ka.n, kb.n) });
     else if (num(ta) && num(tb)) {
       o.push({ id: 'dif', txt: 'Diferença: soma de ' + ka.n + ' menos soma de ' + kb.n, formula: 'soma(' + q(ka.n) + ') - soma(' + q(kb.n) + ')', nome: 'diferença entre ' + ka.n + ' e ' + kb.n });
       o.push({ id: 'soma', txt: 'Soma dos dois', formula: 'soma(' + q(ka.n) + ') + soma(' + q(kb.n) + ')', nome: ka.n + ' mais ' + kb.n });
@@ -6539,6 +6541,23 @@ function opcoesMonta(c, ka, kb) {
   }
   const f = ok => ok;
   return o.map(x => { const fx = compilaConta(c, x.formula); return Object.assign(x, { ok: fx.ok, valor: fx.ok ? Core.avaliaFormula(fx.ast, filtrar(c), (r, k) => r.v[k]) : null }); }).filter(x => f(x.ok));
+}
+// F-155 (V2.21 item 5): comparar dois valores de uma categoria (ex.: Leandro × Afonso) lado a lado, com a diferença
+function montaComparar(box, c, ka) {
+  const L = filtrar(c), vals = [...agrupa(L, r => r.v[ka.n])].sort((x, y) => y[1].length - x[1].length).map(x => x[0]).slice(0, 40);
+  if (vals.length < 2) return;
+  MONTA.v1 = vals.includes(MONTA.v1) ? MONTA.v1 : vals[0]; MONTA.v2 = vals.includes(MONTA.v2) && MONTA.v2 !== MONTA.v1 ? MONTA.v2 : vals[1];
+  const mk = (k, rot) => { const x = el('select', { 'aria-label': rot }, vals.map(v => el('option', { value: v, text: v }))); x.value = MONTA[k]; x.onchange = () => { MONTA[k] = x.value; renderMontador(); }; return x; };
+  const A = L.filter(r => r.v[ka.n] === MONTA.v1), B = L.filter(r => r.v[ka.n] === MONTA.v2), campos = camposVis(c), un = unidN(c, 2), per = periodoTxt(L, campoData(c));
+  const linhas = [['Quantidade de ' + un, A.length, B.length]];
+  campos.filter(k => k.t === 'numero').slice(0, 3).forEach(k => { const f = compilaConta(c, 'soma("' + k.n + '")'); if (f.ok) linhas.push(['Soma de ' + k.n, Core.avaliaFormula(f.ast, A, (r, kk) => r.v[kk]), Core.avaliaFormula(f.ast, B, (r, kk) => r.v[kk])]); });
+  const ds = campos.filter(k => k.t === 'data'); if (ds.length >= 2) { const f = compilaConta(c, 'dias("' + ds[0].n + '", "' + ds[1].n + '")'); if (f.ok) linhas.push(['Tempo médio de ' + ds[0].n + ' a ' + ds[1].n + ' (dias)', Core.avaliaFormula(f.ast, A, (r, kk) => r.v[kk]), Core.avaliaFormula(f.ast, B, (r, kk) => r.v[kk])]); }
+  const dif = (a, b) => a == null || b == null ? '—' : fmtN(a - b);
+  box.append(el('div', { class: 'comparar', id: 'montaComparar' }, el('h4', { text: 'Comparar valores de ' + ka.n + ': ' + MONTA.v1 + ' × ' + MONTA.v2 }),
+    el('div', { class: 'row' }, mk('v1', 'Primeiro valor'), ' × ', mk('v2', 'Segundo valor')),
+    el('table', null, el('thead', null, el('tr', null, el('th', { text: 'Medida' }), el('th', { text: MONTA.v1 }), el('th', { text: MONTA.v2 }), el('th', { text: 'Diferença' }))),
+      el('tbody', null, linhas.map(([n, a, b]) => el('tr', null, el('td', { text: n }), el('td', { text: fmtConta(a) }), el('td', { text: fmtConta(b) }), el('td', { text: dif(a, b) }))))),
+    el('p', { class: 'muted quemMede', text: 'Comparação "' + MONTA.v1 + ' × ' + MONTA.v2 + '" · ' + fmtI(A.length + B.length) + ' ' + un + ' entram' + (per ? ' · ' + per : '') })));
 }
 function renderMontador() {
   const box = $('#montaBox'); if (!box) return; box.textContent = '';
@@ -6556,6 +6575,7 @@ function renderMontador() {
   box.append(el('div', { class: 'casas' }, casa('casaA', MONTA.a, 'coluna 1'), ' + ', casa('casaB', MONTA.b, 'coluna 2 (opcional)'), el('button', { type: 'button', id: 'montaLimpar', text: 'Limpar', onclick: () => { MONTA.a = MONTA.b = MONTA.op = null; MONTA.nome = ''; renderMontador(); } })));
   const ka = por(MONTA.a), kb = por(MONTA.b);
   if (!ka) return;
+  if (ka.t === 'categoria' || ka.t === 'situacao') { montaComparar(box, c, ka); }
   const ops = opcoesMonta(c, ka, kb);
   if (!ops.length) { box.append(el('p', { class: 'muted', text: 'Para esta combinação de colunas ainda não há opções. Tente duas datas, dois números ou uma coluna só.' })); return; }
   box.append(el('p', { text: 'O que dá para fazer (toque para escolher):' }), ...ops.map(x => el('button', { type: 'button', class: 'opcMonta' + (MONTA.op === x.id ? ' on' : ''), 'data-op': x.id, onclick: () => { MONTA.op = x.id; MONTA.nome = ''; renderMontador(); } }, el('b', { text: x.txt }), ' → ', el('span', { class: 'prev', text: fmtConta(x.valor) }))));
