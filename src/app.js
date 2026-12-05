@@ -2871,6 +2871,10 @@ function opcoesMonta(c, ka, kb) {
       o.push({ id: 'soma', txt: 'Soma dos dois', formula: 'soma(' + q(ka.n) + ') + soma(' + q(kb.n) + ')', nome: ka.n + ' mais ' + kb.n });
       o.push({ id: 'razao', txt: 'Quanto ' + ka.n + ' é de ' + kb.n + ' (razão)', formula: 'soma(' + q(ka.n) + ') / soma(' + q(kb.n) + ')', nome: ka.n + ' por ' + kb.n });
     }
+    if ((ta === 'data' && num(tb)) || (num(ta) && tb === 'data')) {   // F-156 (3): data + número = o número ao longo do tempo (mês a mês)
+      const kd = ta === 'data' ? ka : kb, kn = ta === 'data' ? kb : ka;
+      o.push({ id: 'serie', txt: 'Soma de ' + kn.n + ' mês a mês (pela data ' + kd.n + ')', formula: 'soma(' + q(kn.n) + ')', nome: kn.n + ' ao longo do tempo', serie: { d: kd.n, n: kn.n } });
+    }
   } else if (ka) {
     if (num(ta)) { o.push({ id: 'soma1', txt: 'Soma de ' + ka.n, formula: 'soma(' + q(ka.n) + ')', nome: 'soma de ' + ka.n }, { id: 'media1', txt: 'Média de ' + ka.n, formula: 'media(' + q(ka.n) + ')', nome: 'média de ' + ka.n }, { id: 'tip1', txt: 'Valor típico de ' + ka.n, formula: 'mediana(' + q(ka.n) + ')', nome: 'valor típico de ' + ka.n }); }
     else if (cat(ta)) o.push({ id: 'dist1', txt: 'Quantos valores diferentes há em ' + ka.n, formula: 'distintos(' + q(ka.n) + ')', nome: 'valores diferentes de ' + ka.n }, { id: 'qtd1', txt: 'Quantidade de registros', formula: 'quantidade()', nome: 'quantidade de registros' });
@@ -2919,11 +2923,16 @@ function renderMontador() {
   if (!MONTA.nome) MONTA.nome = sel.nome.charAt(0).toUpperCase() + sel.nome.slice(1);
   const nome = el('input', { type: 'text', id: 'montaNome', maxlength: '60', value: MONTA.nome, 'aria-label': 'Nome do indicador' }); nome.oninput = () => { MONTA.nome = nome.value; };
   box.append(el('label', { class: 'f' }, 'Nome do indicador ', nome));
+  if (sel.serie) {   // F-156 (3): número ao longo do tempo, mês a mês, com o que mede e o período
+    const Ls = filtrar(c), m = new Map(); Ls.forEach(r => { const d = String(r.v[sel.serie.d] || '').slice(0, 7), x = Core.num ? Core.num(r.v[sel.serie.n]) : parseFloat(String(r.v[sel.serie.n]).replace(',', '.')); if (/^\d{4}-\d{2}$/.test(d) && isFinite(x)) m.set(d, (m.get(d) || 0) + x); });
+    const ms = [...m].sort((x, y) => x[0] < y[0] ? -1 : 1);
+    if (ms.length) box.append(el('div', { class: 'quebra serieMes', id: 'montaSerie' }, el('span', { class: 'medida', text: 'soma de ' + sel.serie.n + ', por mês' }), el('h4', { text: sel.serie.n + ' ao longo do tempo' }), el('ul', null, ms.map(([d, x]) => el('li', { text: d.slice(5) + '/' + d.slice(0, 4) + ': ' + fmtConta(x) }))), el('p', { class: 'muted', text: fmtI(Ls.length) + ' ' + unidN(c, 2) + ' entram' + (periodoTxt(Ls, sel.serie.d) ? ' · ' + periodoTxt(Ls, sel.serie.d) : '') })));
+  }
   // quebra automática por todas as categorias (V2.21 item 4): cada valor com o número e quantos registros entram
   const L = filtrar(c), fx = compilaConta(c, sel.formula), per = periodoTxt(L, campoData(c)), un = unidN(c, 2);
   const cats = camposDe(c, 'categoria').filter(k => k.n !== MONTA.a && k.n !== MONTA.b).slice(0, 4);
   cats.forEach(k => { const g = [...agrupa(L, r => r.v[k.n])].filter(([, l]) => l.length >= 1).sort((x, y) => y[1].length - x[1].length).slice(0, 6); if (g.length < 2) return;
-    box.append(el('div', { class: 'quebra' }, el('h4', { text: 'Por ' + k.n }), el('ul', null, g.map(([v, l]) => el('li', { text: v + ': ' + fmtConta(Core.avaliaFormula(fx.ast, l, (r, kk) => r.v[kk])) + ' · ' + fmtI(l.length) + ' ' + un + (per ? ' · ' + per : '') })))));
+    box.append(el('div', { class: 'quebra' }, el('h4', { text: 'Por ' + k.n }), el('ul', null, g.map(([v, l]) => el('li', { text: v + ': ' + (sel.id === 'tipico' ? 'espera típica ' : sel.id === 'tempo' ? 'espera média ' : '') + fmtConta(Core.avaliaFormula(fx.ast, l, (r, kk) => r.v[kk])) + ' · ' + fmtI(l.length) + ' ' + un + (per ? ' · ' + per : '') })))));
   });
   box.append(el('p', { class: 'muted', id: 'montaErro', role: 'alert' }), el('div', { class: 'row' }, el('button', { type: 'button', class: 'prim', id: 'montaSalvar', text: 'Salvar indicador', onclick: () => {
     const er = $('#montaErro'), nm = MONTA.nome.trim();

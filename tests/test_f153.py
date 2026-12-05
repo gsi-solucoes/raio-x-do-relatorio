@@ -113,3 +113,42 @@ def test_f155_comparar_dois_valores_e_valor_tipico(pg):
     d = [(dh_(r["Conclusão"]) - dh_(r["Abertura"])).total_seconds() / 86400 for r in CHAMADOS if r["Conclusão"] and r["Abertura"] and dh_(r["Conclusão"]) >= dh_(r["Abertura"])]
     prev = float(op.locator(".prev").inner_text().replace(".", "").replace(",", "."))
     assert abs(prev - statistics.median(d)) < 0.06, (prev, statistics.median(d))
+
+
+def test_f156_data_mais_numero_e_quebra_com_rotulo(pg):
+    """F-156 (3): data + número = o número ao longo do tempo (mês a mês); a quebra por categoria diz 'espera típica'."""
+    import csv
+    from collections import defaultdict
+    carregar(pg, "vendas.csv")
+    abrir_config(pg)
+    pg.wait_for_timeout(300)
+    box = pg.locator("#montaBox")
+    box.get_by_role("button", name="Data", exact=True).click()
+    box.get_by_role("button", name="Valor", exact=True).click()
+    op = box.locator("button[data-op=serie]")
+    assert op.count() == 1
+    op.click()
+    ser = box.locator("#montaSerie")
+    assert ser.count() == 1
+    assert "soma de Valor" in ser.inner_text() and "entram" in ser.inner_text()
+    soma = defaultdict(float)
+    for r in csv.DictReader(open("tests/dados/vendas.csv", encoding="utf-8"), delimiter=";"):
+        d, m, a = r["Data"].split("/")
+        soma[f"{m}/{a}"] += float(r["Valor"].replace(",", "."))
+    itens = ser.locator("li").all_inner_texts()
+    assert len(itens) == len(soma), (len(itens), len(soma))
+    for t in itens:
+        k, v = t.split(": ")
+        assert abs(float(v.replace(".", "").replace(",", ".")) - soma[k]) < 0.06, (t, soma[k])
+
+
+def test_f156_quebra_do_tempo_diz_espera_tipica(pg):
+    carregar(pg, "chamados.csv")
+    abrir_config(pg)
+    pg.wait_for_timeout(300)
+    box = pg.locator("#montaBox")
+    box.get_by_role("button", name="Abertura", exact=True).click()
+    box.get_by_role("button", name="Conclusão", exact=True).click()
+    box.locator("button[data-op=tipico]").click()
+    t = box.locator(".quebra").first.inner_text()
+    assert "espera típica" in t and "de " in t and " a " in t, t
