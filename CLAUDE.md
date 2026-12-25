@@ -30,4 +30,3 @@ App web **estático e offline** (GitHub Pages + PWA) que lê os dados extraídos
 - **Senhas e chaves só pelo Galindo**, nos Secrets ou no `segredos.env` da VM; nunca pelo chat.
 - Em situação crítica (dado de cliente, produção fora, algo sem volta): seguir o plano, inventário antes e conferência depois; desvio só com o Galindo.
 <!-- Fim do bloco geral da GSI -->
-<!-- Fim do bloco geral da GSI -->
